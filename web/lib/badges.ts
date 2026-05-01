@@ -133,3 +133,23 @@ export async function reconcileBadges(ctx: BadgeContext): Promise<string[]> {
 export function badgeById(id: string): BadgeDef | undefined {
   return BADGES.find((b) => b.id === id);
 }
+
+const SECRET_EARNED_KEY = "earnedSecretBadges";
+
+export async function getEarnedSecrets(): Promise<Set<string>> {
+  const list = (await getMeta<string[]>(SECRET_EARNED_KEY)) ?? [];
+  return new Set(list);
+}
+
+async function setEarnedSecrets(ids: Set<string>): Promise<void> {
+  await setMeta(SECRET_EARNED_KEY, Array.from(ids));
+}
+
+/** Returns true if the badge was newly unlocked (false = already had it). */
+export async function unlockSecretBadge(id: string): Promise<boolean> {
+  const earned = await getEarnedSecrets();
+  if (earned.has(id)) return false;
+  earned.add(id);
+  await setEarnedSecrets(earned);
+  return true;
+}

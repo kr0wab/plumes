@@ -43,7 +43,7 @@ export function MatchPanel({
 
   if (matches.length === 0) {
     return (
-      <div className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-5 space-y-4">
+      <div className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-5 space-y-4 text-center">
         <h2 className="text-lg font-semibold">No bird detected</h2>
         <p className="text-sm text-foreground/70">
           BirdNET couldn&rsquo;t pick out a species. Try recording closer to

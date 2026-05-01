@@ -1,8 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 
+import { HexBadge } from "@/components/HexBadge";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
 import type { RarityTier } from "@/lib/db";
 import type { BadgeDef } from "@/lib/badges";
@@ -10,8 +11,10 @@ import type { BadgeDef } from "@/lib/badges";
 export interface CaughtBird {
   scientificName: string;
   commonName: string;
+  imageUrl?: string;
   rarityTier: RarityTier;
   isNewSpecies: boolean;
+  isNonBird?: boolean;
 }
 
 export interface CelebrationData {
@@ -24,7 +27,333 @@ interface Props {
   onClose: () => void;
 }
 
+// ─── Feather confetti ────────────────────────────────────────────────────────
+
+const FEATHER_COLORS = [
+  "#e74c3c", "#e91e63", "#3498db", "#00bcd4",
+  "#27ae60", "#8bc34a", "#f39c12", "#ff9800",
+  "#8e44ad", "#673ab7", "#1abc9c", "#fbc02d",
+];
+
+function FeatherShape({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size * 2.6} viewBox="0 0 10 26" fill="currentColor" aria-hidden>
+      <path d="M5 0 C8.5 4,9.5 11,8 17 C7 21,5 25,5 26 C5 25,3 21,2 17 C0.5 11,1.5 4,5 0 Z" />
+      <line x1="5" y1="1" x2="5" y2="25" stroke="white" strokeWidth="0.9" strokeOpacity="0.45" />
+    </svg>
+  );
+}
+
+function FeatherConfetti() {
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 38 }, (_, i) => {
+        const spreadAngle = (Math.random() - 0.5) * Math.PI * (2 / 3);
+        const speed = 220 + Math.random() * 260;
+        const vx = Math.sin(spreadAngle) * speed;
+        const vyPeak = -(Math.cos(spreadAngle) * speed * (0.8 + Math.random() * 0.4));
+        return {
+          id: i,
+          color: FEATHER_COLORS[i % FEATHER_COLORS.length],
+          vx,
+          vyPeak,
+          vyFall: vyPeak + 550 + Math.random() * 150,
+          size: 7 + Math.random() * 7,
+          rotate: Math.random() * 360,
+          rotateEnd: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
+          delay: Math.random() * 0.3,
+          riseDuration: 0.45 + Math.random() * 0.2,
+          fallDuration: 2.8 + Math.random() * 1.6,
+        };
+      }),
+    [],
+  );
+
+  return (
+    <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute"
+          style={{ color: p.color }}
+          animate={{
+            x: [0, p.vx * 0.85, p.vx * 1.1],
+            y: [0, p.vyPeak, p.vyFall],
+            opacity: [0, 1, 1, 0],
+            rotate: [p.rotate, p.rotate + p.rotateEnd * 0.4, p.rotate + p.rotateEnd],
+            scale: [0.3, 1, 0.6],
+          }}
+          transition={{
+            duration: p.riseDuration + p.fallDuration,
+            delay: p.delay,
+            times: [0, p.riseDuration / (p.riseDuration + p.fallDuration), 0.85, 1],
+            ease: ["easeOut", "linear", "easeIn"],
+          }}
+        >
+          <FeatherShape size={p.size} />
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Swipeable card stack ────────────────────────────────────────────────────
+
+function SwipeableStack<T>({
+  items,
+  renderCard,
+}: {
+  items: T[];
+  renderCard: (item: T) => React.ReactNode;
+}) {
+  const [index, setIndex] = useState(0);
+  const go = (next: number) =>
+    setIndex(Math.max(0, Math.min(next, items.length - 1)));
+
+  if (items.length === 0) return null;
+
+  const hasBehind = index + 1 < items.length;
+
+  return (
+    <div className="relative w-full max-w-xs">
+      {/* Behind card — rendered first so top card naturally covers it */}
+      {hasBehind && (
+        <motion.div
+          className="absolute inset-0 overflow-hidden rounded-3xl"
+          style={{ zIndex: 1, transformOrigin: "center bottom" }}
+          animate={{ scale: 0.92, y: 16, rotate: 6, x: 18 }}
+          transition={{ type: "spring", stiffness: 300, damping: 28 }}
+        >
+          {renderCard(items[index + 1])}
+        </motion.div>
+      )}
+
+      {/* Top card — rendered last, always on top */}
+      <TopCard
+        key={index}
+        onSwipe={(dir) => go(index + dir)}
+        canGoBack={index > 0}
+        canGoForward={hasBehind}
+      >
+        {renderCard(items[index])}
+      </TopCard>
+    </div>
+  );
+}
+
+function TopCard({
+  onSwipe,
+  canGoBack,
+  canGoForward,
+  children,
+}: {
+  onSwipe: (dir: 1 | -1) => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      className="relative"
+      style={{ zIndex: 10 }}
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.6}
+      onDragEnd={(_, info) => {
+        const threshold = 80;
+        if (info.offset.x > threshold && canGoBack) onSwipe(-1);
+        else if (info.offset.x < -threshold && canGoForward) onSwipe(1);
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// ─── Bird card ───────────────────────────────────────────────────────────────
+
+function BirdCard({ bird }: { bird: CaughtBird }) {
+  const styles = TIER_STYLES[bird.rarityTier];
+  return (
+    <div className="rounded-3xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-2xl shadow-black/30 select-none">
+      <div className="aspect-square bg-black/20 relative">
+        {bird.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={bird.imageUrl}
+            alt={bird.commonName}
+            draggable={false}
+            className="w-full h-full object-cover pointer-events-none"
+          />
+        ) : (
+          <div className="flex items-center justify-center h-full text-7xl text-white/40">
+            {bird.isNonBird ? "🚫" : "🐦"}
+          </div>
+        )}
+        {bird.isNonBird ? (
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium ring-2 bg-orange-100 ring-orange-300 text-orange-800">
+            🚫 Not a bird
+          </span>
+        ) : (
+          <span
+            className={`absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium ring-2 ${styles.bg} ${styles.ring} ${styles.text}`}
+          >
+            ★ {tierLabel(bird.rarityTier)}
+          </span>
+        )}
+      </div>
+      <div className="p-4 space-y-0.5">
+        <h2 className="text-xl font-semibold leading-tight">{bird.commonName}</h2>
+        <p className="italic text-sm text-foreground/60">{bird.scientificName}</p>
+        {bird.isNonBird && (
+          <p className="text-sm font-medium text-white pt-0.5">
+            Wait... that&rsquo;s not a bird!
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Badge card ──────────────────────────────────────────────────────────────
+
+function BadgeCard({ badge }: { badge: BadgeDef }) {
+  return (
+    <div className="rounded-3xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-2xl shadow-black/30 p-8 flex flex-col items-center gap-5 select-none">
+      <ul className="pointer-events-none">
+        <HexBadge badge={badge} earned R={72} idPrefix="cel" showTitle={false} />
+      </ul>
+      <div className="text-center space-y-1">
+        <h2 className="text-xl font-semibold">{badge.title}</h2>
+        <p className="text-sm text-foreground/60">{badge.description}</p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Birds screen ────────────────────────────────────────────────────────────
+
+function BirdsScreen({
+  data,
+  onGreat,
+}: {
+  data: CelebrationData;
+  onGreat: () => void;
+}) {
+  const newCount = data.caught.filter((c) => c.isNewSpecies).length;
+  const allNonBirds = data.caught.every((c) => c.isNonBird);
+
+  const subtitle = allNonBirds
+    ? "Wait... what was that?!"
+    : newCount > 1
+      ? `You caught ${newCount} new species!`
+      : newCount === 1
+        ? "You caught a new species!"
+        : data.caught.length > 1
+          ? `You caught ${data.caught.length} birds!`
+          : "Caught again!";
+  const showCongrats = newCount > 0 && !allNonBirds;
+
+  return (
+    <motion.div
+      key="birds"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, y: -40 }}
+      transition={{ duration: 0.3 }}
+      className="absolute inset-0 flex flex-col items-center justify-between px-5 pt-28 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+    >
+      <FeatherConfetti />
+
+      {/* Title */}
+      <h1 className="relative z-10 text-2xl font-bold text-white text-center drop-shadow-lg px-4 leading-snug">
+        {showCongrats && (<><span>Congratulations!</span><br /></>)}
+        <span>{subtitle}</span>
+      </h1>
+
+      {/* Swipeable cards */}
+      <div className="relative z-10 w-full flex justify-center">
+        <SwipeableStack
+          items={data.caught}
+          renderCard={(bird) => <BirdCard bird={bird} />}
+        />
+      </div>
+
+      {/* CTA */}
+      <button
+        type="button"
+        onClick={onGreat}
+        className="relative z-10 rounded-full bg-leaf text-white font-semibold py-4 px-14 text-lg shadow-lg shadow-black/20 active:scale-95 transition"
+      >
+        Great!
+      </button>
+    </motion.div>
+  );
+}
+
+// ─── Badges screen ───────────────────────────────────────────────────────────
+
+function BadgesScreen({
+  badges,
+  onGreat,
+}: {
+  badges: BadgeDef[];
+  onGreat: () => void;
+}) {
+  return (
+    <motion.div
+      key="badges"
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="absolute inset-0 flex flex-col items-center justify-between px-5 pt-28 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+    >
+      {/* Title */}
+      <h1 className="text-2xl font-bold text-white text-center drop-shadow-lg px-4">
+        {badges.length > 1 ? "New Badges Unlocked!" : "New Badge Unlocked!"}
+      </h1>
+
+      {/* Swipeable badge cards */}
+      <div className="w-full flex justify-center">
+        <SwipeableStack
+          items={badges}
+          renderCard={(badge) => <BadgeCard badge={badge} />}
+        />
+      </div>
+
+      {/* CTA */}
+      <button
+        type="button"
+        onClick={onGreat}
+        className="rounded-full bg-leaf text-white font-semibold py-4 px-14 text-lg shadow-lg shadow-black/20 active:scale-95 transition"
+      >
+        Great!
+      </button>
+    </motion.div>
+  );
+}
+
+// ─── Root modal ──────────────────────────────────────────────────────────────
+
+type Screen = "birds" | "badges";
+
 export function CelebrationModal({ data, onClose }: Props) {
+  const [screen, setScreen] = useState<Screen>("birds");
+
+  // Reset to birds screen whenever new celebration data arrives
+  useEffect(() => {
+    if (data) setScreen("birds");
+  }, [data]);
+
+  const handleGreat = () => {
+    if (screen === "birds" && data?.newBadges && data.newBadges.length > 0) {
+      setScreen("badges");
+    } else {
+      onClose();
+    }
+  };
+
   return (
     <AnimatePresence>
       {data && data.caught.length > 0 && (
@@ -32,154 +361,17 @@ export function CelebrationModal({ data, onClose }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4"
-          onClick={onClose}
+          className="fixed inset-0 z-50 bg-black/35"
         >
-          <motion.div
-            initial={{ y: 80, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 80, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="w-full max-w-md rounded-3xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Header caught={data.caught} />
-
-            <ul className="space-y-2">
-              {data.caught.map((c) => (
-                <CaughtRow key={c.scientificName} bird={c} />
-              ))}
-            </ul>
-
-            {data.newBadges.length > 0 && (
-              <div className="rounded-2xl bg-white/15 dark:bg-white/5 border border-white/30 p-4">
-                <p className="text-xs uppercase tracking-wide text-foreground/60 mb-2">
-                  New badges
-                </p>
-                <ul className="space-y-2">
-                  {data.newBadges.map((b) => (
-                    <li key={b.id} className="flex items-start gap-2">
-                      <span className="text-2xl" aria-hidden>
-                        {b.emoji}
-                      </span>
-                      <div>
-                        <p className="font-medium leading-tight">{b.title}</p>
-                        <p className="text-sm text-foreground/60">
-                          {b.description}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+          <AnimatePresence mode="wait">
+            {screen === "birds" ? (
+              <BirdsScreen key="birds" data={data} onGreat={handleGreat} />
+            ) : (
+              <BadgesScreen key="badges" badges={data.newBadges} onGreat={onClose} />
             )}
-
-            <Actions caught={data.caught} onClose={onClose} />
-          </motion.div>
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>
-  );
-}
-
-function Header({ caught }: { caught: CaughtBird[] }) {
-  if (caught.length > 1) {
-    const newCount = caught.filter((c) => c.isNewSpecies).length;
-    return (
-      <div className="text-center space-y-1">
-        <p className="text-5xl">🎉</p>
-        <h2 className="text-2xl font-semibold">
-          Caught {caught.length} birds!
-        </h2>
-        {newCount > 0 && (
-          <p className="text-sm text-foreground/70">
-            {newCount} new to your collection
-          </p>
-        )}
-      </div>
-    );
-  }
-  const only = caught[0];
-  return (
-    <div className="text-center space-y-1">
-      <p className="text-5xl">{only.isNewSpecies ? "✨" : "🎉"}</p>
-      <h2 className="text-2xl font-semibold">
-        {only.isNewSpecies ? "New species!" : "Caught again!"}
-      </h2>
-      <p className="text-foreground/70">{only.commonName}</p>
-      <p className="italic text-sm text-foreground/50">
-        {only.scientificName}
-      </p>
-    </div>
-  );
-}
-
-function CaughtRow({ bird }: { bird: CaughtBird }) {
-  const styles = TIER_STYLES[bird.rarityTier];
-  return (
-    <li className="flex items-center gap-3 rounded-xl bg-white/15 dark:bg-white/5 border border-white/30 p-3">
-      <span className="text-2xl" aria-hidden>
-        {bird.isNewSpecies ? "✨" : "🎉"}
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="font-medium leading-tight truncate">{bird.commonName}</p>
-        <p className="italic text-xs text-foreground/55 truncate">
-          {bird.scientificName}
-        </p>
-      </div>
-      <span
-        className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${styles.bg} ${styles.ring} ${styles.text}`}
-      >
-        ★ {tierLabel(bird.rarityTier)}
-      </span>
-    </li>
-  );
-}
-
-function Actions({
-  caught,
-  onClose,
-}: {
-  caught: CaughtBird[];
-  onClose: () => void;
-}) {
-  if (caught.length === 1) {
-    const only = caught[0];
-    return (
-      <div className="flex gap-2">
-        <Link
-          href={`/birds/${encodeURIComponent(only.scientificName)}`}
-          className="flex-1 rounded-full bg-leaf text-white font-medium py-3 text-center"
-          onClick={onClose}
-        >
-          See bird
-        </Link>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-full bg-surface-muted text-foreground/80 font-medium px-5"
-        >
-          Keep birding
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex gap-2">
-      <Link
-        href="/collection"
-        className="flex-1 rounded-full bg-leaf text-white font-medium py-3 text-center"
-        onClick={onClose}
-      >
-        See collection
-      </Link>
-      <button
-        type="button"
-        onClick={onClose}
-        className="rounded-full bg-surface-muted text-foreground/80 font-medium px-5"
-      >
-        Keep birding
-      </button>
-    </div>
   );
 }

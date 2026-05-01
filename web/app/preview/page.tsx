@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CelebrationModal, type CaughtBird, type CelebrationData } from "@/components/CelebrationModal";
+import { SECRET_BADGES } from "@/lib/nonBirds";
+import { BADGES } from "@/lib/badges";
+import { HexBadge } from "@/components/HexBadge";
+import type { RarityTier } from "@/lib/db";
+
+// Fetch imageUrl via the app's own /api/species proxy (has proper Wikipedia headers)
+async function fetchImage(scientific: string, common: string): Promise<string | undefined> {
+  try {
+    const res = await fetch(
+      `/api/species?scientific=${encodeURIComponent(scientific)}&common=${encodeURIComponent(common)}`
+    );
+    if (!res.ok) return undefined;
+    const data = await res.json() as { imageUrl?: string | null };
+    return data.imageUrl ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const BASE_BIRDS: Array<{ scientificName: string; commonName: string; rarityTier: RarityTier; isNewSpecies: boolean }> = [
+  { scientificName: "Sturnus unicolor", commonName: "Spotless Starling", rarityTier: "uncommon", isNewSpecies: true },
+  { scientificName: "Myiopsitta monachus", commonName: "Monk Parakeet", rarityTier: "epic", isNewSpecies: true },
+];
+
+const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeIdx: number }> = [
+  { scientificName: "Canis lupus familiaris", commonName: "Dog", badgeIdx: 0 },
+  { scientificName: "Felis catus", commonName: "Cat", badgeIdx: 1 },
+  { scientificName: "Rana temporaria", commonName: "Common Frog", badgeIdx: 2 },
+  { scientificName: "Gryllus campestris", commonName: "Cricket", badgeIdx: 3 },
+];
+
+export default function PreviewPage() {
+  const [active, setActive] = useState<CelebrationData | null>(null);
+  const [birds, setBirds] = useState<CaughtBird[]>([]);
+  const [nonBirds, setNonBirds] = useState<CaughtBird[]>([]);
+
+  useEffect(() => {
+    Promise.all(
+      BASE_BIRDS.map(async (b) => ({
+        ...b,
+        imageUrl: await fetchImage(b.scientificName, b.commonName),
+        isNonBird: false as const,
+      }))
+    ).then(setBirds);
+
+    Promise.all(
+      BASE_NON_BIRDS.map(async (b) => ({
+        scientificName: b.scientificName,
+        commonName: b.commonName,
+        rarityTier: "unknown" as RarityTier,
+        isNewSpecies: false as const,
+        isNonBird: true as const,
+        imageUrl: await fetchImage(b.scientificName, b.commonName),
+      }))
+    ).then(setNonBirds);
+  }, []);
+
+  const scenarios: Array<{ label: string; data: CelebrationData }> = [
+    {
+      label: "2 new birds",
+      data: { caught: birds, newBadges: [] },
+    },
+    ...BASE_NON_BIRDS.map((b, i) => ({
+      label: b.commonName,
+      data: {
+        caught: nonBirds[i] ? [nonBirds[i]] : [],
+        newBadges: [SECRET_BADGES[b.badgeIdx]],
+      },
+    })),
+    {
+      label: "Badge unlock",
+      data: {
+        caught: birds.slice(0, 1),
+        newBadges: [BADGES[0], BADGES[1]],
+      },
+    },
+  ];
+
+  return (
+    <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
+      <h1 className="text-xl font-bold">Component preview</h1>
+
+      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
+        <h2 className="font-semibold text-sm uppercase tracking-wide">Celebration modal</h2>
+        <div className="flex flex-wrap gap-2">
+          {scenarios.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={() => setActive(s.data)}
+              disabled={s.data.caught.length === 0}
+              className="rounded-full bg-leaf text-white text-sm font-medium py-2 px-4 disabled:opacity-40"
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-white/50">Images load after a moment — wait for buttons to become active.</p>
+      </section>
+
+      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
+        <h2 className="font-semibold text-sm uppercase tracking-wide">Secret badges</h2>
+        <ul className="grid grid-cols-4 gap-3">
+          {SECRET_BADGES.map((b) => (
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" R={36} />
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
+        <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
+        <ul className="grid grid-cols-4 gap-3">
+          {BADGES.map((b) => (
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" R={36} />
+          ))}
+        </ul>
+      </section>
+
+      <CelebrationModal data={active} onClose={() => setActive(null)} />
+    </div>
+  );
+}

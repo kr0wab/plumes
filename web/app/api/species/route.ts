@@ -65,11 +65,12 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: "scientific is required" }, { status: 400 });
   }
 
-  // Try common name first (often has nicer Wikipedia article), fall back to
-  // scientific name (always exists on Wikipedia for valid species).
+  // Try scientific name first (unambiguous), fall back to common name.
+  // Common names can be ambiguous (e.g. "Cricket" matches the sport, not the insect).
   const wiki =
+    (await fetchWikipedia(scientific)) ||
     (common && (await fetchWikipedia(common))) ||
-    (await fetchWikipedia(scientific));
+    null;
 
   const sample = await fetchXenoCanto(scientific);
 

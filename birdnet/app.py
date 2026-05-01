@@ -108,12 +108,6 @@ async def identify(
 
         analyzer = get_analyzer()
         kwargs = {"min_conf": min_confidence}
-        if lat is not None and lon is not None:
-            kwargs["lat"] = lat
-            kwargs["lon"] = lon
-            week = _week_from_date(recorded_at)
-            if week is not None:
-                kwargs["week_48"] = week
 
         recording = Recording(analyzer, str(wav), **kwargs)
         recording.analyze()

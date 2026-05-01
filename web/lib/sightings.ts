@@ -9,15 +9,19 @@ import {
   buildContext,
   reconcileBadges,
   badgeById,
+  unlockSecretBadge,
   type BadgeDef,
 } from "./badges";
+import { classifyNonBird } from "./nonBirds";
 import { recordSightingDay } from "./streaks";
 
 export interface SaveResult {
   scientificName: string;
   commonName: string;
+  imageUrl?: string;
   rarityTier: RarityTier;
   isNewSpecies: boolean;
+  isNonBird?: boolean;
   newBadges: BadgeDef[];
 }
 
@@ -63,6 +67,25 @@ export async function saveSighting(args: {
   audioBlob: Blob;
   durationSec: number;
 }): Promise<SaveResult> {
+  // Non-bird detection: fetch image for display but skip collection save.
+  const secretBadge = classifyNonBird(args.commonName, args.scientificName);
+  if (secretBadge) {
+    const enrichment = await fetchSpeciesEnrichment(
+      args.scientificName,
+      args.commonName,
+    );
+    const isNew = await unlockSecretBadge(secretBadge.id);
+    return {
+      scientificName: args.scientificName,
+      commonName: args.commonName,
+      imageUrl: enrichment.imageUrl ?? undefined,
+      rarityTier: "unknown",
+      isNewSpecies: false,
+      isNonBird: true,
+      newBadges: isNew ? [secretBadge] : [],
+    };
+  }
+
   const { city, country } = await reverseGeocode(args.lat, args.lon);
 
   const sighting: Sighting = {
@@ -129,6 +152,7 @@ export async function saveSighting(args: {
   return {
     scientificName: speciesRow.scientificName,
     commonName: speciesRow.commonName,
+    imageUrl: speciesRow.imageUrl ?? undefined,
     rarityTier,
     isNewSpecies,
     newBadges,

@@ -166,8 +166,10 @@ export default function HomePage() {
           caught.push({
             scientificName: result.scientificName,
             commonName: result.commonName,
+            imageUrl: result.imageUrl,
             rarityTier: result.rarityTier,
             isNewSpecies: result.isNewSpecies,
+            isNonBird: result.isNonBird,
           });
           for (const b of result.newBadges) {
             if (!badgeIds.has(b.id)) {
