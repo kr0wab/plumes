@@ -27,6 +27,7 @@ export default function HomePage() {
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
+  const [gunAlert, setGunAlert] = useState(false);
   const recorderRef = useRef<RecorderHandle | null>(null);
   const tickRef = useRef<number | null>(null);
 
@@ -175,6 +176,7 @@ export default function HomePage() {
             if (!badgeIds.has(b.id)) {
               badgeIds.add(b.id);
               allBadges.push(b);
+              if (b.id === "heads_up") setGunAlert(true);
             }
           }
         }
@@ -269,6 +271,33 @@ export default function HomePage() {
         data={celebration}
         onClose={() => setCelebration(null)}
       />
+
+      {gunAlert && (
+        <div className="fixed bottom-24 inset-x-0 z-50 px-4 flex justify-center">
+          <div className="w-full max-w-md rounded-2xl bg-red-900/90 backdrop-blur-xl border border-red-500/50 shadow-xl p-4 flex gap-3 items-start">
+            <span className="text-2xl shrink-0">⚠️</span>
+            <div className="flex-1 space-y-1">
+              <p className="text-sm font-semibold text-white">Gunshot detected nearby</p>
+              <p className="text-xs text-white/70">Hunters may be in the area.</p>
+              <button
+                type="button"
+                onClick={() => setGunAlert(false)}
+                className="mt-2 rounded-full bg-white text-red-900 text-xs font-semibold py-1.5 px-4"
+              >
+                Make yourself known
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss"
+              onClick={() => setGunAlert(false)}
+              className="text-white/50 hover:text-white text-lg leading-none mt-0.5"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,61 +1,88 @@
 import type { BadgeDef } from "./badges";
 
-// Secret badges earned by detecting non-bird animals.
+// Secret badges earned by detecting non-bird sounds via BirdNET.
 // isEarned is a no-op — these are unlocked via special detection, not reconciliation.
+// These are intentionally not exported for listing — they only surface when earned.
 export const SECRET_BADGES: BadgeDef[] = [
   {
-    id: "secret-dog",
+    id: "good_boy",
     title: "Good Boy",
     description: "Seems like your best friend tried to tell you something",
     emoji: "🐕",
     isEarned: () => false,
   },
   {
-    id: "secret-cat",
-    title: "Schrödinger",
-    description: "You caught a cat... or maybe not...",
-    emoji: "🐱",
+    id: "wrong_app",
+    title: "Wrong App",
+    description: "This isn't WhatsApp. Your voice memo is safe though.",
+    emoji: "🗣️",
     isEarned: () => false,
   },
   {
-    id: "secret-amphibian",
-    title: "Kermit",
-    description: "Maybe it was just a frog, but that's none of my business...",
-    emoji: "🐸",
+    id: "gesundheit",
+    title: "Gesundheit",
+    description: "A sneeze, a cough, a sigh. Still not a bird.",
+    emoji: "🤧",
     isEarned: () => false,
   },
   {
-    id: "secret-insect",
-    title: "Food",
-    description: "You detected food for birds, yummy!",
-    emoji: "🐛",
+    id: "impostor",
+    title: "Impostor",
+    description: "Nice try. The birds weren't fooled.",
+    emoji: "🎵",
+    isEarned: () => false,
+  },
+  {
+    id: "iron_eagle",
+    title: "Iron Eagle",
+    description: "A magnificent specimen. 0 to 100 in 3 seconds.",
+    emoji: "✈️",
+    isEarned: () => false,
+  },
+  {
+    id: "scared_them_away",
+    title: "Scared Them All Away",
+    description: "Every bird within 2km just left.",
+    emoji: "💥",
+    isEarned: () => false,
+  },
+  {
+    id: "heads_up",
+    title: "Heads Up",
+    description: "Gunshot detected nearby. Hunters may be in the area. Make yourself known.",
+    emoji: "⚠️",
+    isEarned: () => false,
+  },
+  {
+    id: "mechanical_wp",
+    title: "Mechanical Woodpecker",
+    description: "Relentless. Percussive. No feathers.",
+    emoji: "🔧",
+    isEarned: () => false,
+  },
+  {
+    id: "false_alarm",
+    title: "False Alarm",
+    description: "Close. But no beak.",
+    emoji: "🚨",
     isEarned: () => false,
   },
 ];
 
+// Maps BirdNET v2.4 non-bird labels (returned as commonName) to badge ids.
 const NON_BIRD_ENTRIES: Array<{
   test: (commonName: string, scientificName: string) => boolean;
   badgeId: string;
 }> = [
-  {
-    test: (c, s) => /\bdog\b/i.test(c) || /canis\s+lupus/i.test(s),
-    badgeId: "secret-dog",
-  },
-  {
-    test: (c, s) => /\bcat\b/i.test(c) || /felis\s+catus/i.test(s),
-    badgeId: "secret-cat",
-  },
-  {
-    test: (c) => /\bfrog\b|\btoad\b|\bsalamander\b|\bnewt\b/i.test(c),
-    badgeId: "secret-amphibian",
-  },
-  {
-    test: (c) =>
-      /\bcricket\b|\bcicada\b|\bgrasshopper\b|\binsect\b|\bmoth\b|\bbee\b|\bwasp\b/i.test(
-        c,
-      ),
-    badgeId: "secret-insect",
-  },
+  { test: (c) => /\bdog\b/i.test(c),          badgeId: "good_boy" },
+  { test: (c) => /human vocal/i.test(c),       badgeId: "wrong_app" },
+  { test: (c) => /human non-vocal/i.test(c),   badgeId: "gesundheit" },
+  { test: (c) => /human whistle/i.test(c),     badgeId: "impostor" },
+  { test: (c) => /\bengine\b/i.test(c),        badgeId: "iron_eagle" },
+  { test: (c) => /fireworks/i.test(c),         badgeId: "scared_them_away" },
+  { test: (c) => /\bgun\b/i.test(c),           badgeId: "heads_up" },
+  { test: (c) => /power\s*tools/i.test(c),     badgeId: "mechanical_wp" },
+  { test: (c) => /siren/i.test(c),             badgeId: "false_alarm" },
 ];
 
 /** Returns the matching secret badge, or null if the species is a real bird. */

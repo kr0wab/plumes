@@ -27,10 +27,15 @@ const BASE_BIRDS: Array<{ scientificName: string; commonName: string; rarityTier
 ];
 
 const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeIdx: number }> = [
-  { scientificName: "Canis lupus familiaris", commonName: "Dog", badgeIdx: 0 },
-  { scientificName: "Felis catus", commonName: "Cat", badgeIdx: 1 },
-  { scientificName: "Rana temporaria", commonName: "Common Frog", badgeIdx: 2 },
-  { scientificName: "Gryllus campestris", commonName: "Cricket", badgeIdx: 3 },
+  { scientificName: "Dog", commonName: "Dog", badgeIdx: 0 },
+  { scientificName: "Human vocal", commonName: "Human vocal", badgeIdx: 1 },
+  { scientificName: "Human non-vocal", commonName: "Human non-vocal", badgeIdx: 2 },
+  { scientificName: "Human whistle", commonName: "Human whistle", badgeIdx: 3 },
+  { scientificName: "Engine", commonName: "Engine", badgeIdx: 4 },
+  { scientificName: "Fireworks", commonName: "Fireworks", badgeIdx: 5 },
+  { scientificName: "Gun", commonName: "Gun", badgeIdx: 6 },
+  { scientificName: "Power tools", commonName: "Power tools", badgeIdx: 7 },
+  { scientificName: "Siren", commonName: "Siren", badgeIdx: 8 },
 ];
 
 export default function PreviewPage() {
