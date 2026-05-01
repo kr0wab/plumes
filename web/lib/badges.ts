@@ -14,6 +14,21 @@ export interface BadgeContext {
   uniqueSpecies: number;
   rarestTier: RarityTier;
   streak: StreakState;
+  speciesByTier: { rare: number; epic: number; legendary: number };
+  hoursOfCapture: number[];
+  distinctCountries: string[];
+  distinctCities: string[];
+  speciesPerDay: Record<string, number>;
+  maxConfidence: number;
+  totalRecordingMinutes: number;
+  platinumSpeciesCount: number;
+  // Phase 2 — not yet computed, always 0/false
+  wishlistCaught: number;
+  isTopCityThisMonth: boolean;
+  speciesFarFromHome: number;
+  bestStationarySession: number;
+  passerineCount: number;
+  introducedSpeciesCount: number;
 }
 
 const TIER_RANK: Record<RarityTier, number> = {
@@ -25,69 +40,236 @@ const TIER_RANK: Record<RarityTier, number> = {
   legendary: 5,
 };
 
+const PLATINUM_THRESHOLD = 10;
+
 export const BADGES: BadgeDef[] = [
+  // ── Collection milestones ──────────────────────────────────────────────────
   {
-    id: "first-bird",
+    id: "first_feathers",
     title: "First Feathers",
     emoji: "🐣",
-    description: "Caught your very first bird.",
+    description: "Your very first catch. It begins.",
     isEarned: (c) => c.totalSightings >= 1,
   },
   {
-    id: "five-species",
+    id: "apprentice",
     title: "Apprentice Birder",
     emoji: "🪶",
-    description: "Collected 5 unique species.",
+    description: "5 species down. The ear is opening.",
     isEarned: (c) => c.uniqueSpecies >= 5,
   },
   {
-    id: "twentyfive-species",
+    id: "field_naturalist",
     title: "Field Naturalist",
     emoji: "🔭",
-    description: "Collected 25 unique species.",
+    description: "25 species. You know what you're listening for.",
     isEarned: (c) => c.uniqueSpecies >= 25,
   },
   {
-    id: "hundred-species",
+    id: "half_the_sky",
+    title: "Half the Sky",
+    emoji: "🌤️",
+    description: "50 species. You stopped being a beginner a while ago.",
+    isEarned: (c) => c.uniqueSpecies >= 50,
+  },
+  {
+    id: "centurion",
     title: "Centurion",
     emoji: "💯",
-    description: "Collected 100 unique species.",
+    description: "100 species. Most people don't get here.",
     isEarned: (c) => c.uniqueSpecies >= 100,
   },
   {
-    id: "first-rare",
+    id: "world_lister",
+    title: "World Lister",
+    emoji: "🌍",
+    description: "250 species. This is no longer a hobby.",
+    isEarned: (c) => c.uniqueSpecies >= 250,
+  },
+  {
+    id: "the_sibley",
+    title: "The Sibley",
+    emoji: "📖",
+    description: "500 species. You are the reference now.",
+    isEarned: (c) => c.uniqueSpecies >= 500,
+  },
+
+  // ── Rarity hunters ─────────────────────────────────────────────────────────
+  {
+    id: "lucky_ear",
     title: "Lucky Ear",
     emoji: "🍀",
-    description: "Caught a Rare bird.",
-    isEarned: (c) => TIER_RANK[c.rarestTier] >= TIER_RANK.rare,
+    description: "A rare bird trusted you with its song.",
+    isEarned: (c) =>
+      c.rarestTier === "rare" ||
+      c.rarestTier === "epic" ||
+      c.rarestTier === "legendary",
   },
   {
-    id: "first-epic",
+    id: "eagle_eye",
     title: "Eagle Eye",
     emoji: "🦅",
-    description: "Caught an Epic bird.",
-    isEarned: (c) => TIER_RANK[c.rarestTier] >= TIER_RANK.epic,
+    description: "Epic. Not everyone gets this close.",
+    isEarned: (c) =>
+      c.rarestTier === "epic" || c.rarestTier === "legendary",
   },
   {
-    id: "first-legendary",
+    id: "legend_whisperer",
     title: "Legend Whisperer",
     emoji: "✨",
-    description: "Caught a Legendary bird.",
-    isEarned: (c) => TIER_RANK[c.rarestTier] >= TIER_RANK.legendary,
+    description: "Legendary. Some birders never hear one.",
+    isEarned: (c) => c.rarestTier === "legendary",
   },
   {
-    id: "streak-3",
+    id: "double_rare",
+    title: "Double Rare",
+    emoji: "🎯",
+    description: "Two rare birds in one session. The forest likes you.",
+    isEarned: (c) => c.speciesByTier.rare >= 2,
+  },
+  {
+    id: "on_the_radar",
+    title: "On the Radar",
+    emoji: "📡",
+    description: "You wished for it. It showed up.",
+    // TODO: Phase 2 — requires wishlist feature
+    isEarned: (c) => c.wishlistCaught >= 1,
+  },
+  {
+    id: "crystal_clear",
+    title: "Crystal Clear",
+    emoji: "💎",
+    description: "95% confidence. Perfect conditions, perfect catch.",
+    isEarned: (c) => c.maxConfidence >= 0.95,
+  },
+
+  // ── Streaks & dedication ───────────────────────────────────────────────────
+  {
+    id: "on_a_roll",
     title: "On a Roll",
     emoji: "🔥",
-    description: "3-day catching streak.",
-    isEarned: (c) => c.streak.longest >= 3,
+    description: "3 days straight. The habit is forming.",
+    isEarned: (c) => c.streak.current >= 3,
   },
   {
-    id: "streak-7",
+    id: "weekly_wing",
     title: "Weekly Wing",
     emoji: "📅",
-    description: "7-day catching streak.",
-    isEarned: (c) => c.streak.longest >= 7,
+    description: "7 days without missing a single one.",
+    isEarned: (c) => c.streak.current >= 7,
+  },
+  {
+    id: "month_of_birds",
+    title: "Month of Birds",
+    emoji: "🗓️",
+    description: "30 days. This is who you are now.",
+    isEarned: (c) => c.streak.current >= 30,
+  },
+  {
+    id: "early_bird",
+    title: "Early Bird",
+    emoji: "🌅",
+    description: "Before 7am. The best songs go to those who show up.",
+    isEarned: (c) => c.hoursOfCapture.some((h) => h < 7),
+  },
+  {
+    id: "night_owl",
+    title: "Night Owl",
+    emoji: "🦉",
+    description: "Past midnight. Most people are asleep. Not you.",
+    isEarned: (c) => c.hoursOfCapture.some((h) => h >= 23 || h < 4),
+  },
+  {
+    id: "dawn_chorus",
+    title: "Dawn Chorus",
+    emoji: "🌄",
+    description: "3 species before sunrise. The world was yours.",
+    // Approximation using existing fields — refine when per-session data is richer
+    isEarned: (c) =>
+      Object.values(c.speciesPerDay).some((n) => n >= 3) &&
+      c.hoursOfCapture.some((h) => h < 6),
+  },
+
+  // ── Explorer & travel ──────────────────────────────────────────────────────
+  {
+    id: "birding_abroad",
+    title: "Birding Abroad",
+    emoji: "🗺️",
+    description: "A new country, a new soundtrack.",
+    isEarned: (c) => c.distinctCountries.length >= 2,
+  },
+  {
+    id: "continental_drift",
+    title: "Continental Drift",
+    emoji: "🌎",
+    description: "3 countries. Your list has no borders.",
+    isEarned: (c) => c.distinctCountries.length >= 3,
+  },
+  {
+    id: "local_legend",
+    title: "Local Legend",
+    emoji: "🏆",
+    description: "More species than anyone in your city this month.",
+    // TODO: Phase 2 — requires leaderboard/city comparison
+    isEarned: (c) => c.isTopCityThisMonth === true,
+  },
+  {
+    id: "field_trip",
+    title: "Field Trip",
+    emoji: "🚗",
+    description: "10 species far from home. Worth the drive.",
+    // TODO: Phase 2 — requires home location and distance calculation
+    isEarned: (c) => c.speciesFarFromHome >= 10,
+  },
+
+  // ── Patience & craft ───────────────────────────────────────────────────────
+  {
+    id: "still_as_stone",
+    title: "Still as a Stone",
+    emoji: "🪨",
+    description: "One spot. One hour. Five species. Pure patience.",
+    // TODO: Phase 2 — requires per-session location clustering
+    isEarned: (c) => c.bestStationarySession >= 5,
+  },
+  {
+    id: "passive_listener",
+    title: "Passive Listener",
+    emoji: "🎧",
+    description: "2 hours of background listening. You trusted the app.",
+    isEarned: (c) => c.totalRecordingMinutes >= 120,
+  },
+  {
+    id: "species_completed",
+    title: "Species Completed",
+    emoji: "🏅",
+    description: "Platinum on a species. You know that bird by heart.",
+    isEarned: (c) => c.platinumSpeciesCount >= 1,
+  },
+
+  // ── Taxonomy & families ────────────────────────────────────────────────────
+  {
+    id: "raptor_club",
+    title: "Raptor Club",
+    emoji: "🪖",
+    description: "5 birds of prey. They don't come to you — you go to them.",
+    // TODO: replace with actual raptor family filter
+    isEarned: (c) => c.speciesByTier.epic >= 5,
+  },
+  {
+    id: "songbird_savant",
+    title: "Songbird Savant",
+    emoji: "🎶",
+    description: "20 passerines. The passerine ear is a rare thing.",
+    // TODO: Phase 2 — requires taxonomic family data per species
+    isEarned: (c) => c.passerineCount >= 20,
+  },
+  {
+    id: "exotic_taste",
+    title: "Exotic Taste",
+    emoji: "🌴",
+    description: "An introduced species. Far from home, just like some of us.",
+    // TODO: Phase 2 — requires introduced/native flag per species
+    isEarned: (c) => c.introducedSpeciesCount >= 1,
   },
 ];
 
@@ -103,17 +285,70 @@ export async function setEarned(ids: Set<string>): Promise<void> {
 }
 
 export async function buildContext(streak: StreakState): Promise<BadgeContext> {
-  const sightings = await db().sightings.toArray();
-  const species = await db().species.toArray();
-  const totalSightings = sightings.length;
-  const uniqueSpecies = species.length;
+  const [sightings, species] = await Promise.all([
+    db().sightings.toArray(),
+    db().species.toArray(),
+  ]);
+
+  // Rarity aggregations
   let rarestTier: RarityTier = "unknown";
+  const speciesByTier = { rare: 0, epic: 0, legendary: 0 };
   for (const s of species) {
-    if (TIER_RANK[s.rarityTier] > TIER_RANK[rarestTier]) {
-      rarestTier = s.rarityTier;
-    }
+    if (TIER_RANK[s.rarityTier] > TIER_RANK[rarestTier]) rarestTier = s.rarityTier;
+    if (s.rarityTier === "rare") speciesByTier.rare++;
+    else if (s.rarityTier === "epic") speciesByTier.epic++;
+    else if (s.rarityTier === "legendary") speciesByTier.legendary++;
   }
-  return { totalSightings, uniqueSpecies, rarestTier, streak };
+
+  // Sighting-level aggregations
+  const hoursOfCapture: number[] = [];
+  const countriesSet = new Set<string>();
+  const citiesSet = new Set<string>();
+  const speciesPerDayRaw: Record<string, Set<string>> = {};
+  let maxConfidence = 0;
+  let totalDurationSec = 0;
+
+  for (const s of sightings) {
+    hoursOfCapture.push(new Date(s.recordedAt).getHours());
+    if (s.country) countriesSet.add(s.country);
+    if (s.city) citiesSet.add(s.city);
+    if (s.confidence > maxConfidence) maxConfidence = s.confidence;
+    totalDurationSec += s.durationSec;
+
+    const day = s.recordedAt.slice(0, 10);
+    (speciesPerDayRaw[day] ??= new Set()).add(s.scientificName);
+  }
+
+  const speciesPerDay: Record<string, number> = {};
+  for (const [day, set] of Object.entries(speciesPerDayRaw)) {
+    speciesPerDay[day] = set.size;
+  }
+
+  const platinumSpeciesCount = species.filter(
+    (s) => s.totalCaught >= PLATINUM_THRESHOLD,
+  ).length;
+
+  return {
+    totalSightings: sightings.length,
+    uniqueSpecies: species.length,
+    rarestTier,
+    streak,
+    speciesByTier,
+    hoursOfCapture,
+    distinctCountries: Array.from(countriesSet),
+    distinctCities: Array.from(citiesSet),
+    speciesPerDay,
+    maxConfidence,
+    totalRecordingMinutes: totalDurationSec / 60,
+    platinumSpeciesCount,
+    // Phase 2 — always 0/false until implemented
+    wishlistCaught: 0,
+    isTopCityThisMonth: false,
+    speciesFarFromHome: 0,
+    bestStationarySession: 0,
+    passerineCount: 0,
+    introducedSpeciesCount: 0,
+  };
 }
 
 /** Returns badge ids newly earned since the last check. */
