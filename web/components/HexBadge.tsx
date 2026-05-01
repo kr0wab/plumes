@@ -1,8 +1,26 @@
 import type { BadgeDef } from "@/lib/badges";
 
 export const BADGE_SVGS: Partial<Record<string, string>> = {
-  "first-bird": "/badges/first-feathers.svg",
-  "five-species": "/badges/apprentice-birder.svg",
+  "first_feathers":    "/badges/first-feathers.svg",
+  "apprentice":        "/badges/apprentice-birder.svg",
+  "field_naturalist":  "/badges/field-naturalist.svg",
+  "half_the_sky":      "/badges/half-the-sky.svg",
+  "centurion":         "/badges/centurion.svg",
+  "world_lister":      "/badges/world-lister.svg",
+  "the_sibley":        "/badges/john-james-audubon.svg",
+  "lucky_ear":         "/badges/lucky-ear.svg",
+  "eagle_eye":         "/badges/eagle-eye.svg",
+  "legend_whisperer":  "/badges/legend-whisperer.svg",
+  "double_rare":       "/badges/double-rare.svg",
+  "crystal_clear":     "/badges/crystal-clear.svg",
+  "on_a_roll":         "/badges/on-a-roll.svg",
+  "night_owl":         "/badges/night-owl.svg",
+  "early_bird":        "/badges/early-bird.svg",
+  "birding_abroad":    "/badges/birding-abroad.svg",
+  "good_boy":          "/badges/good-boy.svg",
+  "wrong_app":         "/badges/wrong-app.svg",
+  "me_at_the_zoo":     "/badges/me-at-the-zoo.svg",
+  "nevermore":         "/badges/nevermore.svg",
 };
 
 const ROOT_3 = Math.sqrt(3);
@@ -39,8 +57,10 @@ export function HexBadge({
   const inner = hexPts(cx, cy, innerR);
   const clipId = `${idPrefix}-${badge.id}`;
   const svgSrc = BADGE_SVGS[badge.id];
-  const outlineColor = "#7a4a1e";
-  const contentBg = earned ? "rgba(245,158,11,0.85)" : "rgba(255,255,255,0.15)";
+  const outlineColor = earned ? "#7a4a1e" : "rgba(255,255,255,0.2)";
+  const contentBg = earned ? "rgba(245,158,11,0.85)" : "rgba(255,255,255,0.08)";
+  const lockSize = R * 0.45;
+  const lockStroke = Math.max(1, R * 0.06);
 
   return (
     <li
@@ -49,7 +69,7 @@ export function HexBadge({
       onClick={onClick}
       role={onClick ? "button" : undefined}
     >
-      <div className={earned ? "" : "opacity-35 grayscale"}>
+      <div>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           <defs>
             <clipPath id={clipId}>
@@ -58,27 +78,46 @@ export function HexBadge({
           </defs>
           <polygon points={outer} fill={outlineColor} />
           <polygon points={inner} fill={contentBg} />
-          {svgSrc ? (
-            <image
-              href={svgSrc}
-              x={0}
-              y={0}
-              width={W}
-              height={H}
-              clipPath={`url(#${clipId})`}
-              preserveAspectRatio="xMidYMid slice"
-            />
+          {earned ? (
+            svgSrc ? (
+              <image
+                href={svgSrc}
+                x={0}
+                y={0}
+                width={W}
+                height={H}
+                clipPath={`url(#${clipId})`}
+                preserveAspectRatio="xMidYMid slice"
+              />
+            ) : (
+              <text
+                x={cx}
+                y={cy}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={R * 0.42}
+                clipPath={`url(#${clipId})`}
+              >
+                {badge.emoji}
+              </text>
+            )
           ) : (
-            <text
-              x={cx}
-              y={cy}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={20}
-              clipPath={`url(#${clipId})`}
+            // Lock icon — shackle + body
+            <g
+              transform={`translate(${cx - lockSize / 2}, ${cy - lockSize * 0.56})`}
+              stroke="rgba(255,255,255,0.35)"
+              strokeWidth={lockStroke}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
             >
-              {badge.emoji}
-            </text>
+              {/* shackle */}
+              <path d={`M ${lockSize * 0.28} ${lockSize * 0.42} V ${lockSize * 0.22} a ${lockSize * 0.22} ${lockSize * 0.22} 0 0 1 ${lockSize * 0.44} 0 v ${lockSize * 0.2}`} />
+              {/* body */}
+              <rect x={0} y={lockSize * 0.42} width={lockSize} height={lockSize * 0.58} rx={lockSize * 0.1} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.35)" strokeWidth={lockStroke} />
+              {/* keyhole */}
+              <circle cx={lockSize * 0.5} cy={lockSize * 0.72} r={lockSize * 0.1} fill="rgba(255,255,255,0.35)" stroke="none" />
+            </g>
           )}
         </svg>
       </div>

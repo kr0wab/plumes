@@ -27,6 +27,7 @@ export function BadgeDetailModal({
         <div className="text-center space-y-1.5">
           <h2 className="text-xl font-semibold text-white">{badge.title}</h2>
           <p className="text-sm text-white/70">{badge.description}</p>
+          <p className="text-xs text-white/50 pt-0.5">{badge.condition}</p>
           {!earned && (
             <p className="text-xs text-white/40 uppercase tracking-widest pt-1">Locked</p>
           )}

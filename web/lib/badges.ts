@@ -6,6 +6,7 @@ export interface BadgeDef {
   title: string;
   description: string;
   emoji: string;
+  condition: string;
   isEarned: (ctx: BadgeContext) => boolean;
 }
 
@@ -50,6 +51,7 @@ export const BADGES: BadgeDef[] = [
     title: "First Feathers",
     emoji: "🐣",
     description: "Your very first catch. It begins.",
+    condition: "Log your first sighting.",
     isEarned: (c) => c.totalSightings >= 1,
   },
   {
@@ -57,6 +59,7 @@ export const BADGES: BadgeDef[] = [
     title: "Apprentice Birder",
     emoji: "🪶",
     description: "5 species down. The ear is opening.",
+    condition: "Identify 5 different species.",
     isEarned: (c) => c.uniqueSpecies >= 5,
   },
   {
@@ -64,6 +67,7 @@ export const BADGES: BadgeDef[] = [
     title: "Field Naturalist",
     emoji: "🔭",
     description: "25 species. You know what you're listening for.",
+    condition: "Identify 25 different species.",
     isEarned: (c) => c.uniqueSpecies >= 25,
   },
   {
@@ -71,6 +75,7 @@ export const BADGES: BadgeDef[] = [
     title: "Half the Sky",
     emoji: "🌤️",
     description: "50 species. You stopped being a beginner a while ago.",
+    condition: "Identify 50 different species.",
     isEarned: (c) => c.uniqueSpecies >= 50,
   },
   {
@@ -78,6 +83,7 @@ export const BADGES: BadgeDef[] = [
     title: "Centurion",
     emoji: "💯",
     description: "100 species. Most people don't get here.",
+    condition: "Identify 100 different species.",
     isEarned: (c) => c.uniqueSpecies >= 100,
   },
   {
@@ -85,13 +91,15 @@ export const BADGES: BadgeDef[] = [
     title: "World Lister",
     emoji: "🌍",
     description: "250 species. This is no longer a hobby.",
+    condition: "Identify 250 different species.",
     isEarned: (c) => c.uniqueSpecies >= 250,
   },
   {
     id: "the_sibley",
-    title: "The Sibley",
+    title: "John James Audubon",
     emoji: "📖",
     description: "500 species. You are the reference now.",
+    condition: "Identify 500 different species.",
     isEarned: (c) => c.uniqueSpecies >= 500,
   },
 
@@ -101,6 +109,7 @@ export const BADGES: BadgeDef[] = [
     title: "Lucky Ear",
     emoji: "🍀",
     description: "A rare bird trusted you with its song.",
+    condition: "Identify a rare (or rarer) species.",
     isEarned: (c) =>
       c.rarestTier === "rare" ||
       c.rarestTier === "epic" ||
@@ -111,6 +120,7 @@ export const BADGES: BadgeDef[] = [
     title: "Eagle Eye",
     emoji: "🦅",
     description: "Epic. Not everyone gets this close.",
+    condition: "Identify an epic (or legendary) species.",
     isEarned: (c) =>
       c.rarestTier === "epic" || c.rarestTier === "legendary",
   },
@@ -119,6 +129,7 @@ export const BADGES: BadgeDef[] = [
     title: "Legend Whisperer",
     emoji: "✨",
     description: "Legendary. Some birders never hear one.",
+    condition: "Identify a legendary species.",
     isEarned: (c) => c.rarestTier === "legendary",
   },
   {
@@ -126,6 +137,7 @@ export const BADGES: BadgeDef[] = [
     title: "Double Rare",
     emoji: "🎯",
     description: "Two rare birds in one session. The forest likes you.",
+    condition: "Accumulate 2 rare species in your collection.",
     isEarned: (c) => c.speciesByTier.rare >= 2,
   },
   {
@@ -133,6 +145,7 @@ export const BADGES: BadgeDef[] = [
     title: "On the Radar",
     emoji: "📡",
     description: "You wished for it. It showed up.",
+    condition: "Catch a species from your wishlist.",
     // TODO: Phase 2 — requires wishlist feature
     isEarned: (c) => c.wishlistCaught >= 1,
   },
@@ -141,6 +154,7 @@ export const BADGES: BadgeDef[] = [
     title: "Crystal Clear",
     emoji: "💎",
     description: "95% confidence. Perfect conditions, perfect catch.",
+    condition: "Get a detection with ≥95% confidence.",
     isEarned: (c) => c.maxConfidence >= 0.95,
   },
 
@@ -150,6 +164,7 @@ export const BADGES: BadgeDef[] = [
     title: "On a Roll",
     emoji: "🔥",
     description: "3 days straight. The habit is forming.",
+    condition: "Log a sighting 3 days in a row.",
     isEarned: (c) => c.streak.current >= 3,
   },
   {
@@ -157,6 +172,7 @@ export const BADGES: BadgeDef[] = [
     title: "Weekly Wing",
     emoji: "📅",
     description: "7 days without missing a single one.",
+    condition: "Maintain a 7-day sighting streak.",
     isEarned: (c) => c.streak.current >= 7,
   },
   {
@@ -164,6 +180,7 @@ export const BADGES: BadgeDef[] = [
     title: "Month of Birds",
     emoji: "🗓️",
     description: "30 days. This is who you are now.",
+    condition: "Maintain a 30-day sighting streak.",
     isEarned: (c) => c.streak.current >= 30,
   },
   {
@@ -171,6 +188,7 @@ export const BADGES: BadgeDef[] = [
     title: "Early Bird",
     emoji: "🌅",
     description: "Before 7am. The best songs go to those who show up.",
+    condition: "Record a sighting before 7am.",
     isEarned: (c) => c.hoursOfCapture.some((h) => h < 7),
   },
   {
@@ -178,6 +196,7 @@ export const BADGES: BadgeDef[] = [
     title: "Night Owl",
     emoji: "🦉",
     description: "Past midnight. Most people are asleep. Not you.",
+    condition: "Record a sighting between 11pm and 4am.",
     isEarned: (c) => c.hoursOfCapture.some((h) => h >= 23 || h < 4),
   },
   {
@@ -185,6 +204,7 @@ export const BADGES: BadgeDef[] = [
     title: "Dawn Chorus",
     emoji: "🌄",
     description: "3 species before sunrise. The world was yours.",
+    condition: "Identify 3+ species in a day with a recording before 6am.",
     // Approximation using existing fields — refine when per-session data is richer
     isEarned: (c) =>
       Object.values(c.speciesPerDay).some((n) => n >= 3) &&
@@ -197,6 +217,7 @@ export const BADGES: BadgeDef[] = [
     title: "Birding Abroad",
     emoji: "🗺️",
     description: "A new country, a new soundtrack.",
+    condition: "Record sightings in at least 2 different countries.",
     isEarned: (c) => c.distinctCountries.length >= 2,
   },
   {
@@ -204,6 +225,7 @@ export const BADGES: BadgeDef[] = [
     title: "Continental Drift",
     emoji: "🌎",
     description: "3 countries. Your list has no borders.",
+    condition: "Record sightings in at least 3 different countries.",
     isEarned: (c) => c.distinctCountries.length >= 3,
   },
   {
@@ -211,6 +233,7 @@ export const BADGES: BadgeDef[] = [
     title: "Local Legend",
     emoji: "🏆",
     description: "More species than anyone in your city this month.",
+    condition: "Top the species leaderboard in your city this month.",
     // TODO: Phase 2 — requires leaderboard/city comparison
     isEarned: (c) => c.isTopCityThisMonth === true,
   },
@@ -219,6 +242,7 @@ export const BADGES: BadgeDef[] = [
     title: "Field Trip",
     emoji: "🚗",
     description: "10 species far from home. Worth the drive.",
+    condition: "Identify 10 species more than 50km from home.",
     // TODO: Phase 2 — requires home location and distance calculation
     isEarned: (c) => c.speciesFarFromHome >= 10,
   },
@@ -229,6 +253,7 @@ export const BADGES: BadgeDef[] = [
     title: "Still as a Stone",
     emoji: "🪨",
     description: "One spot. One hour. Five species. Pure patience.",
+    condition: "Identify 5 species without moving more than 100m.",
     // TODO: Phase 2 — requires per-session location clustering
     isEarned: (c) => c.bestStationarySession >= 5,
   },
@@ -237,6 +262,7 @@ export const BADGES: BadgeDef[] = [
     title: "Passive Listener",
     emoji: "🎧",
     description: "2 hours of background listening. You trusted the app.",
+    condition: "Accumulate 2 hours of total recording time.",
     isEarned: (c) => c.totalRecordingMinutes >= 120,
   },
   {
@@ -244,6 +270,7 @@ export const BADGES: BadgeDef[] = [
     title: "Species Completed",
     emoji: "🏅",
     description: "Platinum on a species. You know that bird by heart.",
+    condition: "Catch the same species 10 times.",
     isEarned: (c) => c.platinumSpeciesCount >= 1,
   },
 
@@ -253,6 +280,7 @@ export const BADGES: BadgeDef[] = [
     title: "Raptor Club",
     emoji: "🪖",
     description: "5 birds of prey. They don't come to you — you go to them.",
+    condition: "Identify 5 epic-tier species.",
     // TODO: replace with actual raptor family filter
     isEarned: (c) => c.speciesByTier.epic >= 5,
   },
@@ -261,6 +289,7 @@ export const BADGES: BadgeDef[] = [
     title: "Songbird Savant",
     emoji: "🎶",
     description: "20 passerines. The passerine ear is a rare thing.",
+    condition: "Identify 20 passerine (perching bird) species.",
     // TODO: Phase 2 — requires taxonomic family data per species
     isEarned: (c) => c.passerineCount >= 20,
   },
@@ -269,6 +298,7 @@ export const BADGES: BadgeDef[] = [
     title: "Me at the Zoo",
     emoji: "🌴",
     description: "An introduced species. Far from home, just like some of us.",
+    condition: "Identify a species introduced outside its native range.",
     // TODO: Phase 2 — requires introduced/native flag per species
     isEarned: (c) => c.introducedSpeciesCount >= 1,
   },
@@ -277,6 +307,7 @@ export const BADGES: BadgeDef[] = [
     title: "Nevermore",
     emoji: "🪶",
     description: "A raven. That's all it takes.",
+    condition: "Identify a Common Raven (Corvus corax).",
     isEarned: (c) => c.species.some((s) => s.scientificName === "Corvus corax"),
   },
 ];

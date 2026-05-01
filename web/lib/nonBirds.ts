@@ -9,6 +9,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Good Boy",
     description: "Seems like your best friend tried to tell you something",
     emoji: "🐕",
+    condition: "Record a dog barking.",
     isEarned: () => false,
   },
   {
@@ -16,6 +17,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Wrong App",
     description: "This isn't WhatsApp. Your voice memo is safe though.",
     emoji: "🗣️",
+    condition: "Record human vocal sounds.",
     isEarned: () => false,
   },
   {
@@ -23,6 +25,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Gesundheit",
     description: "A sneeze, a cough, a sigh. Still not a bird.",
     emoji: "🤧",
+    condition: "Record human non-vocal sounds.",
     isEarned: () => false,
   },
   {
@@ -30,6 +33,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Impostor",
     description: "Nice try. The birds weren't fooled.",
     emoji: "🎵",
+    condition: "Record a human whistling.",
     isEarned: () => false,
   },
   {
@@ -37,6 +41,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Iron Eagle",
     description: "A magnificent specimen. 0 to 100 in 3 seconds.",
     emoji: "✈️",
+    condition: "Record an engine or motor sound.",
     isEarned: () => false,
   },
   {
@@ -44,6 +49,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Scared Them All Away",
     description: "Every bird within 2km just left.",
     emoji: "💥",
+    condition: "Record fireworks.",
     isEarned: () => false,
   },
   {
@@ -51,6 +57,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Heads Up",
     description: "Gunshot detected nearby. Hunters may be in the area. Make yourself known.",
     emoji: "⚠️",
+    condition: "Record a gunshot.",
     isEarned: () => false,
   },
   {
@@ -58,6 +65,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "Mechanical Woodpecker",
     description: "Relentless. Percussive. No feathers.",
     emoji: "🔧",
+    condition: "Record power tools in use.",
     isEarned: () => false,
   },
   {
@@ -65,6 +73,7 @@ export const SECRET_BADGES: BadgeDef[] = [
     title: "False Alarm",
     description: "Close. But no beak.",
     emoji: "🚨",
+    condition: "Record a siren.",
     isEarned: () => false,
   },
 ];

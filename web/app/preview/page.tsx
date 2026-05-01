@@ -88,7 +88,20 @@ export default function PreviewPage() {
   ];
 
   return (
-    <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
+    <>
+      {/* Profile-style backdrop */}
+      <div
+        aria-hidden
+        className="fixed inset-0 z-0 pointer-events-none select-none"
+        style={{
+          backgroundColor: "#173d7e",
+          backgroundImage: "url(/profile-bg.svg)",
+          backgroundSize: "100% auto",
+          backgroundRepeat: "repeat-y",
+        }}
+      />
+
+      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
       <h1 className="text-xl font-bold">Component preview</h1>
 
       <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
@@ -109,20 +122,20 @@ export default function PreviewPage() {
         <p className="text-xs text-white/50">Images load after a moment — wait for buttons to become active.</p>
       </section>
 
-      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
+      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-4">
         <h2 className="font-semibold text-sm uppercase tracking-wide">Secret badges</h2>
-        <ul className="grid grid-cols-4 gap-3">
+        <ul className="grid grid-cols-3 gap-5">
           {SECRET_BADGES.map((b) => (
-            <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" R={36} onClick={() => setSelectedBadge(b)} />
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>
       </section>
 
-      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-3">
+      <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-4">
         <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
-        <ul className="grid grid-cols-4 gap-3">
+        <ul className="grid grid-cols-3 gap-5">
           {BADGES.map((b) => (
-            <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" R={36} onClick={() => setSelectedBadge(b)} />
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>
       </section>
@@ -132,5 +145,6 @@ export default function PreviewPage() {
         <BadgeDetailModal badge={selectedBadge} earned onClose={() => setSelectedBadge(null)} />
       )}
     </div>
+    </>
   );
 }
