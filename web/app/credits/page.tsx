@@ -1,26 +1,10 @@
-"use client";
+import { CreditBackdrop } from "./CreditBackdrop";
 
-import { useEffect } from "react";
-
-function CreditBackdrop() {
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--page-canvas", "#913c1c");
-    return () => { root.style.removeProperty("--page-canvas"); };
-  }, []);
-
-  return (
-    <div
-      aria-hidden
-      className="fixed inset-0 z-0 pointer-events-none select-none"
-      style={{
-        backgroundImage: "url(/credit-bg.svg)",
-        backgroundSize: "100% auto",
-        backgroundRepeat: "repeat-y",
-      }}
-    />
-  );
-}
+const BUILD_DATE = new Date().toLocaleDateString("en-GB", {
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+});
 
 export default function CreditsPage() {
   return (
@@ -28,7 +12,10 @@ export default function CreditsPage() {
       <CreditBackdrop />
       <div className="relative z-10 flex-1 flex flex-col items-center px-5 max-w-md mx-auto w-full gap-8 pt-4 pb-10 text-white">
 
-        <p className="text-sm text-white/60">Version 0.1</p>
+        <div className="text-center">
+          <p className="text-sm text-white/60">Version 0.2</p>
+          <p className="text-xs text-white/40">{BUILD_DATE}</p>
+        </div>
 
         <div className="h-24" />
 
