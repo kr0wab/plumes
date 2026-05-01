@@ -3,7 +3,7 @@ import { Bungee_Hairline, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { GridIcon, MicIcon, UserIcon } from "@/components/Icons";
+import { BadgeIcon, GridIcon, MicIcon } from "@/components/Icons";
 import "./globals.css";
 
 const bungeeHairline = Bungee_Hairline({
@@ -93,7 +93,7 @@ function BottomNav() {
         <NavLink
           href="/profile"
           label="Profile"
-          icon={<UserIcon className="w-6 h-6" />}
+          icon={<BadgeIcon className="w-6 h-6" />}
         />
       </div>
     </nav>

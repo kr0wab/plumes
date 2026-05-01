@@ -64,3 +64,12 @@ export function UserIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function BadgeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <polygon points="12,3 19.8,7.5 19.8,16.5 12,21 4.2,16.5 4.2,7.5" />
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}

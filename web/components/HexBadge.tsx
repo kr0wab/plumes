@@ -20,12 +20,14 @@ export function HexBadge({
   R = 48,
   idPrefix = "hc",
   showTitle = true,
+  onClick,
 }: {
   badge: BadgeDef;
   earned: boolean;
   R?: number;
   idPrefix?: string;
   showTitle?: boolean;
+  onClick?: () => void;
 }) {
   const W = R * ROOT_3;
   const H = R * 2;
@@ -41,7 +43,12 @@ export function HexBadge({
   const contentBg = earned ? "rgba(245,158,11,0.85)" : "rgba(255,255,255,0.15)";
 
   return (
-    <li className="flex flex-col items-center gap-2" title={badge.description}>
+    <li
+      className={`flex flex-col items-center gap-2${onClick ? " cursor-pointer" : ""}`}
+      title={badge.description}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+    >
       <div className={earned ? "" : "opacity-35 grayscale"}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           <defs>
