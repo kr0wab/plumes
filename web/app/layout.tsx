@@ -27,6 +27,13 @@ export const metadata: Metadata = {
   description:
     "Record bird sounds, identify them with BirdNET, and grow your personal Pokédex of feathered friends.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icon-512.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
