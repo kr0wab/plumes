@@ -1,4 +1,4 @@
-import { db, getMeta, setMeta, type RarityTier } from "./db";
+import { db, getMeta, setMeta, type RarityTier, type Species } from "./db";
 import type { StreakState } from "./streaks";
 
 export interface BadgeDef {
@@ -22,6 +22,7 @@ export interface BadgeContext {
   maxConfidence: number;
   totalRecordingMinutes: number;
   platinumSpeciesCount: number;
+  species: Species[];
   // Phase 2 — not yet computed, always 0/false
   wishlistCaught: number;
   isTopCityThisMonth: boolean;
@@ -264,12 +265,19 @@ export const BADGES: BadgeDef[] = [
     isEarned: (c) => c.passerineCount >= 20,
   },
   {
-    id: "exotic_taste",
-    title: "Exotic Taste",
+    id: "me_at_the_zoo",
+    title: "Me at the Zoo",
     emoji: "🌴",
     description: "An introduced species. Far from home, just like some of us.",
     // TODO: Phase 2 — requires introduced/native flag per species
     isEarned: (c) => c.introducedSpeciesCount >= 1,
+  },
+  {
+    id: "nevermore",
+    title: "Nevermore",
+    emoji: "🪶",
+    description: "A raven. That's all it takes.",
+    isEarned: (c) => c.species.some((s) => s.scientificName === "Corvus corax"),
   },
 ];
 
@@ -341,6 +349,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     maxConfidence,
     totalRecordingMinutes: totalDurationSec / 60,
     platinumSpeciesCount,
+    species,
     // Phase 2 — always 0/false until implemented
     wishlistCaught: 0,
     isTopCityThisMonth: false,
