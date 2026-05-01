@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { CelebrationModal, type CaughtBird, type CelebrationData } from "@/components/CelebrationModal";
+import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { SECRET_BADGES } from "@/lib/nonBirds";
-import { BADGES } from "@/lib/badges";
+import { BADGES, type BadgeDef } from "@/lib/badges";
 import { HexBadge } from "@/components/HexBadge";
 import type { RarityTier } from "@/lib/db";
 
@@ -42,6 +43,7 @@ export default function PreviewPage() {
   const [active, setActive] = useState<CelebrationData | null>(null);
   const [birds, setBirds] = useState<CaughtBird[]>([]);
   const [nonBirds, setNonBirds] = useState<CaughtBird[]>([]);
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDef | null>(null);
 
   useEffect(() => {
     Promise.all(
@@ -111,7 +113,7 @@ export default function PreviewPage() {
         <h2 className="font-semibold text-sm uppercase tracking-wide">Secret badges</h2>
         <ul className="grid grid-cols-4 gap-3">
           {SECRET_BADGES.map((b) => (
-            <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" R={36} />
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" R={36} onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>
       </section>
@@ -120,12 +122,15 @@ export default function PreviewPage() {
         <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
         <ul className="grid grid-cols-4 gap-3">
           {BADGES.map((b) => (
-            <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" R={36} />
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" R={36} onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>
       </section>
 
       <CelebrationModal data={active} onClose={() => setActive(null)} />
+      {selectedBadge && (
+        <BadgeDetailModal badge={selectedBadge} earned onClose={() => setSelectedBadge(null)} />
+      )}
     </div>
   );
 }
