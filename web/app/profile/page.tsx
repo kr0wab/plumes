@@ -34,7 +34,7 @@ function ProfileBackdrop() {
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--page-canvas", "#173d7e");
-    return () => root.style.removeProperty("--page-canvas");
+    return () => { root.style.removeProperty("--page-canvas"); };
   }, []);
 
   return (

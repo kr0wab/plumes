@@ -6,7 +6,7 @@ function CreditBackdrop() {
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--page-canvas", "#913c1c");
-    return () => root.style.removeProperty("--page-canvas");
+    return () => { root.style.removeProperty("--page-canvas"); };
   }, []);
 
   return (
