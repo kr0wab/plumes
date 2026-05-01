@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f3;
+  --foreground: #1c2a1a;
+  --surface: #ffffff;
+  --surface-muted: #f0ece2;
+  --border: #d8cfb5;
+  --accent: #f59e0b;
+  --accent-strong: #b45309;
+  --leaf: #2f6b3a;
+  /* Color used to fill the gutters on wider screens. Default matches the
+     Collection page's pheasant background. Pages with their own backdrop
+     SVGs (e.g. the recording page) override this at runtime. */
+  --page-canvas: #5e9156;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-leaf: var(--leaf);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1410;
+    --foreground: #e8efe1;
+    --surface: #182018;
+    --surface-muted: #1f291f;
+    --border: #2c382c;
+    --accent: #f59e0b;
+    --accent-strong: #fbbf24;
+    --leaf: #5fb874;
+  }
+}
+
+html,
+body {
+  background-color: var(--page-canvas);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, -apple-system, "Helvetica Neue",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.recording-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid var(--accent);
+  animation: pulse-ring 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

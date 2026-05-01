@@ -1,0 +1,17 @@
+{
+  "name": "plumes — pocket birding",
+  "short_name": "plumes",
+  "description": "Record bird sounds, identify them, and grow your collection.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#2f6b3a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+"use client";
+
+import { db, type RarityTier, type Sighting, type Species } from "./db";
+import { fetchSpeciesEnrichment, fetchSpeciesList } from "./api";
+import { gridCell, week48 } from "./geo";
+import { reverseGeocode } from "./reverseGeocode";
+import { tierFromProbability } from "./rarity";
+import {
+  buildContext,
+  reconcileBadges,
+  badgeById,
+  type BadgeDef,
+} from "./badges";
+import { recordSightingDay } from "./streaks";
+
+export interface SaveResult {
+  scientificName: string;
+  commonName: string;
+  rarityTier: RarityTier;
+  isNewSpecies: boolean;
+  newBadges: BadgeDef[];
+}
+
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function getProbabilityFor(
+  scientificName: string,
+  lat: number | null,
+  lon: number | null,
+  recordedAt: string,
+): Promise<number | null> {
+  if (lat == null || lon == null) return null;
+  const date = new Date(recordedAt);
+  const cell = gridCell(lat, lon, date);
+  const cached = await db().speciesListCache.get(cell);
+  let species = cached?.species;
+
+  const isFresh =
+    cached && Date.now() - Date.parse(cached.fetchedAt) < CACHE_MAX_AGE_MS;
+
+  if (!isFresh) {
+    species = await fetchSpeciesList(lat, lon, week48(date));
+    if (species.length > 0) {
+      await db().speciesListCache.put({
+        cell,
+        fetchedAt: new Date().toISOString(),
+        species,
+      });
+    }
+  }
+
+  const hit = species?.find((s) => s.scientificName === scientificName);
+  return hit?.probability ?? null;
+}
+
+export async function saveSighting(args: {
+  scientificName: string;
+  commonName: string;
+  confidence: number;
+  lat: number | null;
+  lon: number | null;
+  recordedAt: string;
+  audioBlob: Blob;
+  durationSec: number;
+}): Promise<SaveResult> {
+  const { city, country } = await reverseGeocode(args.lat, args.lon);
+
+  const sighting: Sighting = {
+    scientificName: args.scientificName,
+    commonName: args.commonName,
+    confidence: args.confidence,
+    lat: args.lat,
+    lon: args.lon,
+    city,
+    country,
+    recordedAt: args.recordedAt,
+    audioBlob: args.audioBlob,
+    durationSec: args.durationSec,
+  };
+  await db().sightings.add(sighting);
+
+  const existing = await db().species.get(args.scientificName);
+  const probability = await getProbabilityFor(
+    args.scientificName,
+    args.lat,
+    args.lon,
+    args.recordedAt,
+  );
+  const rarityTier =
+    existing?.rarityTier && existing.rarityTier !== "unknown"
+      ? existing.rarityTier
+      : tierFromProbability(probability);
+
+  let speciesRow: Species;
+  let isNewSpecies = false;
+  if (existing) {
+    speciesRow = {
+      ...existing,
+      totalCaught: existing.totalCaught + 1,
+      rarityTier,
+    };
+  } else {
+    isNewSpecies = true;
+    const enrichment = await fetchSpeciesEnrichment(
+      args.scientificName,
+      args.commonName,
+    );
+    speciesRow = {
+      scientificName: args.scientificName,
+      commonName: enrichment.commonName || args.commonName,
+      imageUrl: enrichment.imageUrl,
+      imageAttribution: enrichment.imageAttribution,
+      summary: enrichment.summary,
+      sampleCallUrl: enrichment.sampleCallUrl,
+      rarityTier,
+      firstCaughtAt: args.recordedAt,
+      totalCaught: 1,
+    };
+  }
+  await db().species.put(speciesRow);
+
+  const streak = await recordSightingDay(args.recordedAt);
+  const ctx = await buildContext(streak);
+  const newBadgeIds = await reconcileBadges(ctx);
+  const newBadges = newBadgeIds
+    .map((id) => badgeById(id))
+    .filter((b): b is BadgeDef => Boolean(b));
+
+  return {
+    scientificName: speciesRow.scientificName,
+    commonName: speciesRow.commonName,
+    rarityTier,
+    isNewSpecies,
+    newBadges,
+  };
+}
