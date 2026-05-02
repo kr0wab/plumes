@@ -7,6 +7,7 @@ export interface BadgeDef {
   description: string;
   emoji: string;
   condition: string;
+  hidden?: boolean;
   isEarned: (ctx: BadgeContext) => boolean;
 }
 
@@ -146,6 +147,7 @@ export const BADGES: BadgeDef[] = [
     emoji: "📡",
     description: "You wished for it. It showed up.",
     condition: "Catch a species from your wishlist.",
+    hidden: true,
     // TODO: Phase 2 — requires wishlist feature
     isEarned: (c) => c.wishlistCaught >= 1,
   },
@@ -234,6 +236,7 @@ export const BADGES: BadgeDef[] = [
     emoji: "🏆",
     description: "More species than anyone in your city this month.",
     condition: "Top the species leaderboard in your city this month.",
+    hidden: true,
     // TODO: Phase 2 — requires leaderboard/city comparison
     isEarned: (c) => c.isTopCityThisMonth === true,
   },
@@ -263,6 +266,7 @@ export const BADGES: BadgeDef[] = [
     emoji: "🎧",
     description: "2 hours of background listening. You trusted the app.",
     condition: "Accumulate 2 hours of total recording time.",
+    hidden: true,
     isEarned: (c) => c.totalRecordingMinutes >= 120,
   },
   {

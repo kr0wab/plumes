@@ -98,11 +98,11 @@ export default function ProfilePage() {
           <header className="flex items-baseline justify-between">
             <h2 className="font-semibold">Badges</h2>
             <span className="text-xs text-white/60">
-              {earned.size} / {BADGES.length}
+              {earned.size} / {BADGES.filter((b) => !b.hidden).length}
             </span>
           </header>
           <ul className="grid grid-cols-3 gap-5">
-            {BADGES.map((b) => (
+            {BADGES.filter((b) => !b.hidden).map((b) => (
               <HexBadge
                 key={b.id}
                 badge={b}

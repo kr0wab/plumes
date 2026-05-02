@@ -134,7 +134,7 @@ export default function PreviewPage() {
       <section className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 p-4 space-y-4">
         <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
         <ul className="grid grid-cols-3 gap-5">
-          {BADGES.map((b) => (
+          {BADGES.filter((b) => !b.hidden).map((b) => (
             <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>

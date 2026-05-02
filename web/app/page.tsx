@@ -348,7 +348,7 @@ function RandomRecordBackdrop() {
       className="fixed inset-0 z-0 flex justify-center overflow-hidden pointer-events-none select-none"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={pick.src} alt="" className="h-screen w-auto block" />
+      <img src={pick.src} alt="" className="h-dvh w-auto shrink-0 block" />
     </div>
   );
 }
