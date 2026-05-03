@@ -110,12 +110,10 @@ export default function HomePage() {
       const fix = await fixPromise;
       const lat = fix?.lat ?? null;
       const lon = fix?.lon ?? null;
-      const response = await postIdentify(result.blob, result.mimeType, {
-        lat,
-        lon,
-        recordedAt,
-      });
+
+      const response = await postIdentify(result.blob, result.mimeType, { lat, lon, recordedAt });
       matches = response.matches;
+
       setFlow({
         kind: "matched",
         matches,
@@ -345,10 +343,10 @@ function RandomRecordBackdrop() {
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-0 flex justify-center overflow-hidden pointer-events-none select-none"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={pick.src} alt="" className="h-dvh w-auto shrink-0 block" />
+      <img src={pick.src} alt="" className="w-full h-dvh object-cover object-center block" />
     </div>
   );
 }

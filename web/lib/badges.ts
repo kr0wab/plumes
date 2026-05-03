@@ -36,6 +36,7 @@ export interface BadgeContext {
 
 const TIER_RANK: Record<RarityTier, number> = {
   unknown: 0,
+  captive: 0,
   common: 1,
   uncommon: 2,
   rare: 3,
@@ -391,7 +392,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     speciesFarFromHome: 0,
     bestStationarySession: 0,
     passerineCount: 0,
-    introducedSpeciesCount: 0,
+    introducedSpeciesCount: (await getMeta<number>("zooSpeciesCount")) ?? 0,
   };
 }
 

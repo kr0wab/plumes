@@ -1,6 +1,6 @@
 "use client";
 
-import { db, type RarityTier, type Sighting, type Species } from "./db";
+import { db, getMeta, setMeta, type RarityTier, type Sighting, type Species } from "./db";
 import { fetchSpeciesEnrichment, fetchSpeciesList } from "./api";
 import { gridCell, week48 } from "./geo";
 import { reverseGeocode } from "./reverseGeocode";
@@ -53,8 +53,11 @@ async function getProbabilityFor(
     }
   }
 
-  const hit = species?.find((s) => s.scientificName === scientificName);
-  return hit?.probability ?? null;
+  // No valid list loaded — can't determine occurrence.
+  if (!species || species.length === 0) return null;
+  const hit = species.find((s) => s.scientificName === scientificName);
+  // Return 0 (not null) when list is valid but species is absent — genuinely out of range.
+  return hit?.probability ?? 0;
 }
 
 export async function saveSighting(args: {
@@ -66,6 +69,7 @@ export async function saveSighting(args: {
   recordedAt: string;
   audioBlob: Blob;
   durationSec: number;
+  hasZooSpecies?: boolean;
 }): Promise<SaveResult> {
   // Non-bird detection: fetch image for display but skip collection save.
   const secretBadge = classifyNonBird(args.commonName, args.scientificName);
@@ -141,6 +145,12 @@ export async function saveSighting(args: {
     };
   }
   await db().species.put(speciesRow);
+
+  // Zoo species: identified confidently but has zero eBird occurrence at this location.
+  if (args.lat != null && probability === 0) {
+    const current = (await getMeta<number>("zooSpeciesCount")) ?? 0;
+    await setMeta("zooSpeciesCount", current + 1);
+  }
 
   const streak = await recordSightingDay(args.recordedAt);
   const ctx = await buildContext(streak);

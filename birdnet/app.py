@@ -25,7 +25,7 @@ MAX_BYTES = 8 * 1024 * 1024  # 8 MB
 MAX_SECONDS = 30
 TARGET_SR = 48_000
 
-app = FastAPI(title="plumes-birdnet", version="0.1.0")
+app = FastAPI(title="plumes-birdnet", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -107,6 +107,8 @@ async def identify(
         _transcode_to_wav(src, wav)
 
         analyzer = get_analyzer()
+        # Intentionally no lat/lon here — passing them to Recording would
+        # pre-filter species by region and prevent detecting zoo species.
         kwargs = {"min_conf": min_confidence}
 
         recording = Recording(analyzer, str(wav), **kwargs)

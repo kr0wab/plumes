@@ -6,6 +6,7 @@ import type { RarityTier } from "./db";
  */
 export function tierFromProbability(p: number | undefined | null): RarityTier {
   if (p == null || Number.isNaN(p)) return "rare";
+  if (p === 0) return "captive";
   if (p >= 0.6) return "common";
   if (p >= 0.25) return "uncommon";
   if (p >= 0.1) return "rare";
@@ -19,10 +20,12 @@ export const TIER_ORDER: RarityTier[] = [
   "rare",
   "epic",
   "legendary",
+  "captive",
   "unknown",
 ];
 
 export function tierLabel(tier: RarityTier): string {
+  if (tier === "captive") return "In Captivity";
   return tier.charAt(0).toUpperCase() + tier.slice(1);
 }
 
@@ -32,6 +35,7 @@ export const TIER_STYLES: Record<RarityTier, { bg: string; ring: string; text: s
   rare: { bg: "bg-sky-200", ring: "ring-sky-300", text: "text-sky-800" },
   epic: { bg: "bg-violet-200", ring: "ring-violet-300", text: "text-violet-800" },
   legendary: { bg: "bg-amber-200", ring: "ring-amber-400", text: "text-amber-900" },
+  captive: { bg: "bg-teal-100", ring: "ring-teal-300", text: "text-teal-800" },
   unknown: { bg: "bg-zinc-200", ring: "ring-zinc-300", text: "text-zinc-700" },
 };
 
