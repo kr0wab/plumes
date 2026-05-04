@@ -9,6 +9,12 @@ import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
 import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { getCachedSpeciesList } from "@/lib/sightings";
 
+const EXOTIC_LABELS: Record<"N" | "P" | "X", { label: string; className: string }> = {
+  N: { label: "Naturalized", className: "bg-violet-100/90 text-violet-700 ring-violet-300" },
+  P: { label: "Provisional", className: "bg-amber-100/90 text-amber-700 ring-amber-300" },
+  X: { label: "Escapee", className: "bg-rose-100/90 text-rose-700 ring-rose-300" },
+};
+
 function daysAgo(dateStr: string): string {
   const d = new Date(dateStr.replace(" ", "T"));
   const diff = Math.round((Date.now() - d.getTime()) / 86_400_000);
@@ -106,6 +112,7 @@ export default function FeedPage() {
               lng: String(o.lng),
               ...(o.howMany ? { howMany: String(o.howMany) } : {}),
               ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
+              ...(o.exoticCategory ? { exoticCategory: o.exoticCategory } : {}),
             });
             // Tier from BirdNET regional probability. probMap === null while
             // loading; once loaded, missing species → tierFromProbability(null)
@@ -138,6 +145,13 @@ export default function FeedPage() {
                       className={`absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${tierStyles.bg} ${tierStyles.ring} ${tierStyles.text}`}
                     >
                       ★ {tierLabel(tier)}
+                    </span>
+                  )}
+                  {o.exoticCategory && EXOTIC_LABELS[o.exoticCategory] && (
+                    <span
+                      className={`absolute top-2 right-2 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${EXOTIC_LABELS[o.exoticCategory].className}`}
+                    >
+                      {o.exoticCategory} · {EXOTIC_LABELS[o.exoticCategory].label}
                     </span>
                   )}
                 </div>

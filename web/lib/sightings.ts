@@ -68,6 +68,23 @@ async function getProbabilityFor(
   return hit?.probability ?? 0;
 }
 
+async function fetchExoticCategory(
+  speciesCode: string,
+  lat: number,
+  lon: number,
+): Promise<"N" | "P" | "X" | null> {
+  try {
+    const res = await fetch(
+      `/api/ebird/exotic?speciesCode=${encodeURIComponent(speciesCode)}&lat=${lat}&lon=${lon}`,
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.exoticCategory as "N" | "P" | "X" | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveSighting(args: {
   scientificName: string;
   commonName: string;
@@ -100,6 +117,20 @@ export async function saveSighting(args: {
 
   const { city, country } = await reverseGeocode(args.lat, args.lon);
 
+  const existing = await db().species.get(args.scientificName);
+  const [probability, taxonomyRes] = await Promise.all([
+    getProbabilityFor(args.scientificName, args.lat, args.lon, args.recordedAt),
+    fetch(`/api/ebird/taxonomy?scientific=${encodeURIComponent(args.scientificName)}`).then(
+      (r) => r.ok ? r.json() : { order: null, speciesCode: null },
+    ).catch(() => ({ order: null, speciesCode: null })),
+  ]);
+
+  // Determine exotic category at this location (null if unknown or no key).
+  const exoticCategory: "N" | "P" | "X" | null =
+    args.lat != null && args.lon != null && taxonomyRes.speciesCode
+      ? await fetchExoticCategory(taxonomyRes.speciesCode, args.lat, args.lon)
+      : null;
+
   const sighting: Sighting = {
     scientificName: args.scientificName,
     commonName: args.commonName,
@@ -111,16 +142,10 @@ export async function saveSighting(args: {
     recordedAt: args.recordedAt,
     audioBlob: args.audioBlob,
     durationSec: args.durationSec,
+    exoticCategory,
   };
   await db().sightings.add(sighting);
 
-  const existing = await db().species.get(args.scientificName);
-  const probability = await getProbabilityFor(
-    args.scientificName,
-    args.lat,
-    args.lon,
-    args.recordedAt,
-  );
   const rarityTier =
     existing?.rarityTier && existing.rarityTier !== "unknown"
       ? existing.rarityTier
@@ -136,12 +161,7 @@ export async function saveSighting(args: {
     };
   } else {
     isNewSpecies = true;
-    const [enrichment, taxonomyRes] = await Promise.all([
-      fetchSpeciesEnrichment(args.scientificName, args.commonName),
-      fetch(`/api/ebird/taxonomy?scientific=${encodeURIComponent(args.scientificName)}`).then(
-        (r) => r.ok ? r.json() : { order: null },
-      ).catch(() => ({ order: null })),
-    ]);
+    const enrichment = await fetchSpeciesEnrichment(args.scientificName, args.commonName);
     speciesRow = {
       scientificName: args.scientificName,
       commonName: enrichment.commonName || args.commonName,
@@ -157,8 +177,9 @@ export async function saveSighting(args: {
   }
   await db().species.put(speciesRow);
 
-  // Zoo species: identified confidently but has zero eBird occurrence at this location.
-  if (args.lat != null && probability === 0) {
+  // Zoo species: probability=0 AND not classified as an exotic (N/P/X) species.
+  // N/P/X birds have their own badges; captive-only animals go here instead.
+  if (args.lat != null && probability === 0 && !exoticCategory) {
     const current = (await getMeta<number>("zooSpeciesCount")) ?? 0;
     await setMeta("zooSpeciesCount", current + 1);
   }

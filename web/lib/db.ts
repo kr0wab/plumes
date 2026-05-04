@@ -23,6 +23,8 @@ export interface Sighting {
   recordedAt: string; // ISO timestamp
   audioBlob: Blob;
   durationSec: number;
+  /** eBird exotic-species category at the recording location, if known. */
+  exoticCategory?: "N" | "P" | "X" | null;
 }
 
 export interface GeoCacheEntry {

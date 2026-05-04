@@ -12,6 +12,7 @@ interface EBirdRaw {
   lng: number;
   locName: string;
   subId: string;
+  exoticCategory?: "N" | "P" | "X";
 }
 
 async function fetchThumbnail(sciName: string, comName: string): Promise<string | null> {

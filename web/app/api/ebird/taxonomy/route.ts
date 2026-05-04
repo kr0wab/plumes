@@ -42,7 +42,11 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    { order: entry.order, familyComName: entry.familyComName },
+    {
+      order: entry.order,
+      familyComName: entry.familyComName,
+      speciesCode: entry.speciesCode,
+    },
     { headers: { "cache-control": "public, max-age=86400" } },
   );
 }

@@ -9,6 +9,8 @@ export interface EBirdObservation {
   locName: string;
   subId: string;
   imageUrl?: string | null;
+  /** eBird exotic-species tag: N=Naturalized, P=Provisional, X=Escapee. */
+  exoticCategory?: "N" | "P" | "X" | null;
 }
 
 export async function fetchNearbyNotable(

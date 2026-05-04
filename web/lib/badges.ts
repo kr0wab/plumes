@@ -25,6 +25,8 @@ export interface BadgeContext {
   totalRecordingMinutes: number;
   platinumSpeciesCount: number;
   species: Species[];
+  /** eBird exotic-category counts — distinct species caught per tag. */
+  exoticCaught: { N: number; P: number; X: number };
   // Phase 2 — not yet computed, always 0/false
   wishlistCaught: number;
   isTopCityThisMonth: boolean;
@@ -302,10 +304,35 @@ export const BADGES: BadgeDef[] = [
     id: "me_at_the_zoo",
     title: "Me at the Zoo",
     emoji: "🌴",
-    description: "An introduced species. Far from home, just like some of us.",
-    condition: "Identify a species introduced outside its native range.",
-    // TODO: Phase 2 — requires introduced/native flag per species
+    description: "A captive bird far from its native range — impossible to find here in the wild.",
+    condition: "Identify a species with no known wild occurrence at your location.",
     isEarned: (c) => c.introducedSpeciesCount >= 1,
+  },
+
+  // ── eBird exotic-species badges ────────────────────────────────────────────
+  {
+    id: "adopted_local",
+    title: "Adopted Local",
+    emoji: "🏡",
+    description: "A naturalized species — introduced long ago, now fully at home here.",
+    condition: "Identify an eBird-tagged Naturalized (N) species.",
+    isEarned: (c) => c.exoticCaught.N >= 1,
+  },
+  {
+    id: "under_review",
+    title: "Under Review",
+    emoji: "🔍",
+    description: "Provisional status — science is still weighing in on this one.",
+    condition: "Identify an eBird-tagged Provisional (P) species.",
+    isEarned: (c) => c.exoticCaught.P >= 1,
+  },
+  {
+    id: "jailbreak",
+    title: "Jailbreak",
+    emoji: "🔓",
+    description: "An escapee living its best life outside the cage.",
+    condition: "Identify an eBird-tagged Escapee (X) species.",
+    isEarned: (c) => c.exoticCaught.X >= 1,
   },
   {
     id: "nevermore",
@@ -351,6 +378,10 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   const speciesPerDayRaw: Record<string, Set<string>> = {};
   let maxConfidence = 0;
   let totalDurationSec = 0;
+  // Exotic: track distinct species per category.
+  const exoticNSpecies = new Set<string>();
+  const exoticPSpecies = new Set<string>();
+  const exoticXSpecies = new Set<string>();
 
   for (const s of sightings) {
     hoursOfCapture.push(new Date(s.recordedAt).getHours());
@@ -361,6 +392,10 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
 
     const day = s.recordedAt.slice(0, 10);
     (speciesPerDayRaw[day] ??= new Set()).add(s.scientificName);
+
+    if (s.exoticCategory === "N") exoticNSpecies.add(s.scientificName);
+    else if (s.exoticCategory === "P") exoticPSpecies.add(s.scientificName);
+    else if (s.exoticCategory === "X") exoticXSpecies.add(s.scientificName);
   }
 
   const speciesPerDay: Record<string, number> = {};
@@ -386,6 +421,11 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     totalRecordingMinutes: totalDurationSec / 60,
     platinumSpeciesCount,
     species,
+    exoticCaught: {
+      N: exoticNSpecies.size,
+      P: exoticPSpecies.size,
+      X: exoticXSpecies.size,
+    },
     // Phase 2 — always 0/false until implemented
     wishlistCaught: 0,
     isTopCityThisMonth: false,
