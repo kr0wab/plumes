@@ -1,0 +1,97 @@
+# Cloud Build pipeline for the BirdNET inference service.
+#
+# Triggered on git push (configure a Cloud Build Trigger pointing at this
+# file with included-files filter `birdnet/**` so the build only runs when
+# the Python service actually changes — frontend pushes go to Vercel and
+# don't need to rebuild this image).
+#
+# One-time setup commands at the bottom of this file.
+
+substitutions:
+  _REGION: europe-west1            # Madrid → Belgium is the closest free-tier region
+  _SERVICE_NAME: plumes-birdnet
+  _REPOSITORY: plumes              # Artifact Registry repo (create once, see below)
+  _MEMORY: "2Gi"                   # BirdNET TFLite model + librosa needs ~1.2 GiB
+  _CPU: "2"                        # 2 vCPU ≈ halves analyze latency vs 1 vCPU
+  _MIN_INSTANCES: "0"              # bump to 1 to skip cold starts (~$10/mo)
+  _MAX_INSTANCES: "1"
+
+steps:
+  # 1) Build the image, tagged with both the commit SHA and `latest`.
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    dir: birdnet
+    args:
+      - build
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}:latest
+      - .
+
+  # 2) Push both tags to Artifact Registry.
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}
+
+  # 3) Deploy the SHA-tagged image so rollback to a prior revision is exact.
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE_NAME}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --port=8000
+      - --memory=${_MEMORY}
+      - --cpu=${_CPU}
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --timeout=60s
+      - --allow-unauthenticated
+      - --quiet
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE_NAME}:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY      # required when no logsBucket is set
+
+timeout: 1200s                     # docker build pulls librosa + tflite-runtime, ~5–8 min cold
+
+# ─── One-time setup ─────────────────────────────────────────────────────────
+#
+# 1. Enable required APIs:
+#    gcloud services enable \
+#      run.googleapis.com \
+#      cloudbuild.googleapis.com \
+#      artifactregistry.googleapis.com
+#
+# 2. Create the Artifact Registry repo:
+#    gcloud artifacts repositories create plumes \
+#      --repository-format=docker \
+#      --location=europe-west1 \
+#      --description="plumes container images"
+#
+# 3. Grant the Cloud Build service account the roles it needs:
+#    PROJECT_NUMBER=$(gcloud projects describe $(gcloud config get-value project) --format='value(projectNumber)')
+#    SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"  # default Cloud Build SA
+#    for role in roles/run.admin roles/iam.serviceAccountUser roles/artifactregistry.writer; do
+#      gcloud projects add-iam-policy-binding $(gcloud config get-value project) \
+#        --member="serviceAccount:${SA}" --role="${role}"
+#    done
+#
+# 4. Connect this GitHub repo to Cloud Build (web console → Triggers → Connect Repository),
+#    then create a trigger:
+#    - Event: Push to a branch
+#    - Branch: ^master$
+#    - Configuration: Cloud Build configuration file → /cloudbuild.yaml
+#    - Included files filter (glob): birdnet/**
+#
+# After that, every push touching `birdnet/**` rebuilds and redeploys
+# automatically. Frontend-only pushes are ignored by the trigger.
