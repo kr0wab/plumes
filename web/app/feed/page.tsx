@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PinIcon } from "@/components/Icons";
 import { getFix } from "@/lib/geo";
 import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
+import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { getCachedSpeciesList } from "@/lib/sightings";
 
 function daysAgo(dateStr: string): string {
   const d = new Date(dateStr.replace(" ", "T"));
@@ -19,19 +21,40 @@ export default function FeedPage() {
   const [obs, setObs] = useState<EBirdObservation[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [locationDenied, setLocationDenied] = useState(false);
+  // null while loading; Map (possibly empty) once the BirdNET regional list
+  // has been fetched. Used to derive a rarity tier per feed card.
+  const [probMap, setProbMap] = useState<Map<string, number> | null>(null);
+
+  // Match feed.png's sky tone in the gutters on wider screens.
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.getPropertyValue("--page-canvas");
+    root.style.setProperty("--page-canvas", "#BDD7EB");
+    return () => {
+      if (previous) root.style.setProperty("--page-canvas", previous);
+      else root.style.removeProperty("--page-canvas");
+    };
+  }, []);
 
   useEffect(() => {
     getFix()
-      .then((fix) => {
+      .then(async (fix) => {
         if (!fix) {
           setLocationDenied(true);
           setLoading(false);
           return;
         }
-        return fetchNearbyNotable(fix.lat, fix.lon).then((data) => {
-          setObs(data);
-          setLoading(false);
-        });
+        // eBird notables and BirdNET species list run in parallel — neither
+        // depends on the other.
+        const [observations, species] = await Promise.all([
+          fetchNearbyNotable(fix.lat, fix.lon),
+          getCachedSpeciesList(fix.lat, fix.lon).catch(() => []),
+        ]);
+        setObs(observations);
+        const map = new Map<string, number>();
+        for (const s of species) map.set(s.scientificName, s.probability);
+        setProbMap(map);
+        setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
@@ -79,27 +102,45 @@ export default function FeedPage() {
               from: "nearby",
               locName: o.locName,
               obsDt: o.obsDt,
+              lat: String(o.lat),
+              lng: String(o.lng),
               ...(o.howMany ? { howMany: String(o.howMany) } : {}),
               ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
             });
+            // Tier from BirdNET regional probability. probMap === null while
+            // loading; once loaded, missing species → tierFromProbability(null)
+            // = "rare" (fair default for an eBird notable).
+            const tier = probMap
+              ? tierFromProbability(probMap.get(o.sciName))
+              : null;
+            const tierStyles = tier ? TIER_STYLES[tier] : null;
             return (
               <Link
                 key={o.subId}
                 href={`/birds/${encodeURIComponent(o.sciName)}?${params}`}
                 className="flex flex-col rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm overflow-hidden"
               >
-                {o.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={o.imageUrl}
-                    alt={o.comName}
-                    className="w-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-40 bg-foreground/5 flex items-center justify-center text-5xl">
-                    🐦
-                  </div>
-                )}
+                <div className="relative">
+                  {o.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={o.imageUrl}
+                      alt={o.comName}
+                      className="w-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-40 bg-foreground/5 flex items-center justify-center text-5xl">
+                      🐦
+                    </div>
+                  )}
+                  {tier && tierStyles && (
+                    <span
+                      className={`absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${tierStyles.bg} ${tierStyles.ring} ${tierStyles.text}`}
+                    >
+                      ★ {tierLabel(tier)}
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
                   <p className="font-medium text-sm truncate">{o.comName}</p>
                   <p className="text-xs text-foreground/50 italic truncate">{o.sciName}</p>

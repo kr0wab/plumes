@@ -27,6 +27,32 @@ export interface SaveResult {
 
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * Returns the BirdNET location-filtered species list for (lat, lon, week),
+ * using the IndexedDB cache when available. Empty list ⇒ list could not be
+ * loaded (network error, missing data, etc.).
+ */
+export async function getCachedSpeciesList(
+  lat: number,
+  lon: number,
+  date: Date = new Date(),
+): Promise<Array<{ scientificName: string; commonName: string; probability: number }>> {
+  const cell = gridCell(lat, lon, date);
+  const cached = await db().speciesListCache.get(cell);
+  if (cached && Date.now() - Date.parse(cached.fetchedAt) < CACHE_MAX_AGE_MS) {
+    return cached.species;
+  }
+  const species = await fetchSpeciesList(lat, lon, week48(date));
+  if (species.length > 0) {
+    await db().speciesListCache.put({
+      cell,
+      fetchedAt: new Date().toISOString(),
+      species,
+    });
+  }
+  return species;
+}
+
 async function getProbabilityFor(
   scientificName: string,
   lat: number | null,
@@ -34,27 +60,9 @@ async function getProbabilityFor(
   recordedAt: string,
 ): Promise<number | null> {
   if (lat == null || lon == null) return null;
-  const date = new Date(recordedAt);
-  const cell = gridCell(lat, lon, date);
-  const cached = await db().speciesListCache.get(cell);
-  let species = cached?.species;
-
-  const isFresh =
-    cached && Date.now() - Date.parse(cached.fetchedAt) < CACHE_MAX_AGE_MS;
-
-  if (!isFresh) {
-    species = await fetchSpeciesList(lat, lon, week48(date));
-    if (species.length > 0) {
-      await db().speciesListCache.put({
-        cell,
-        fetchedAt: new Date().toISOString(),
-        species,
-      });
-    }
-  }
-
+  const species = await getCachedSpeciesList(lat, lon, new Date(recordedAt));
   // No valid list loaded — can't determine occurrence.
-  if (!species || species.length === 0) return null;
+  if (species.length === 0) return null;
   const hit = species.find((s) => s.scientificName === scientificName);
   // Return 0 (not null) when list is valid but species is absent — genuinely out of range.
   return hit?.probability ?? 0;

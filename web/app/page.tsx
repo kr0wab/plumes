@@ -58,6 +58,18 @@ export default function HomePage() {
       return;
     }
     recorderRef.current = handle;
+
+    // Use the 10 s recording window for everything we'd otherwise wait on
+    // after the user taps "stop":
+    //   - BirdNET model load (5–15 s on cold container)
+    //   - Geolocation fix (200 ms – 6 s on iOS)
+    // Both fire-and-forget; we await the GPS promise after recording ends.
+    fetch("/api/identify/warm", {
+      method: "POST",
+      keepalive: true,
+    }).catch(() => {});
+    const fixPromise = getFix();
+
     const start = performance.now();
     setFlow({ kind: "recording", remainingSec: MAX_DURATION_SEC });
 
@@ -102,11 +114,10 @@ export default function HomePage() {
       lon: null,
     });
 
-    // Fetch geolocation in parallel with analyze (best-effort)
-    const fixPromise = getFix();
-
     let matches: Match[];
     try {
+      // fixPromise was started when recording began — it should be
+      // resolved (or near-resolved) by now.
       const fix = await fixPromise;
       const lat = fix?.lat ?? null;
       const lon = fix?.lon ?? null;

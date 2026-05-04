@@ -15,7 +15,8 @@ from typing import Optional
 
 from birdnetlib import Recording
 from birdnetlib.analyzer import Analyzer
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from birdnetlib.species import SpeciesList
+from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 logging.basicConfig(level=logging.INFO)
@@ -81,6 +82,21 @@ def _transcode_to_wav(src: Path, dst: Path) -> None:
 @app.get("/healthz")
 def healthz() -> dict:
     return {"ok": True, "analyzer_loaded": _analyzer is not None}
+
+
+@app.post("/identify/warm", status_code=204)
+def identify_warm() -> Response:
+    """Force the BirdNET analyzer (and meta model) to load.
+
+    Called by the frontend the moment the user taps record so the 5–15 s
+    cold-start happens in parallel with the 10 s recording window. Returns
+    204 No Content; calling it once it's already warm is essentially free.
+    """
+    get_analyzer()
+    # Touch the species/meta model too so /species-list and rarity tier
+    # lookups don't pay a separate cold start.
+    SpeciesList()
+    return Response(status_code=204)
 
 
 @app.post("/identify")

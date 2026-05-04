@@ -1,12 +1,25 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 
 import { db } from "@/lib/db";
 import { PinIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+
+// Leaflet touches `window` on import — load only on the client and only when
+// this page actually mounts so the rest of the app doesn't pay for it.
+const SightingsMap = dynamic(
+  () => import("@/components/SightingsMap").then((m) => m.SightingsMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 w-full rounded-2xl bg-white/15 animate-pulse" />
+    ),
+  },
+);
 
 interface Props {
   params: Promise<{ scientific: string }>;
@@ -29,10 +42,32 @@ export default function SpeciesDetailPage({ params }: Props) {
   }, []);
 
   const fromNearby = nearbyParams?.get("from") === "nearby";
+
+  // Match the feed page's sky-blue canvas while viewing an eBird sighting,
+  // so the page feels like a continuation of the feed.
+  useEffect(() => {
+    if (!fromNearby) return;
+    const root = document.documentElement;
+    const previous = root.style.getPropertyValue("--page-canvas");
+    root.style.setProperty("--page-canvas", "#BDD7EB");
+    return () => {
+      if (previous) root.style.setProperty("--page-canvas", previous);
+      else root.style.removeProperty("--page-canvas");
+    };
+  }, [fromNearby]);
   const nearbyLocName = nearbyParams?.get("locName") ?? undefined;
   const nearbyObsDt = nearbyParams?.get("obsDt") ?? undefined;
   const nearbyHowMany = nearbyParams?.get("howMany") ?? undefined;
   const nearbyImageUrl = nearbyParams?.get("imageUrl") ?? undefined;
+  const nearbyLatRaw = nearbyParams?.get("lat");
+  const nearbyLngRaw = nearbyParams?.get("lng");
+  const nearbyLat = nearbyLatRaw != null ? Number(nearbyLatRaw) : null;
+  const nearbyLng = nearbyLngRaw != null ? Number(nearbyLngRaw) : null;
+  const nearbyHasCoords =
+    nearbyLat != null &&
+    nearbyLng != null &&
+    Number.isFinite(nearbyLat) &&
+    Number.isFinite(nearbyLng);
 
   // null = still loading, undefined = not in DB, Species = found
   const species = useLiveQuery(
@@ -92,7 +127,21 @@ export default function SpeciesDetailPage({ params }: Props) {
   }
 
   return (
-    <div className="px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5">
+    <div className="relative flex-1 overflow-hidden">
+      {fromNearby && (
+        <div
+          aria-hidden
+          className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/feed.png"
+            alt=""
+            className="w-full max-w-md h-full object-cover block"
+          />
+        </div>
+      )}
+      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5">
       <div className="rounded-3xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10">
         <div className="aspect-square bg-surface-muted relative">
           {imageUrl ? (
@@ -124,7 +173,7 @@ export default function SpeciesDetailPage({ params }: Props) {
       </div>
 
       {fromNearby && nearbyLocName && nearbyObsDt && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-1">
+        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Recently spotted nearby</h2>
           <p className="text-sm text-foreground/60 flex items-center gap-1">
             <PinIcon className="w-3.5 h-3.5 shrink-0" />{nearbyLocName}
@@ -135,6 +184,16 @@ export default function SpeciesDetailPage({ params }: Props) {
             })}
             {nearbyHowMany ? ` · ${nearbyHowMany} individual${Number(nearbyHowMany) > 1 ? "s" : ""}` : ""}
           </p>
+          {nearbyHasCoords && (
+            <SightingsMap
+              highlight={{
+                lat: nearbyLat,
+                lon: nearbyLng,
+                recordedAt: nearbyObsDt.replace(" ", "T"),
+                city: nearbyLocName ?? null,
+              }}
+            />
+          )}
         </section>
       )}
 
@@ -165,6 +224,13 @@ export default function SpeciesDetailPage({ params }: Props) {
         </section>
       )}
 
+      {sightings && sightings.some((s) => s.lat != null && s.lon != null) && (
+        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+          <h2 className="font-semibold">Where you heard it</h2>
+          <SightingsMap sightings={sightings} />
+        </section>
+      )}
+
       {sightings && sightings.length > 0 && (
         <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Your recordings ({sightings.length})</h2>
@@ -175,6 +241,7 @@ export default function SpeciesDetailPage({ params }: Props) {
           </ul>
         </section>
       )}
+      </div>
     </div>
   );
 }
