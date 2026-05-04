@@ -13,7 +13,7 @@ export default function CreditsPage() {
       <div className="relative z-10 flex-1 flex flex-col items-center px-5 max-w-md mx-auto w-full gap-8 pt-4 pb-10 text-white">
 
         <div className="text-center">
-          <p className="text-sm text-white/60">Version 0.2</p>
+          <p className="text-sm text-white/60">Version 0.3</p>
           <p className="text-xs text-white/40">{BUILD_DATE}</p>
         </div>
 

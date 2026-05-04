@@ -128,10 +128,12 @@ export async function saveSighting(args: {
     };
   } else {
     isNewSpecies = true;
-    const enrichment = await fetchSpeciesEnrichment(
-      args.scientificName,
-      args.commonName,
-    );
+    const [enrichment, taxonomyRes] = await Promise.all([
+      fetchSpeciesEnrichment(args.scientificName, args.commonName),
+      fetch(`/api/ebird/taxonomy?scientific=${encodeURIComponent(args.scientificName)}`).then(
+        (r) => r.ok ? r.json() : { order: null },
+      ).catch(() => ({ order: null })),
+    ]);
     speciesRow = {
       scientificName: args.scientificName,
       commonName: enrichment.commonName || args.commonName,
@@ -142,6 +144,7 @@ export async function saveSighting(args: {
       rarityTier,
       firstCaughtAt: args.recordedAt,
       totalCaught: 1,
+      order: taxonomyRes.order ?? null,
     };
   }
   await db().species.put(speciesRow);

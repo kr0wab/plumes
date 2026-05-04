@@ -135,16 +135,13 @@ export default function ProfilePage() {
           </section>
         )}
 
-        {streak && streak.longest > 0 && (
-          <p className="text-sm text-white/90">
-            Longest streak: <span className="font-mono">{streak.longest}</span>{" "}
-            days
-          </p>
-        )}
+        <div className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
+          Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
+        </div>
 
         <Link
           href="/credits"
-          className="text-xs text-white/80 hover:text-white transition mt-auto pb-2"
+          className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
         >
           Credits
         </Link>

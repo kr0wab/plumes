@@ -42,6 +42,7 @@ export interface Species {
   rarityTier: RarityTier;
   firstCaughtAt: string;
   totalCaught: number;
+  order?: string | null;
 }
 
 export interface SpeciesListCache {

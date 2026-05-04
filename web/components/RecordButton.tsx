@@ -43,7 +43,12 @@ export function RecordButton({
         } text-white shadow-xl shadow-leaf/20 disabled:opacity-60 disabled:cursor-not-allowed transition`}
       >
         <span className="relative z-10 flex items-center justify-center h-full">
-          {isRecording ? (
+          {state === "analyzing" ? (
+            <svg className="w-20 h-20 animate-spin" viewBox="0 0 80 80" fill="none">
+              <circle cx="40" cy="40" r="32" stroke="white" strokeWidth="6" strokeOpacity="0.25" />
+              <path d="M40 8 a32 32 0 0 1 32 32" stroke="white" strokeWidth="6" strokeLinecap="round" />
+            </svg>
+          ) : isRecording ? (
             <StopIcon className="w-20 h-20" />
           ) : (
             <MicIcon className="w-20 h-20" />

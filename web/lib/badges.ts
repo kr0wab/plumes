@@ -391,7 +391,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     isTopCityThisMonth: false,
     speciesFarFromHome: 0,
     bestStationarySession: 0,
-    passerineCount: 0,
+    passerineCount: species.filter((s) => s.order === "Passeriformes").length,
     introducedSpeciesCount: (await getMeta<number>("zooSpeciesCount")) ?? 0,
   };
 }

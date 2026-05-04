@@ -3,7 +3,7 @@ import { Bungee_Hairline, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { BadgeIcon, GridIcon, MicIcon } from "@/components/Icons";
+import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
 const bungeeHairline = Bungee_Hairline({
@@ -76,46 +76,3 @@ export default function RootLayout({
   );
 }
 
-function BottomNav() {
-  return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-border/70 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
-      <div className="max-w-md mx-auto flex justify-around pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-        <NavLink
-          href="/collection"
-          label="Collection"
-          icon={<GridIcon className="w-6 h-6" />}
-        />
-        <NavLink
-          href="/"
-          label="Record"
-          icon={<MicIcon className="w-6 h-6" />}
-        />
-        <NavLink
-          href="/profile"
-          label="Profile"
-          icon={<BadgeIcon className="w-6 h-6" />}
-        />
-      </div>
-    </nav>
-  );
-}
-
-function NavLink({
-  href,
-  label,
-  icon,
-}: {
-  href: string;
-  label: string;
-  icon: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      className="p-2 rounded-md text-foreground/80 hover:text-accent-strong active:scale-95 transition"
-    >
-      {icon}
-    </Link>
-  );
-}
