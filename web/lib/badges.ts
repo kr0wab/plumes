@@ -33,6 +33,7 @@ export interface BadgeContext {
   speciesFarFromHome: number;
   bestStationarySession: number;
   passerineCount: number;
+  raptorCount: number;
   introducedSpeciesCount: number;
 }
 
@@ -287,9 +288,8 @@ export const BADGES: BadgeDef[] = [
     title: "Raptor Club",
     emoji: "🪖",
     description: "5 birds of prey. They don't come to you — you go to them.",
-    condition: "Identify 5 epic-tier species.",
-    // TODO: replace with actual raptor family filter
-    isEarned: (c) => c.speciesByTier.epic >= 5,
+    condition: "Identify 5 raptor species (hawks, eagles, falcons, or owls).",
+    isEarned: (c) => c.raptorCount >= 5,
   },
   {
     id: "songbird_savant",
@@ -432,6 +432,11 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     speciesFarFromHome: 0,
     bestStationarySession: 0,
     passerineCount: species.filter((s) => s.order === "Passeriformes").length,
+    raptorCount: species.filter((s) =>
+      s.order === "Accipitriformes" ||
+      s.order === "Falconiformes" ||
+      s.order === "Strigiformes"
+    ).length,
     introducedSpeciesCount: (await getMeta<number>("zooSpeciesCount")) ?? 0,
   };
 }
