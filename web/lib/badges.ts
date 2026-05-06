@@ -303,7 +303,7 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: "shore_patrol",
-    title: "Shore Patrol",
+    title: "For Shore",
     emoji: "🌊",
     description: "5 shorebirds or gulls. You've learned to love the mudflats.",
     condition: "Identify 5 shorebird or gull species (Charadriiformes).",
@@ -311,7 +311,7 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: "pond_watcher",
-    title: "Pond Watcher",
+    title: "Pond Patrol",
     emoji: "🦆",
     description: "5 waterfowl. Patience and a good reservoir.",
     condition: "Identify 5 waterfowl species (Anseriformes).",
