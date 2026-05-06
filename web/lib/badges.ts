@@ -313,7 +313,7 @@ export const BADGES: BadgeDef[] = [
     id: "pond_watcher",
     title: "Pond Patrol",
     emoji: "🦆",
-    description: "5 waterfowl. Patience and a good reservoir.",
+    description: "No duck is too big, no pond is too small!",
     condition: "Identify 5 waterfowl species (Anseriformes).",
     isEarned: (c) => c.waterfowlCount >= 5,
   },
