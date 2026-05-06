@@ -34,6 +34,8 @@ export interface BadgeContext {
   bestStationarySession: number;
   passerineCount: number;
   raptorCount: number;
+  shorebirdsCount: number;
+  waterfowlCount: number;
   introducedSpeciesCount: number;
 }
 
@@ -297,8 +299,23 @@ export const BADGES: BadgeDef[] = [
     emoji: "🎶",
     description: "20 passerines. The passerine ear is a rare thing.",
     condition: "Identify 20 passerine (perching bird) species.",
-    // TODO: Phase 2 — requires taxonomic family data per species
     isEarned: (c) => c.passerineCount >= 20,
+  },
+  {
+    id: "shore_patrol",
+    title: "Shore Patrol",
+    emoji: "🌊",
+    description: "5 shorebirds or gulls. You've learned to love the mudflats.",
+    condition: "Identify 5 shorebird or gull species (Charadriiformes).",
+    isEarned: (c) => c.shorebirdsCount >= 5,
+  },
+  {
+    id: "pond_watcher",
+    title: "Pond Watcher",
+    emoji: "🦆",
+    description: "5 waterfowl. Patience and a good reservoir.",
+    condition: "Identify 5 waterfowl species (Anseriformes).",
+    isEarned: (c) => c.waterfowlCount >= 5,
   },
   {
     id: "me_at_the_zoo",
@@ -437,6 +454,8 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
       s.order === "Falconiformes" ||
       s.order === "Strigiformes"
     ).length,
+    shorebirdsCount: species.filter((s) => s.order === "Charadriiformes").length,
+    waterfowlCount: species.filter((s) => s.order === "Anseriformes").length,
     introducedSpeciesCount: (await getMeta<number>("zooSpeciesCount")) ?? 0,
   };
 }
