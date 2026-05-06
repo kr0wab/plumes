@@ -277,7 +277,7 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: "species_completed",
-    title: "Species Completed",
+    title: "Here We Go Again",
     emoji: "🏅",
     description: "Platinum on a species. You know that bird by heart.",
     condition: "Catch the same species 10 times.",

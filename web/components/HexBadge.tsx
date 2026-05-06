@@ -26,6 +26,8 @@ export const BADGE_SVGS: Partial<Record<string, string>> = {
   "species_completed": "/badges/species-completed.svg",
   "raptor_club":       "/badges/raptor-club.svg",
   "songbird_savant":   "/badges/songbird-savant.svg",
+  "shore_patrol":      "/badges/for-shore.svg",
+  "pond_watcher":      "/badges/pond-patrol.svg",
   "good_boy":          "/badges/good-boy.svg",
   "wrong_app":         "/badges/wrong-app.svg",
   "gesundheit":        "/badges/gesundheit.svg",
@@ -37,6 +39,9 @@ export const BADGE_SVGS: Partial<Record<string, string>> = {
   "false_alarm":       "/badges/false-alarm.svg",
   "me_at_the_zoo":     "/badges/me-at-the-zoo.svg",
   "nevermore":         "/badges/nevermore.svg",
+  "under_review":      "/badges/under-review.svg",
+  "adopted_local":     "/badges/adopted-local.svg",
+  "jailbreak":         "/badges/jailbreak.svg",
 };
 
 const ROOT_3 = Math.sqrt(3);

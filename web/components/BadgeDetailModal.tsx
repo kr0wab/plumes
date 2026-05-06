@@ -22,7 +22,7 @@ export function BadgeDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <ul className={earned ? "" : "opacity-40 grayscale"}>
-          <HexBadge badge={badge} earned={earned} R={64} idPrefix="detail" showTitle={false} />
+          <HexBadge badge={badge} earned={earned} R={96} idPrefix="detail" showTitle={false} />
         </ul>
         <div className="text-center space-y-1.5">
           <h2 className="text-xl font-semibold text-white">{badge.title}</h2>
