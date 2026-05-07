@@ -368,6 +368,14 @@ export const BADGES: BadgeDef[] = [
     isEarned: (c) => c.species.some((s) => s.scientificName.startsWith("Mimus")),
   },
   {
+    id: "woody",
+    title: "Woody",
+    emoji: "🪵",
+    description: "Louder than your neighbour's renovation.",
+    condition: "Identify a Pileated Woodpecker (Dryocopus pileatus).",
+    isEarned: (c) => c.species.some((s) => s.scientificName === "Dryocopus pileatus"),
+  },
+  {
     id: "meep_meep",
     title: "Meep Meep",
     emoji: "💨",
