@@ -141,7 +141,7 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: "double_rare",
-    title: "Double Rare",
+    title: "Two Birds, One Stone",
     emoji: "🎯",
     description: "Two rare birds in one session. The forest likes you.",
     condition: "Accumulate 2 rare species in your collection.",
@@ -358,6 +358,22 @@ export const BADGES: BadgeDef[] = [
     description: "A raven. That's all it takes.",
     condition: "Identify a Common Raven (Corvus corax).",
     isEarned: (c) => c.species.some((s) => s.scientificName === "Corvus corax"),
+  },
+  {
+    id: "mockingbird",
+    title: "Wow, is that a Mockingbird?",
+    emoji: "🎤",
+    description: "Duh, iS tHaT a MoCkiNgBiRd?",
+    condition: "Identify a mockingbird (genus Mimus).",
+    isEarned: (c) => c.species.some((s) => s.scientificName.startsWith("Mimus")),
+  },
+  {
+    id: "meep_meep",
+    title: "Meep Meep",
+    emoji: "💨",
+    description: "Even Wile E. Coyote didn't caught it!",
+    condition: "Identify a roadrunner (genus Geococcyx).",
+    isEarned: (c) => c.species.some((s) => s.scientificName.startsWith("Geococcyx")),
   },
 ];
 
