@@ -27,6 +27,11 @@ interface Props {
    * highlight a single eBird observation alongside the user's sightings.
    */
   highlight?: MapPoint;
+  /**
+   * Marker colour scheme. "green" (default) for personal sightings,
+   * "blue" for eBird observation data.
+   */
+  color?: "green" | "blue";
 }
 
 interface Cluster {
@@ -52,7 +57,13 @@ function bucketKey(lat: number, lon: number): string {
  * same spot don't stack invisibly. Optionally renders a single highlight
  * point in a contrasting color (used for eBird observations).
  */
-export function SightingsMap({ sightings = [], highlight }: Props) {
+const MARKER_COLORS = {
+  green: { stroke: "#2f6b3a", fill: "#2f6b3a" },
+  blue: { stroke: "#0369a1", fill: "#7dd3fc" },
+};
+
+export function SightingsMap({ sightings = [], highlight, color = "green" }: Props) {
+  const { stroke, fill } = MARKER_COLORS[color];
   const clusters = useMemo<Cluster[]>(() => {
     const buckets = new Map<string, Cluster>();
     for (const s of sightings) {
@@ -125,9 +136,9 @@ export function SightingsMap({ sightings = [], highlight }: Props) {
             center={[c.lat, c.lon]}
             radius={radius}
             pathOptions={{
-              color: "#2f6b3a",
+              color: stroke,
               weight: 2,
-              fillColor: "#2f6b3a",
+              fillColor: fill,
               fillOpacity: 0.65,
             }}
           >

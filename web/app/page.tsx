@@ -138,23 +138,10 @@ export default function HomePage() {
       const localSpecies = new Set(speciesList.map((s) => s.scientificName));
 
       // Dev mode OFF → auto-confirm confident matches, skip the checkbox UI.
+      // Stay in "analyzing" state while saving so the MatchPanel never shows.
       if (!devMode) {
         const confident = matches.filter((m) => isConfident(m, localSpecies));
         if (confident.length > 0) {
-          setFlow({
-            kind: "matched",
-            matches,
-            audioUrl,
-            blob: result.blob,
-            mimeType: result.mimeType,
-            durationSec: result.durationSec,
-            recordedAt,
-            lat,
-            lon,
-            localSpecies,
-          });
-          // Trigger confirm immediately — handleConfirm reads flow state so
-          // we call it inline here rather than through the callback.
           setBusy(true);
           try {
             const caught: CaughtBird[] = [];
@@ -178,6 +165,7 @@ export default function HomePage() {
                 rarityTier: res.rarityTier,
                 isNewSpecies: res.isNewSpecies,
                 isNonBird: res.isNonBird,
+                confidence: match.confidence,
               });
               for (const b of res.newBadges) {
                 if (!badgeIds.has(b.id)) {
@@ -220,7 +208,7 @@ export default function HomePage() {
             : "Failed to identify recording.",
       });
     }
-  }, []);
+  }, [devMode]);
 
   const handleStopEarly = useCallback(() => {
     recorderRef.current?.stopEarly();
@@ -254,6 +242,7 @@ export default function HomePage() {
             rarityTier: result.rarityTier,
             isNewSpecies: result.isNewSpecies,
             isNonBird: result.isNonBird,
+            confidence: match.confidence,
           });
           for (const b of result.newBadges) {
             if (!badgeIds.has(b.id)) {

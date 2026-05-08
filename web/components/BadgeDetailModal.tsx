@@ -1,6 +1,7 @@
 "use client";
 
 import { HexBadge } from "@/components/HexBadge";
+import { ShareIcon } from "@/components/Icons";
 import type { BadgeDef } from "@/lib/badges";
 
 export function BadgeDetailModal({
@@ -32,13 +33,32 @@ export function BadgeDetailModal({
             <p className="text-xs text-white/40 uppercase tracking-widest pt-1">Locked</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-1 rounded-full bg-white/20 text-white text-sm font-medium py-2 px-6"
-        >
-          Close
-        </button>
+        <div className="mt-1 flex items-center gap-2">
+          {earned && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!navigator.share) return;
+                navigator.share({
+                  title: badge.title,
+                  text: `I just unlocked the "${badge.title}" badge on plumes 🐦 The bird catching game →`,
+                  url: window.location.origin,
+                }).catch(() => {});
+              }}
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors"
+              aria-label="Share badge"
+            >
+              <ShareIcon className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full bg-white/20 text-white text-sm font-medium py-2 px-6"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );

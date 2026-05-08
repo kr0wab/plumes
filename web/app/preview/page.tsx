@@ -22,9 +22,13 @@ async function fetchImage(scientific: string, common: string): Promise<string | 
   }
 }
 
-const BASE_BIRDS: Array<{ scientificName: string; commonName: string; rarityTier: RarityTier; isNewSpecies: boolean }> = [
-  { scientificName: "Sturnus unicolor", commonName: "Spotless Starling", rarityTier: "uncommon", isNewSpecies: true },
-  { scientificName: "Myiopsitta monachus", commonName: "Monk Parakeet", rarityTier: "epic", isNewSpecies: true },
+const BASE_BIRDS: Array<{ scientificName: string; commonName: string; rarityTier: RarityTier; isNewSpecies: boolean; confidence: number }> = [
+  { scientificName: "Sturnus unicolor", commonName: "Spotless Starling", rarityTier: "uncommon", isNewSpecies: true, confidence: 0.91 },
+  { scientificName: "Myiopsitta monachus", commonName: "Monk Parakeet", rarityTier: "epic", isNewSpecies: true, confidence: 0.74 },
+];
+
+const BASE_EXOTIC_BIRDS: Array<{ scientificName: string; commonName: string; rarityTier: RarityTier; isNewSpecies: boolean; confidence: number }> = [
+  { scientificName: "Alopochen aegyptiaca", commonName: "Egyptian Goose", rarityTier: "rare", isNewSpecies: true, confidence: 0.83 },
 ];
 
 const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeIdx: number }> = [
@@ -42,6 +46,7 @@ const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeI
 export default function PreviewPage() {
   const [active, setActive] = useState<CelebrationData | null>(null);
   const [birds, setBirds] = useState<CaughtBird[]>([]);
+  const [exoticBirds, setExoticBirds] = useState<CaughtBird[]>([]);
   const [nonBirds, setNonBirds] = useState<CaughtBird[]>([]);
   const [selectedBadge, setSelectedBadge] = useState<BadgeDef | null>(null);
 
@@ -53,6 +58,14 @@ export default function PreviewPage() {
         isNonBird: false as const,
       }))
     ).then(setBirds);
+
+    Promise.all(
+      BASE_EXOTIC_BIRDS.map(async (b) => ({
+        ...b,
+        imageUrl: await fetchImage(b.scientificName, b.commonName),
+        isNonBird: false as const,
+      }))
+    ).then(setExoticBirds);
 
     Promise.all(
       BASE_NON_BIRDS.map(async (b) => ({
@@ -70,6 +83,10 @@ export default function PreviewPage() {
     {
       label: "2 new birds",
       data: { caught: birds, newBadges: [] },
+    },
+    {
+      label: "Exotic (naturalized)",
+      data: { caught: exoticBirds, newBadges: [] },
     },
     ...BASE_NON_BIRDS.map((b, i) => ({
       label: b.commonName,

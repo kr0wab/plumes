@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 
 import { HexBadge } from "@/components/HexBadge";
+import { ShareIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
 import type { RarityTier } from "@/lib/db";
 import type { BadgeDef } from "@/lib/badges";
@@ -15,6 +16,7 @@ export interface CaughtBird {
   rarityTier: RarityTier;
   isNewSpecies: boolean;
   isNonBird?: boolean;
+  confidence?: number;
 }
 
 export interface CelebrationData {
@@ -172,6 +174,15 @@ function TopCard({
 
 // ─── Bird card ───────────────────────────────────────────────────────────────
 
+function sharebird(bird: CaughtBird) {
+  if (!navigator.share) return;
+  navigator.share({
+    title: bird.commonName,
+    text: `I just caught a ${bird.commonName} on plumes 🐦 The bird catching game →`,
+    url: `${window.location.origin}/birds/${encodeURIComponent(bird.scientificName)}`,
+  }).catch(() => {});
+}
+
 function BirdCard({ bird }: { bird: CaughtBird }) {
   const styles = TIER_STYLES[bird.rarityTier];
   return (
@@ -201,10 +212,21 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
             ★ {tierLabel(bird.rarityTier)}
           </span>
         )}
+        <button
+          type="button"
+          onClick={() => sharebird(bird)}
+          className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
+          aria-label="Share"
+        >
+          <ShareIcon className="w-4 h-4" />
+        </button>
       </div>
       <div className="p-4 space-y-0.5">
         <h2 className="text-xl font-semibold leading-tight">{bird.commonName}</h2>
         <p className="italic text-sm text-foreground/60">{bird.scientificName}</p>
+        {bird.confidence != null && !bird.isNonBird && (
+          <p className="text-xs text-foreground/50 font-mono">{(bird.confidence * 100).toFixed(0)}% confidence</p>
+        )}
         {bird.isNonBird && (
           <p className="text-sm font-medium text-white pt-0.5">
             Wait... that&rsquo;s not a bird!

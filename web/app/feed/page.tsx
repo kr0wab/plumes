@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 import { PinIcon } from "@/components/Icons";
@@ -8,6 +9,15 @@ import { getFix } from "@/lib/geo";
 import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
 import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { getCachedSpeciesList } from "@/lib/sightings";
+import type { Hotspot } from "@/app/api/ebird/hotspots/route";
+
+const HotspotsMap = dynamic(
+  () => import("@/components/HotspotsMap").then((m) => m.HotspotsMap),
+  {
+    ssr: false,
+    loading: () => <div className="h-56 w-full rounded-2xl bg-white/15 animate-pulse" />,
+  },
+);
 
 const EXOTIC_LABELS: Record<"N" | "P" | "X", { label: string; className: string }> = {
   N: { label: "Naturalized", className: "bg-violet-100/90 text-violet-700 ring-violet-300" },
@@ -27,9 +37,8 @@ export default function FeedPage() {
   const [obs, setObs] = useState<EBirdObservation[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [locationDenied, setLocationDenied] = useState(false);
-  // null while loading; Map (possibly empty) once the BirdNET regional list
-  // has been fetched. Used to derive a rarity tier per feed card.
   const [probMap, setProbMap] = useState<Map<string, number> | null>(null);
+  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
 
   // Match feed.png's sky tone in the gutters on wider screens.
   useEffect(() => {
@@ -50,12 +59,15 @@ export default function FeedPage() {
           setLoading(false);
           return;
         }
-        // eBird notables and BirdNET species list run in parallel — neither
-        // depends on the other.
-        const [observations, species] = await Promise.all([
+        // All three requests run in parallel.
+        const [observations, species, hotspotsRes] = await Promise.all([
           fetchNearbyNotable(fix.lat, fix.lon),
           getCachedSpeciesList(fix.lat, fix.lon).catch(() => []),
+          fetch(`/api/ebird/hotspots?lat=${fix.lat}&lon=${fix.lon}`)
+            .then((r) => r.ok ? r.json() : [])
+            .catch(() => []),
         ]);
+        setHotspots(hotspotsRes);
         setObs(observations);
         const map = new Map<string, number>();
         for (const s of species) map.set(s.scientificName, s.probability);
@@ -76,6 +88,19 @@ export default function FeedPage() {
       </div>
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
+
+        {hotspots.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/20 backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_24px_rgba(0,0,0,0.08)]">
+              <h1 className="text-base font-semibold tracking-tight text-foreground/90">Top hotspots nearby</h1>
+              <span className="text-xs text-foreground/50">{hotspots.length} spots</span>
+            </header>
+            <div className="rounded-2xl overflow-hidden border border-white/30 shadow-lg">
+              <HotspotsMap hotspots={hotspots} />
+            </div>
+          </section>
+        )}
+
         <section className="flex flex-col gap-3">
           <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/20 backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_24px_rgba(0,0,0,0.08)]">
             <h1 className="text-base font-semibold tracking-tight text-foreground/90">Rare sightings near you</h1>

@@ -99,6 +99,18 @@ export function UserIcon(props: IconProps) {
   );
 }
 
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      {/* arrow */}
+      <path d="M9 6 12 3l3 3" />
+      <path d="M12 3v10" />
+      {/* tray */}
+      <path d="M8 9H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-3" />
+    </Svg>
+  );
+}
+
 export function BadgeIcon(props: IconProps) {
   return (
     <Svg {...props}>

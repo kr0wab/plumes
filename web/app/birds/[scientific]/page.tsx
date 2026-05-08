@@ -7,8 +7,9 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { PinIcon } from "@/components/Icons";
+import { PinIcon, ShareIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 
 // Leaflet touches `window` on import — load only on the client and only when
 // this page actually mounts so the rest of the app doesn't pay for it.
@@ -40,6 +41,7 @@ export default function SpeciesDetailPage({ params }: Props) {
   const router = useRouter();
   const [nearbyParams, setNearbyParams] = useState<URLSearchParams | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [nearbyHotspots, setNearbyHotspots] = useState<NearbyHotspot[]>([]);
   useEffect(() => {
     setNearbyParams(new URLSearchParams(window.location.search));
   }, []);
@@ -94,6 +96,24 @@ export default function SpeciesDetailPage({ params }: Props) {
     await db().species.delete(scientificName);
     router.replace("/collection");
   }, [scientificName, router]);
+
+  // Fetch nearby hotspots for this species (requires geolocation).
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        fetch(
+          `/api/ebird/species-nearby?scientific=${encodeURIComponent(scientificName)}&lat=${lat}&lng=${lng}`
+        )
+          .then((r) => r.json())
+          .then((data) => Array.isArray(data) && setNearbyHotspots(data))
+          .catch(() => {});
+      },
+      () => {},
+      { maximumAge: 300_000 },
+    );
+  }, [scientificName]);
 
   // Fetch enrichment when arriving from nearby and species isn't in the collection.
   const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
@@ -168,6 +188,21 @@ export default function SpeciesDetailPage({ params }: Props) {
               ★ {tierLabel(species.rarityTier)}
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!navigator.share) return;
+              navigator.share({
+                title: commonName,
+                text: `I just caught a ${commonName} on plumes 🐦 The bird catching game →`,
+                url: window.location.href,
+              }).catch(() => {});
+            }}
+            className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
+            aria-label="Share"
+          >
+            <ShareIcon className="w-4 h-4" />
+          </button>
         </div>
         <div className="p-4 space-y-1">
           <h1 className="text-2xl font-semibold leading-tight">{commonName}</h1>
@@ -217,6 +252,25 @@ export default function SpeciesDetailPage({ params }: Props) {
               </a>
             </p>
           )}
+        </section>
+      )}
+
+      {nearbyHotspots.length > 0 && (
+        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+          <div>
+            <h2 className="font-semibold">Spotted nearby</h2>
+            <p className="text-xs text-foreground/60">eBird sightings within 50 km · last 30 days</p>
+          </div>
+          <SightingsMap
+            sightings={nearbyHotspots.map((h) => ({
+              id: h.locId,
+              lat: h.lat,
+              lon: h.lng,
+              recordedAt: h.lastObsDt,
+              city: h.locName,
+            }))}
+            color="blue"
+          />
         </section>
       )}
 
