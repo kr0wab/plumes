@@ -14,6 +14,8 @@ import { postIdentify } from "@/lib/api";
 import { getFix } from "@/lib/geo";
 import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/recorder";
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
+import { useDevMode } from "@/lib/devMode";
+import { isConfident } from "@/lib/thresholds";
 
 type FlowState =
   | { kind: "idle" }
@@ -30,6 +32,7 @@ export default function HomePage() {
   const [gunAlert, setGunAlert] = useState(false);
   const recorderRef = useRef<RecorderHandle | null>(null);
   const tickRef = useRef<number | null>(null);
+  const [devMode] = useDevMode();
 
   // Pre-warm the BirdNET container as soon as the page mounts so the model
   // is loaded by the time the user taps record (Cloud Run cold start = 15–30s,
@@ -133,6 +136,67 @@ export default function HomePage() {
       matches = response.matches;
 
       const localSpecies = new Set(speciesList.map((s) => s.scientificName));
+
+      // Dev mode OFF → auto-confirm confident matches, skip the checkbox UI.
+      if (!devMode) {
+        const confident = matches.filter((m) => isConfident(m, localSpecies));
+        if (confident.length > 0) {
+          setFlow({
+            kind: "matched",
+            matches,
+            audioUrl,
+            blob: result.blob,
+            mimeType: result.mimeType,
+            durationSec: result.durationSec,
+            recordedAt,
+            lat,
+            lon,
+            localSpecies,
+          });
+          // Trigger confirm immediately — handleConfirm reads flow state so
+          // we call it inline here rather than through the callback.
+          setBusy(true);
+          try {
+            const caught: CaughtBird[] = [];
+            const badgeIds = new Set<string>();
+            const allBadges: CelebrationData["newBadges"] = [];
+            for (const match of confident) {
+              const res = await saveSighting({
+                scientificName: match.scientificName,
+                commonName: match.commonName,
+                confidence: match.confidence,
+                lat,
+                lon,
+                recordedAt,
+                audioBlob: result.blob,
+                durationSec: result.durationSec,
+              });
+              caught.push({
+                scientificName: res.scientificName,
+                commonName: res.commonName,
+                imageUrl: res.imageUrl,
+                rarityTier: res.rarityTier,
+                isNewSpecies: res.isNewSpecies,
+                isNonBird: res.isNonBird,
+              });
+              for (const b of res.newBadges) {
+                if (!badgeIds.has(b.id)) {
+                  badgeIds.add(b.id);
+                  allBadges.push(b);
+                }
+              }
+            }
+            setCelebration({ caught, newBadges: allBadges });
+          } finally {
+            setBusy(false);
+            setFlow({ kind: "idle" });
+            URL.revokeObjectURL(audioUrl);
+          }
+          return;
+        }
+        // All matches below threshold → fall through to show MatchPanel
+        // so the user can still pick something manually.
+      }
 
       setFlow({
         kind: "matched",

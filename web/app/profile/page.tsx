@@ -16,6 +16,7 @@ import Link from "next/link";
 import { getStreak, type StreakState } from "@/lib/streaks";
 import { HexBadge } from "@/components/HexBadge";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
+import { useDevMode } from "@/lib/devMode";
 
 function ProfileBackdrop() {
   useEffect(() => {
@@ -44,6 +45,7 @@ export default function ProfilePage() {
   const [earnedSecrets, setEarnedSecrets] = useState<Set<string>>(new Set());
   const [streak, setStreak] = useState<StreakState | null>(null);
   const [selectedBadge, setSelectedBadge] = useState<{ badge: BadgeDef; earned: boolean } | null>(null);
+  const [devMode, setDevMode] = useDevMode();
 
   useEffect(() => {
     let alive = true;
@@ -145,6 +147,34 @@ export default function ProfilePage() {
         >
           Credits
         </Link>
+
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <p className="text-sm font-medium text-white">Dev Mode</p>
+              <p className="text-xs text-white/50">Shows identification panel and preview page</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={devMode}
+              onClick={() => setDevMode(!devMode)}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${devMode ? "bg-leaf" : "bg-white/30"}`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg transition-transform duration-200 ${devMode ? "translate-x-5" : "translate-x-0"}`}
+              />
+            </button>
+          </label>
+          {devMode && (
+            <Link
+              href="/preview"
+              className="block text-center text-sm text-white/70 underline underline-offset-2"
+            >
+              Open Preview Page →
+            </Link>
+          )}
+        </section>
       </div>
 
       {selectedBadge && (

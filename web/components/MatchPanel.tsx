@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import type { Match } from "@/lib/api";
+import { isConfident } from "@/lib/thresholds";
 
 interface MatchPanelProps {
   matches: Match[];
@@ -18,9 +19,6 @@ interface MatchPanelProps {
   localSpecies?: Set<string>;
 }
 
-const LOCAL_THRESHOLD  = 0.3;
-const EXOTIC_THRESHOLD = 0.5;
-
 export function MatchPanel({
   matches,
   audioUrl,
@@ -32,12 +30,9 @@ export function MatchPanel({
   const { confident, weak } = useMemo(() => {
     const confident: Match[] = [];
     const weak: Match[] = [];
+    const ls = localSpecies ?? new Set<string>();
     for (const m of matches) {
-      const threshold =
-        localSpecies && localSpecies.has(m.scientificName)
-          ? LOCAL_THRESHOLD
-          : EXOTIC_THRESHOLD;
-      (m.confidence >= threshold ? confident : weak).push(m);
+      (isConfident(m, ls) ? confident : weak).push(m);
     }
     return { confident, weak };
   }, [matches, localSpecies]);
