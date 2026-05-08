@@ -146,10 +146,17 @@ export async function saveSighting(args: {
   };
   await db().sightings.add(sighting);
 
-  const rarityTier =
-    existing?.rarityTier && existing.rarityTier !== "unknown"
-      ? existing.rarityTier
-      : tierFromProbability(probability);
+  // Derive rarity tier, but exotic (N/P/X) species must never land on
+  // "captive" — BirdNET often returns probability=0 for naturalized species
+  // it doesn't know are established locally (e.g. Egyptian Goose in Madrid).
+  const baseTier = tierFromProbability(probability);
+  const storedTier = existing?.rarityTier;
+  const rarityTier: RarityTier =
+    storedTier && storedTier !== "unknown" && !(exoticCategory && storedTier === "captive")
+      ? storedTier
+      : exoticCategory && baseTier === "captive"
+        ? "rare"   // N/P/X with no BirdNET probability → treat as rare
+        : baseTier;
 
   let speciesRow: Species;
   let isNewSpecies = false;

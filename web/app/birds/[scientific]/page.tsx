@@ -3,7 +3,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { db } from "@/lib/db";
 import { PinIcon } from "@/components/Icons";
@@ -36,7 +37,9 @@ interface Enrichment {
 export default function SpeciesDetailPage({ params }: Props) {
   const { scientific } = use(params);
   const scientificName = decodeURIComponent(scientific);
+  const router = useRouter();
   const [nearbyParams, setNearbyParams] = useState<URLSearchParams | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     setNearbyParams(new URLSearchParams(window.location.search));
   }, []);
@@ -85,6 +88,12 @@ export default function SpeciesDetailPage({ params }: Props) {
         .sortBy("recordedAt"),
     [scientificName],
   );
+
+  const handleDelete = useCallback(async () => {
+    await db().sightings.where("scientificName").equals(scientificName).delete();
+    await db().species.delete(scientificName);
+    router.replace("/collection");
+  }, [scientificName, router]);
 
   // Fetch enrichment when arriving from nearby and species isn't in the collection.
   const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
@@ -239,6 +248,40 @@ export default function SpeciesDetailPage({ params }: Props) {
               <SightingRow key={s.id} sighting={s} />
             ))}
           </ul>
+        </section>
+      )}
+
+      {species && (
+        <section className="pb-2">
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="w-full text-center text-xs text-foreground/30 hover:text-red-400 transition-colors py-2"
+            >
+              Remove from collection
+            </button>
+          ) : (
+            <div className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 space-y-3 text-center">
+              <p className="text-sm font-medium">Delete {commonName} and all its recordings?</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="flex-1 rounded-full bg-red-500 text-white text-sm font-medium py-2"
+                >
+                  Yes, delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="flex-1 rounded-full bg-white/20 text-sm font-medium py-2"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
       </div>
