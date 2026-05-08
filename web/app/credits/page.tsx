@@ -1,6 +1,6 @@
 import { CreditBackdrop } from "./CreditBackdrop";
 
-const RELEASE_DATE = new Date("2026-05-08").toLocaleDateString("en-GB", {
+const RELEASE_DATE = new Date("2026-05-09").toLocaleDateString("en-GB", {
   day: "2-digit",
   month: "long",
   year: "numeric",
@@ -13,7 +13,7 @@ export default function CreditsPage() {
       <div className="relative z-10 flex-1 flex flex-col items-center px-5 max-w-md mx-auto w-full gap-8 pt-4 pb-10 text-white">
 
         <div className="text-center">
-          <p className="text-sm text-white/60">Version 0.4</p>
+          <p className="text-sm text-white/60">Version 0.5</p>
           <p className="text-xs text-white/40">{RELEASE_DATE}</p>
         </div>
 

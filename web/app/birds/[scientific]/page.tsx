@@ -7,7 +7,7 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { PinIcon, ShareIcon } from "@/components/Icons";
+import { ChevronLeftIcon, PinIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 
@@ -47,6 +47,8 @@ export default function SpeciesDetailPage({ params }: Props) {
   }, []);
 
   const fromNearby = nearbyParams?.get("from") === "nearby";
+  const fromAlbum = nearbyParams?.get("from") === "album";
+  const fromOutside = fromNearby || fromAlbum;
 
   // Match the feed page's sky-blue canvas while viewing an eBird sighting,
   // so the page feels like a continuation of the feed.
@@ -115,30 +117,33 @@ export default function SpeciesDetailPage({ params }: Props) {
     );
   }, [scientificName]);
 
-  // Fetch enrichment when arriving from nearby and species isn't in the collection.
+  // Fetch enrichment when arriving from outside (nearby / album) and species isn't in the collection.
   const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
   useEffect(() => {
-    if (!fromNearby || species !== undefined) return; // undefined = not in DB
+    if (!fromOutside || species !== undefined) return; // undefined = not in DB
     fetch(`/api/species?scientific=${encodeURIComponent(scientificName)}`)
       .then((r) => r.json())
       .then(setEnrichment)
       .catch(() => null);
-  }, [fromNearby, species, scientificName]);
+  }, [fromOutside, species, scientificName]);
 
   const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? null;
   const summary = species?.summary ?? enrichment?.summary ?? null;
   const imageAttribution = species?.imageAttribution ?? enrichment?.imageAttribution ?? null;
   const sampleCallUrl = species?.sampleCallUrl ?? enrichment?.sampleCallUrl ?? null;
   const commonName = species?.commonName ?? enrichment?.commonName ?? scientificName;
-  const tier = species ? TIER_STYLES[species.rarityTier] : null;
+
+  // Rarity: use caught species tier, or fall back to the tier passed via URL (album locked cards).
+  const rarityTier = species?.rarityTier ?? (nearbyParams?.get("tier") as import("@/lib/db").RarityTier | null) ?? null;
+  const tier = rarityTier ? TIER_STYLES[rarityTier] : null;
 
   // null = still loading
   if (species === null || sightings === undefined) {
     return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
   }
 
-  // Not in collection and not from nearby — dead end.
-  if (species === undefined && !fromNearby) {
+  // Not in collection and not arriving from outside — dead end.
+  if (species === undefined && !fromOutside) {
     return (
       <div className="px-5 max-w-md mx-auto w-full space-y-4">
         <h1 className="text-2xl font-semibold">Not in your collection yet</h1>
@@ -171,6 +176,21 @@ export default function SpeciesDetailPage({ params }: Props) {
         </div>
       )}
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5">
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            const from = nearbyParams?.get("from");
+            if (from === "nearby") router.push("/feed");
+            else if (from === "album") router.push("/collection");
+            else router.back();
+          }}
+          className="inline-flex items-center gap-1 text-sm text-foreground/60 hover:text-foreground transition-colors py-1 -ml-1"
+        >
+          <ChevronLeftIcon className="w-4 h-4" />
+          Back
+        </button>
+      </div>
       <div className="rounded-3xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10">
         <div className="aspect-square bg-surface-muted relative">
           {imageUrl ? (
@@ -181,36 +201,25 @@ export default function SpeciesDetailPage({ params }: Props) {
               🐦
             </div>
           )}
-          {tier && species && (
+          {tier && rarityTier && (
             <span
               className={`absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium ring-2 ${tier.bg} ${tier.ring} ${tier.text}`}
             >
-              ★ {tierLabel(species.rarityTier)}
+              ★ {tierLabel(rarityTier)}
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (!navigator.share) return;
-              navigator.share({
-                title: commonName,
-                text: `I just caught a ${commonName} on plumes 🐦 The bird catching game →`,
-                url: window.location.href,
-              }).catch(() => {});
-            }}
-            className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
-            aria-label="Share"
-          >
-            <ShareIcon className="w-4 h-4" />
-          </button>
         </div>
         <div className="p-4 space-y-1">
           <h1 className="text-2xl font-semibold leading-tight">{commonName}</h1>
           <p className="italic text-sm text-foreground/60">{scientificName}</p>
-          {species && (
+          {species ? (
             <p className="text-sm text-foreground/60">
               Caught {species.totalCaught}× · first on{" "}
               {new Date(species.firstCaughtAt).toLocaleDateString()}
+            </p>
+          ) : fromAlbum && (
+            <p className="text-sm font-medium text-black pt-0.5">
+              Not in your collection yet — go find it!
             </p>
           )}
         </div>
