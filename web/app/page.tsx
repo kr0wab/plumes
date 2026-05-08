@@ -31,6 +31,13 @@ export default function HomePage() {
   const recorderRef = useRef<RecorderHandle | null>(null);
   const tickRef = useRef<number | null>(null);
 
+  // Pre-warm the BirdNET container as soon as the page mounts so the model
+  // is loaded by the time the user taps record (Cloud Run cold start = 15–30s,
+  // which exceeds the 10s recording window if we wait until tap).
+  useEffect(() => {
+    fetch("/api/identify/warm", { method: "POST", keepalive: true }).catch(() => {});
+  }, []);
+
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {
     return () => {
@@ -59,15 +66,8 @@ export default function HomePage() {
     }
     recorderRef.current = handle;
 
-    // Use the 10 s recording window for everything we'd otherwise wait on
-    // after the user taps "stop":
-    //   - BirdNET model load (5–15 s on cold container)
-    //   - Geolocation fix (200 ms – 6 s on iOS)
-    // Both fire-and-forget; we await the GPS promise after recording ends.
-    fetch("/api/identify/warm", {
-      method: "POST",
-      keepalive: true,
-    }).catch(() => {});
+    // Use the 10 s recording window to resolve the GPS fix in the background
+    // so we don't block after the user taps stop.
     const fixPromise = getFix();
 
     const start = performance.now();
