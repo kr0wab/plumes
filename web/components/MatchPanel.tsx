@@ -10,9 +10,16 @@ interface MatchPanelProps {
   onConfirm: (matches: Match[]) => void;
   onDiscard: () => void;
   busy?: boolean;
+  /**
+   * Scientific names of species expected at the recording location this week
+   * (from the BirdNET species list cache). Local species use a lower
+   * confidence threshold (30%) than exotic/unknown ones (50%).
+   */
+  localSpecies?: Set<string>;
 }
 
-const CONFIDENT_THRESHOLD = 0.5;
+const LOCAL_THRESHOLD  = 0.3;
+const EXOTIC_THRESHOLD = 0.5;
 
 export function MatchPanel({
   matches,
@@ -20,15 +27,20 @@ export function MatchPanel({
   onConfirm,
   onDiscard,
   busy,
+  localSpecies,
 }: MatchPanelProps) {
   const { confident, weak } = useMemo(() => {
     const confident: Match[] = [];
     const weak: Match[] = [];
     for (const m of matches) {
-      (m.confidence >= CONFIDENT_THRESHOLD ? confident : weak).push(m);
+      const threshold =
+        localSpecies && localSpecies.has(m.scientificName)
+          ? LOCAL_THRESHOLD
+          : EXOTIC_THRESHOLD;
+      (m.confidence >= threshold ? confident : weak).push(m);
     }
     return { confident, weak };
-  }, [matches]);
+  }, [matches, localSpecies]);
 
   // Default-check confident matches, leave low-confidence ones unchecked.
   // If everything is below threshold, default-check the top match so the

@@ -13,14 +13,14 @@ import type { Match } from "@/lib/api";
 import { postIdentify } from "@/lib/api";
 import { getFix } from "@/lib/geo";
 import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/recorder";
-import { saveSighting } from "@/lib/sightings";
+import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
 
 type FlowState =
   | { kind: "idle" }
   | { kind: "requesting" }
   | { kind: "recording"; remainingSec: number }
   | { kind: "analyzing"; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null }
-  | { kind: "matched"; matches: Match[]; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null }
+  | { kind: "matched"; matches: Match[]; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null; localSpecies: Set<string> }
   | { kind: "error"; message: string };
 
 export default function HomePage() {
@@ -122,8 +122,17 @@ export default function HomePage() {
       const lat = fix?.lat ?? null;
       const lon = fix?.lon ?? null;
 
-      const response = await postIdentify(result.blob, result.mimeType, { lat, lon, recordedAt });
+      // Run identify + species list in parallel — the list is cached in
+      // IndexedDB so it adds no latency on repeat recordings in the same area.
+      const [response, speciesList] = await Promise.all([
+        postIdentify(result.blob, result.mimeType, { lat, lon, recordedAt }),
+        lat != null && lon != null
+          ? getCachedSpeciesList(lat, lon).catch(() => [])
+          : Promise.resolve([]),
+      ]);
       matches = response.matches;
+
+      const localSpecies = new Set(speciesList.map((s) => s.scientificName));
 
       setFlow({
         kind: "matched",
@@ -135,6 +144,7 @@ export default function HomePage() {
         recordedAt,
         lat,
         lon,
+        localSpecies,
       });
     } catch (err) {
       URL.revokeObjectURL(audioUrl);
@@ -257,6 +267,7 @@ export default function HomePage() {
               onConfirm={handleConfirm}
               onDiscard={handleDiscard}
               busy={busy}
+              localSpecies={flow.localSpecies}
             />
           )}
 
