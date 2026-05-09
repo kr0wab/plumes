@@ -30,7 +30,7 @@ function ProfileBackdrop() {
       aria-hidden
       className="fixed inset-0 z-0 pointer-events-none select-none"
       style={{
-        backgroundImage: "url(/profile-bg.svg)",
+        backgroundImage: "url(/backgrounds/profile-bg.svg)",
         backgroundSize: "100% auto",
         backgroundRepeat: "repeat-y",
       }}

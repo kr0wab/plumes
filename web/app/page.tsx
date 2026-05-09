@@ -376,17 +376,22 @@ export default function HomePage() {
 }
 
 const BACKDROPS: Array<{ src: string; bg: string }> = [
-  { src: "/record-bg-1.svg", bg: "#ced8e2" },
-  { src: "/record-bg-2.svg", bg: "#d3d2d3" },
-  { src: "/record-bg-3.svg", bg: "#da8a4c" },
-  { src: "/record-bg-4.svg", bg: "#fcecd8" },
-  { src: "/record-bg-5.svg", bg: "#859999" },
-  { src: "/record-bg-6.svg", bg: "#e3e1d4" },
-  { src: "/record-bg-7.svg", bg: "#93b8c0" },
-  { src: "/record-bg-8.svg", bg: "#dfeaed" },
-  { src: "/record-bg-9.svg", bg: "#a3daf7" },
-  { src: "/record-bg-10.svg", bg: "#4a7b89" },
-  { src: "/record-bg-11.svg", bg: "#246d64" },
+  { src: "/backgrounds/record-bg-1.svg", bg: "#ced8e2" },
+  { src: "/backgrounds/record-bg-2.svg", bg: "#d3d2d3" },
+  { src: "/backgrounds/record-bg-3.svg", bg: "#da8a4c" },
+  { src: "/backgrounds/record-bg-5.svg", bg: "#859999" },
+  { src: "/backgrounds/record-bg-6.svg", bg: "#e3e1d4" },
+  { src: "/backgrounds/record-bg-7.svg", bg: "#93b8c0" },
+  { src: "/backgrounds/record-bg-8.svg", bg: "#dfeaed" },
+  { src: "/backgrounds/record-bg-9.svg", bg: "#a3daf7" },
+  { src: "/backgrounds/record-bg-10.svg", bg: "#4a7b89" },
+  { src: "/backgrounds/record-bg-11.svg", bg: "#246d64" },
+];
+
+// Shown exclusively between 22:00 and 06:00.
+const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
+  { src: "/backgrounds/record-bg-night-1.svg", bg: "#1b1d27" },
+  { src: "/backgrounds/record-bg-night-2.svg", bg: "#1e3557" },
 ];
 
 /**
@@ -402,7 +407,10 @@ function RandomRecordBackdrop() {
   const [pick, setPick] = useState<(typeof BACKDROPS)[number] | null>(null);
 
   useEffect(() => {
-    const choice = BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
+    const hour = new Date().getHours();
+    const isNight = hour >= 22 || hour < 6;
+    const pool = isNight ? NIGHT_BACKDROPS : BACKDROPS;
+    const choice = pool[Math.floor(Math.random() * pool.length)];
     setPick(choice);
 
     const root = document.documentElement;

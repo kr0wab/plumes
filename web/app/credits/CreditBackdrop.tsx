@@ -14,7 +14,7 @@ export function CreditBackdrop() {
       aria-hidden
       className="fixed inset-0 z-0 pointer-events-none select-none"
       style={{
-        backgroundImage: "url(/credit-bg.svg)",
+        backgroundImage: "url(/backgrounds/credit-bg.svg)",
         backgroundSize: "100% auto",
         backgroundRepeat: "repeat-y",
       }}

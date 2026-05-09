@@ -84,7 +84,7 @@ export default function FeedPage() {
         className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/feed.png" alt="" className="w-full max-w-md h-full object-cover block" />
+        <img src="/backgrounds/feed.png" alt="" className="w-full max-w-md h-full object-cover block" />
       </div>
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">

@@ -169,7 +169,7 @@ export default function SpeciesDetailPage({ params }: Props) {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/feed.png"
+            src="/backgrounds/feed.png"
             alt=""
             className="w-full max-w-md h-full object-cover block"
           />

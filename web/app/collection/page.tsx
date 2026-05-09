@@ -249,7 +249,7 @@ export default function CollectionPage() {
         className="absolute inset-x-0 top-0 z-0 flex justify-center pointer-events-none select-none"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/golden-pheasant.svg" alt="" className="w-full max-w-md h-auto block" />
+        <img src="/backgrounds/golden-pheasant.svg" alt="" className="w-full max-w-md h-auto block" />
       </div>
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">

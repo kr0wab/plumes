@@ -112,7 +112,7 @@ export default function PreviewPage() {
         className="fixed inset-0 z-0 pointer-events-none select-none"
         style={{
           backgroundColor: "#173d7e",
-          backgroundImage: "url(/profile-bg.svg)",
+          backgroundImage: "url(/backgrounds/profile-bg.svg)",
           backgroundSize: "100% auto",
           backgroundRepeat: "repeat-y",
         }}
