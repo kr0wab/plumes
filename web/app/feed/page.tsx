@@ -76,7 +76,7 @@ export default function FeedPage() {
 
         {hotspots.length > 0 && (
           <section className="flex flex-col gap-3">
-            <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/20 backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_24px_rgba(0,0,0,0.08)]">
+            <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
               <h1 className="text-base font-semibold tracking-tight text-foreground/90">Top hotspots nearby</h1>
               <span className="text-xs text-foreground/50">{hotspots.length} spots</span>
             </header>
@@ -87,7 +87,7 @@ export default function FeedPage() {
         )}
 
         <section className="flex flex-col gap-3">
-          <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/20 backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_24px_rgba(0,0,0,0.08)]">
+          <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
             <h1 className="text-base font-semibold tracking-tight text-foreground/90">Rare sightings near you</h1>
           </header>
 
@@ -96,7 +96,7 @@ export default function FeedPage() {
           )}
 
           {locationDenied && (
-            <div className="rounded-2xl border border-border/60 bg-surface/80 p-5 text-center space-y-2">
+            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 text-center space-y-2">
               <p className="text-sm font-medium">Location required</p>
               <p className="text-xs text-foreground/60">
                 Enable location access to see rare sightings near you.
@@ -105,7 +105,7 @@ export default function FeedPage() {
           )}
 
           {!loading && !locationDenied && obs?.length === 0 && (
-            <div className="rounded-2xl border border-border/60 bg-surface/80 p-5 text-center space-y-2">
+            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 text-center space-y-2">
               <p className="text-sm font-medium">All quiet nearby</p>
               <p className="text-xs text-foreground/60">
                 No notable sightings reported within 25 km in the last 7 days.
@@ -135,7 +135,7 @@ export default function FeedPage() {
               <Link
                 key={o.subId}
                 href={`/birds/${encodeURIComponent(o.sciName)}?${params}`}
-                className="flex flex-col rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm overflow-hidden"
+                className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
               >
                 <div className="relative">
                   {o.imageUrl ? (

@@ -11,8 +11,9 @@ export function CreditBackdrop() {
       className="fixed inset-0 z-0 pointer-events-none select-none"
       style={{
         backgroundImage: "url(/backgrounds/credit-bg.svg)",
-        backgroundSize: "100% auto",
-        backgroundRepeat: "repeat-y",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
       }}
     />
   );

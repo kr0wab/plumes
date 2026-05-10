@@ -5,19 +5,17 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import { SpeciesCard } from "@/components/SpeciesCard";
 import { db, type Species } from "@/lib/db";
 import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
-import { TIER_STYLES, TIER_ORDER, compareTier, tierLabel, tierFromProbability } from "@/lib/rarity";
+import { TIER_STYLES, TIER_ORDER, tierLabel, tierFromProbability } from "@/lib/rarity";
 import { orderLabel } from "@/lib/taxonomy";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
-import { getHomeLocation } from "@/lib/geo";
+import { getHomeLocation, haversineKm, type HomeLocation } from "@/lib/geo";
 
-type ViewMode = "grid" | "album";
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
 
 /** Convert an ISO 3166-1 alpha-2 country code to a flag emoji. */
@@ -27,8 +25,6 @@ function countryFlag(code: string | null): string {
 }
 
 // ─── Order-map singleton ──────────────────────────────────────────────────────
-// Fetched once per session at collection page mount, stored at module level so
-// switching between Grid/Album tabs never re-downloads it.
 let _orderMapCache: Record<string, string> | null = null;
 let _orderMapPromise: Promise<Record<string, string>> | null = null;
 
@@ -48,91 +44,63 @@ const SightingsMap = dynamic(
   { ssr: false, loading: () => <div className="h-64 w-full rounded-2xl bg-black/10 animate-pulse" /> },
 );
 
-type SortKey = "rarity" | "az" | "caught" | "recent";
-
-const SORT_LABELS: Record<SortKey, string> = {
-  rarity: "Rarest first",
-  az: "A–Z",
-  caught: "Most caught",
-  recent: "Most recent",
-};
-
-function sortSpecies(species: Species[], sort: SortKey): Species[] {
-  return [...species].sort((a, b) => {
-    switch (sort) {
-      case "rarity": {
-        const r = compareTier(b.rarityTier, a.rarityTier);
-        return r !== 0 ? r : a.commonName.localeCompare(b.commonName);
-      }
-      case "az":
-        return a.commonName.localeCompare(b.commonName);
-      case "caught":
-        return b.totalCaught - a.totalCaught;
-      case "recent":
-        return b.firstCaughtAt.localeCompare(a.firstCaughtAt);
-    }
-  });
-}
-
-const VIEW_MODE_KEY = "plumes_collection_view";
-
 export default function CollectionPage() {
   usePageCanvas("#5e9156");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
-  // Restore persisted view mode after hydration (can't read sessionStorage on the server).
-  useEffect(() => {
-    const saved = sessionStorage.getItem(VIEW_MODE_KEY) as ViewMode | null;
-    if (saved) setViewMode(saved);
-  }, []);
+  type ResolvedLocation = { city: string | null; country: string | null; countryCode: string | null };
 
-  function changeViewMode(mode: ViewMode) {
-    setViewMode(mode);
-    sessionStorage.setItem(VIEW_MODE_KEY, mode);
-  }
-  const [sort, setSort] = useState<SortKey>("rarity");
-  const [rarityFilter, setRarityFilter] = useState<RarityTier | null>(null);
-  const [orderFilter, setOrderFilter] = useState<string | null>(null);
-  const [countryFilter, setCountryFilter] = useState<string | null>(null);
+  const [albumSource, setAlbumSource] = useState<"local" | "home">("local");
+  const [albumEntries, setAlbumEntries] = useState<AlbumEntry[] | null>(null);
+  const [albumLoading, setAlbumLoading] = useState(false);
+  const [albumLocation, setAlbumLocation] = useState<ResolvedLocation | null>(null);
+  // Persists local location so the "other" row is still labelled when on Home.
+  const [localLocation, setLocalLocation] = useState<ResolvedLocation | null>(null);
+  const [albumRarityFilter, setAlbumRarityFilter] = useState<RarityTier | null>(null);
+  const [albumOrderFilter, setAlbumOrderFilter] = useState<string | null>(null);
+  const [collectionOnly, setCollectionOnly] = useState(false);
+  const [sourceExpanded, setSourceExpanded] = useState(false);
+  const [albumInfoOpen, setAlbumInfoOpen] = useState(false);
+  const [homeLocation, setHomeLocation] = useState<HomeLocation | null | undefined>(undefined);
+  // null = still determining, true = local≈home (no switcher), false = different locations
+  const [localEqualsHome, setLocalEqualsHome] = useState<boolean | null>(null);
   const [findModalOpen, setFindModalOpen] = useState(false);
   const [findModalOrder, setFindModalOrder] = useState<string>("");
   const [findHotspots, setFindHotspots] = useState<OrderHotspot[] | null>(null);
   const [findLoading, setFindLoading] = useState(false);
-  const [albumSource, setAlbumSource] = useState<"local" | "home">("local");
-  const [albumEntries, setAlbumEntries] = useState<AlbumEntry[] | null>(null);
-  const [albumLoading, setAlbumLoading] = useState(false);
-  const [albumLocation, setAlbumLocation] = useState<{ city: string | null; country: string | null; countryCode: string | null } | null>(null);
-  const [albumRarityFilter, setAlbumRarityFilter] = useState<RarityTier | null>(null);
-  const [albumOrderFilter, setAlbumOrderFilter] = useState<string | null>(null);
+
+  // Load saved home location once.
+  useEffect(() => { getHomeLocation().then(setHomeLocation); }, []);
 
   function changeAlbumSource(src: "local" | "home") {
     setAlbumSource(src);
     setAlbumEntries(null);
     setAlbumLocation(null);
     setAlbumLoading(false);
+    setSourceExpanded(false);
   }
+
   const allSpecies = useLiveQuery(() => db().species.toArray(), []);
-  const allSightings = useLiveQuery(() => db().sightings.toArray(), []);
 
-  // Backfill taxonomy for species that don't have an order yet.
-  useEffect(() => {
-    backfillTaxonomy();
-  }, []);
-
-  // Pre-warm the order map at mount so it's ready before the user taps "Album".
+  useEffect(() => { backfillTaxonomy(); }, []);
   useEffect(() => { getOrderMap(); }, []);
 
-  // Fetch BirdNET species list for the album view.
-  // Phase 1: show the grid as soon as the species list resolves (IndexedDB-cached after first use).
-  // Phase 2: enrich with order data progressively once the order map resolves.
+  // Fetch BirdNET species list for the album.
+  // Waits for homeLocation to be resolved before proceeding so we can compare
+  // local vs home coordinates before deciding which album to load.
   useEffect(() => {
-    if (viewMode !== "album" || albumEntries !== null) return;
+    if (albumEntries !== null) return;
+    if (homeLocation === undefined) return; // IndexedDB not read yet
+
     setAlbumLoading(true);
 
-    async function fetchAlbum(lat: number, lng: number) {
+    function fetchAlbum(lat: number, lng: number, isLocal: boolean) {
       fetch(`/api/reverse-geocode?lat=${lat}&lon=${lng}`)
         .then((r) => r.json())
-        .then((d) => setAlbumLocation({ city: d.city ?? null, country: d.country ?? null, countryCode: d.countryCode ?? null }))
+        .then((d) => {
+          const loc = { city: d.city ?? null, country: d.country ?? null, countryCode: d.countryCode ?? null };
+          setAlbumLocation(loc);
+          if (isLocal) setLocalLocation(loc);
+        })
         .catch(() => {});
 
       getCachedSpeciesList(lat, lng)
@@ -152,26 +120,35 @@ export default function CollectionPage() {
     }
 
     if (albumSource === "home") {
-      getHomeLocation().then((home) => {
-        if (home) {
-          fetchAlbum(home.lat, home.lon);
-        } else {
-          // No home set — show helpful empty state
-          setAlbumEntries([]);
-          setAlbumLoading(false);
-        }
-      });
+      if (homeLocation) {
+        fetchAlbum(homeLocation.lat, homeLocation.lon, false);
+      } else {
+        setAlbumEntries([]);
+        setAlbumLoading(false);
+      }
     } else {
+      // Local source: compare with home to decide whether to show switcher.
       navigator.geolocation.getCurrentPosition(
-        (pos) => fetchAlbum(pos.coords.latitude, pos.coords.longitude),
+        (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          if (homeLocation && haversineKm(homeLocation.lat, homeLocation.lon, lat, lng) < 50) {
+            // Same city as home — silently use home album, hide switcher.
+            setLocalEqualsHome(true);
+            setAlbumSource("home");
+            // albumEntries still null + albumSource now "home" → effect re-runs → home branch executes.
+          } else {
+            setLocalEqualsHome(homeLocation ? false : null);
+            fetchAlbum(lat, lng, true);
+          }
+        },
         () => { setAlbumEntries([]); setAlbumLoading(false); },
         { maximumAge: 300_000 },
       );
     }
-  }, [viewMode, albumEntries, albumSource]);
+  }, [albumEntries, albumSource, homeLocation]);
 
   function handleFind(order?: string) {
-    const activeOrder = order ?? orderFilter;
+    const activeOrder = order ?? albumOrderFilter;
     if (!activeOrder) return;
     setFindModalOrder(activeOrder);
     setFindModalOpen(true);
@@ -196,12 +173,21 @@ export default function CollectionPage() {
     return map;
   }, [allSpecies]);
 
-  // Album filters derived from enriched entries
   const albumOrders = useMemo(() => {
     if (!albumEntries) return [];
     const set = new Set(albumEntries.map((e) => e.order).filter(Boolean) as string[]);
     return Array.from(set).sort((a, b) => orderLabel(a).localeCompare(orderLabel(b)));
   }, [albumEntries]);
+
+  // Orders present only in caught species — used when collectionOnly is active.
+  const collectionOrders = useMemo(() => {
+    const set = new Set(
+      Array.from(caughtMap.values()).map((s) => s.order).filter(Boolean) as string[],
+    );
+    return Array.from(set).sort((a, b) => orderLabel(a).localeCompare(orderLabel(b)));
+  }, [caughtMap]);
+
+  const visibleOrders = collectionOnly ? collectionOrders : albumOrders;
 
   const albumRarities = useMemo(() => {
     if (!albumEntries) return [] as RarityTier[];
@@ -215,6 +201,7 @@ export default function CollectionPage() {
   const filteredAlbumEntries = useMemo(() => {
     if (!albumEntries) return null;
     return albumEntries.filter((e) => {
+      if (collectionOnly && !caughtMap.has(e.scientificName)) return false;
       if (albumOrderFilter && e.order !== albumOrderFilter) return false;
       if (albumRarityFilter) {
         const caught = caughtMap.get(e.scientificName);
@@ -223,46 +210,28 @@ export default function CollectionPage() {
       }
       return true;
     });
-  }, [albumEntries, albumOrderFilter, albumRarityFilter, caughtMap]);
+  }, [albumEntries, albumOrderFilter, albumRarityFilter, collectionOnly, caughtMap]);
 
-  const orders = useMemo(() => {
-    if (!allSpecies) return [];
-    const set = new Set(allSpecies.map((s) => s.order).filter(Boolean) as string[]);
-    return Array.from(set).sort((a, b) => orderLabel(a).localeCompare(orderLabel(b)));
-  }, [allSpecies]);
+  // Build "Local Album : City, Country 🏴" style labels.
+  function sourceLabel(src: "local" | "home", loc: { city: string | null; country: string | null; countryCode: string | null } | null): string {
+    const prefix = src === "local" ? "Local Album" : "Home Album";
+    const place = loc?.city && loc?.country
+      ? `${loc.city}, ${loc.country} ${countryFlag(loc.countryCode ?? null)}`
+      : null;
+    return place ? `${prefix} : ${place}` : prefix;
+  }
 
-  // Map scientificName → countries recorded in sightings
-  const countryMap = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    for (const s of allSightings ?? []) {
-      if (!s.country) continue;
-      if (!map.has(s.scientificName)) map.set(s.scientificName, new Set());
-      map.get(s.scientificName)!.add(s.country);
-    }
-    return map;
-  }, [allSightings]);
+  const currentLabel = sourceLabel(albumSource, albumLocation);
 
-  const countries = useMemo(() => {
-    const set = new Set<string>();
-    for (const cs of countryMap.values()) for (const c of cs) set.add(c);
-    return Array.from(set).sort();
-  }, [countryMap]);
+  // The "other" source and its cached location label.
+  const otherSource = albumSource === "local" ? "home" : "local";
+  const otherLoc = otherSource === "home"
+    ? (homeLocation ? { city: homeLocation.city, country: homeLocation.country, countryCode: null } : null)
+    : localLocation;
+  const otherLabel = sourceLabel(otherSource, otherLoc);
 
-  const species = useMemo(() => {
-    if (!allSpecies) return undefined;
-    let filtered = allSpecies;
-    if (rarityFilter) filtered = filtered.filter((s) => s.rarityTier === rarityFilter);
-    if (orderFilter) filtered = filtered.filter((s) => s.order === orderFilter);
-    if (countryFilter) filtered = filtered.filter((s) => countryMap.get(s.scientificName)?.has(countryFilter));
-    return sortSpecies(filtered, sort);
-  }, [allSpecies, rarityFilter, orderFilter, countryFilter, sort, countryMap]);
-
-  // Rarity tiers actually present in collection (for filter chips).
-  const presentTiers = useMemo(() => {
-    if (!allSpecies) return [];
-    const set = new Set(allSpecies.map((s) => s.rarityTier));
-    return TIER_ORDER.filter((t) => set.has(t));
-  }, [allSpecies]);
+  // Show the source switcher chevron only when home is saved AND local ≠ home.
+  const canSwitchSource = localEqualsHome === false;
 
   return (
     <div className="relative flex-1 overflow-hidden">
@@ -277,165 +246,142 @@ export default function CollectionPage() {
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
         <div aria-hidden className="h-[42vh] sm:h-80" />
 
-        <header className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm px-4 py-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Collection</h1>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-foreground/60">
-              {viewMode === "album" && albumEntries
-                ? `${caughtMap.size} / ${albumEntries.length}`
-                : `${species?.length ?? 0}${allSpecies && species?.length !== allSpecies.length ? ` / ${allSpecies.length}` : ""}`
-              }
-            </span>
-            <div className="flex rounded-lg overflow-hidden border border-border/60 text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => changeViewMode("grid")}
-                className={`px-3 py-1 transition ${viewMode === "grid" ? "bg-leaf text-white" : "bg-background/85 text-foreground/60"}`}
-              >
-                Grid
-              </button>
-              <button
-                type="button"
-                onClick={() => changeViewMode("album")}
-                className={`px-3 py-1 transition ${viewMode === "album" ? "bg-leaf text-white" : "bg-background/85 text-foreground/60"}`}
-              >
-                Album
-              </button>
-            </div>
-          </div>
+        {/* ── Header ── */}
+        <header className="flex items-center justify-between rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-white">Collection</h1>
+          <span className="text-sm text-white/60">
+            {albumEntries ? `${caughtMap.size} / ${albumEntries.length}` : `${caughtMap.size}`}
+          </span>
         </header>
 
-        {/* Album source toggle */}
-        {viewMode === "album" && (
-          <div className="flex rounded-full bg-black/10 p-0.5 text-sm font-medium self-start">
-            {(["local", "home"] as const).map((src) => (
-              <button
-                key={src}
-                type="button"
-                onClick={() => changeAlbumSource(src)}
-                className={`flex-1 rounded-full px-4 py-1.5 transition-colors ${
-                  albumSource === src
-                    ? "bg-white text-foreground shadow-sm"
-                    : "text-foreground/60 hover:text-foreground"
-                }`}
-              >
-                {src === "local" ? "📍 Local" : "🏠 Home"}
-              </button>
-            ))}
+        {/* ── No home set (only shown when source=home and nothing loaded) ── */}
+        {albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
+          <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-2">
+            <p className="text-sm font-semibold text-white">No home location set</p>
+            <p className="text-xs text-white/60">Set your home location on the Profile page to see your home album.</p>
           </div>
         )}
 
-        {/* Album note */}
-        {viewMode === "album" && !albumLoading && albumEntries && albumEntries.length > 0 && (
-          <div className="rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm px-4 py-3 space-y-0.5">
-            <p className="text-sm font-semibold">
-              {albumLocation?.city && albumLocation?.country
-                ? `${albumSource === "home" ? "Home" : "Local"} album · ${albumLocation.city}, ${albumLocation.country} ${countryFlag(albumLocation.countryCode)}`
-                : albumSource === "home" ? "Home album" : "Album for your area"}
-            </p>
-            <p className="text-xs text-foreground/60 leading-relaxed">
-              {albumSource === "home"
-                ? "All species expected near your home location this week."
-                : "All species expected in your current location this week."}
-            </p>
-          </div>
-        )}
+        {/* ── Unified filter card ── */}
+        {albumEntries && albumEntries.length > 0 && (
+          <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden">
 
-        {/* No home set message */}
-        {viewMode === "album" && albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
-          <div className="rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm px-4 py-3 space-y-2">
-            <p className="text-sm font-semibold">No home location set</p>
-            <p className="text-xs text-foreground/60">Set your home location on the Profile page to see your home album.</p>
-          </div>
-        )}
+            {/* Row 1 — Album source */}
+            <div className="px-4 pt-4 pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={!canSwitchSource}
+                  onClick={() => canSwitchSource && setSourceExpanded((v) => !v)}
+                  className="flex items-center gap-1.5 min-w-0 text-left"
+                >
+                  <span className="text-sm font-semibold text-white leading-tight truncate">
+                    {currentLabel}
+                  </span>
+                  {canSwitchSource && (
+                    <svg
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}
+                      strokeLinecap="round" strokeLinejoin="round"
+                      className={`w-4 h-4 text-white/50 shrink-0 transition-transform ${sourceExpanded ? "rotate-180" : ""}`}
+                      aria-hidden
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  )}
+                </button>
 
-        {/* Filters — grid mode only */}
-        {viewMode === "grid" && allSpecies && allSpecies.length > 0 && (
-          <div className="flex flex-col gap-2">
-            {/* Rarity chips */}
-            <div className="flex gap-2 overflow-x-auto pb-0.5 -mx-5 px-5">
-              <RarityChip
-                label="All"
-                active={rarityFilter === null}
-                onClick={() => setRarityFilter(null)}
-              />
-              {presentTiers.map((tier) => (
+                {/* Info button */}
+                <button
+                  type="button"
+                  onClick={() => setAlbumInfoOpen(true)}
+                  aria-label="About this album"
+                  className="shrink-0 w-5 h-5 rounded-full border border-white/40 text-white/50 hover:text-white hover:border-white/70 transition-colors flex items-center justify-center text-[11px] font-semibold leading-none"
+                >
+                  i
+                </button>
+              </div>
+
+              {/* Expanded: single row for the other source */}
+              {sourceExpanded && (
+                <button
+                  type="button"
+                  onClick={() => changeAlbumSource(otherSource)}
+                  className="mt-2 text-sm text-white/60 hover:text-white transition-colors text-left"
+                >
+                  {otherLabel}
+                </button>
+              )}
+            </div>
+
+            <div className="border-t border-white/15 mx-4" />
+
+            {/* Row 2 — Rarity chips */}
+            <div className="flex gap-2 overflow-x-auto px-4 py-3">
+              <RarityChip label="All" active={albumRarityFilter === null} onClick={() => setAlbumRarityFilter(null)} />
+              {albumRarities.map((tier) => (
                 <RarityChip
                   key={tier}
                   label={tierLabel(tier)}
-                  active={rarityFilter === tier}
-                  onClick={() => setRarityFilter(rarityFilter === tier ? null : tier)}
+                  active={albumRarityFilter === tier}
+                  onClick={() => setAlbumRarityFilter(albumRarityFilter === tier ? null : tier)}
                 />
               ))}
             </div>
 
-            {/* Order + Country + Sort row */}
-            <div className="flex gap-2">
-              {orders.length > 1 && (
-                <SelectFilter value={orderFilter ?? ""} onChange={(v) => setOrderFilter(v || null)}>
+            <div className="border-t border-white/15 mx-4" />
+
+            {/* Row 3 — Order dropdown + collection toggle */}
+            <div className="flex gap-2 items-center px-4 py-3">
+              {visibleOrders.length > 1 && (
+                <SelectFilter value={albumOrderFilter ?? ""} onChange={(v) => setAlbumOrderFilter(v || null)} className="flex-1">
                   <option value="">All orders</option>
-                  {orders.map((o) => <option key={o} value={o}>{orderLabel(o)}</option>)}
+                  {visibleOrders.map((o) => <option key={o} value={o}>{orderLabel(o)}</option>)}
                 </SelectFilter>
               )}
-              {countries.length > 1 && (
-                <SelectFilter value={countryFilter ?? ""} onChange={(v) => setCountryFilter(v || null)}>
-                  <option value="">All countries</option>
-                  {countries.map((c) => <option key={c} value={c}>{c}</option>)}
-                </SelectFilter>
-              )}
-              <SelectFilter value={sort} onChange={(v) => setSort(v as SortKey)}>
-                {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-                  <option key={k} value={k}>{SORT_LABELS[k]}</option>
-                ))}
-              </SelectFilter>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !collectionOnly;
+                  setCollectionOnly(next);
+                  // Drop the order filter if it won't exist in the new view.
+                  if (albumOrderFilter) {
+                    const nextOrders = next ? collectionOrders : albumOrders;
+                    if (!nextOrders.includes(albumOrderFilter)) setAlbumOrderFilter(null);
+                  }
+                }}
+                className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 backdrop-blur-sm border border-white/30 text-white/70 hover:text-white transition-colors"
+              >
+                {collectionOnly ? "Show full album" : "Show my collection"}
+              </button>
             </div>
           </div>
         )}
 
-        {viewMode === "album" ? (
-          albumLoading ? (
-            <div className="grid grid-cols-3 gap-3">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="rounded-2xl aspect-[3/4] bg-foreground/10 animate-pulse" />
-              ))}
-            </div>
-          ) : albumEntries && albumEntries.length === 0 ? (
-            <p className="text-foreground/60 text-sm">Could not load regional species list. Make sure location access is enabled.</p>
-          ) : albumEntries ? (
-            <>
-              {/* Album filters */}
-              <div className="flex flex-col gap-2">
-                {/* Rarity chips */}
-                <div className="flex gap-2 overflow-x-auto pb-0.5 -mx-5 px-5">
-                  <RarityChip label="All" active={albumRarityFilter === null} onClick={() => setAlbumRarityFilter(null)} />
-                  {albumRarities.map((tier) => (
-                    <RarityChip
-                      key={tier}
-                      label={tierLabel(tier)}
-                      active={albumRarityFilter === tier}
-                      onClick={() => setAlbumRarityFilter(albumRarityFilter === tier ? null : tier)}
-                    />
-                  ))}
-                </div>
-                {/* Order dropdown */}
-                {albumOrders.length > 1 && (
-                  <SelectFilter value={albumOrderFilter ?? ""} onChange={(v) => setAlbumOrderFilter(v || null)} className="flex-none w-full">
-                    <option value="">All orders</option>
-                    {albumOrders.map((o) => <option key={o} value={o}>{orderLabel(o)}</option>)}
-                  </SelectFilter>
-                )}
+        {/* ── Species grid ── */}
+        {albumLoading ? (
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="rounded-2xl aspect-[3/4] bg-foreground/10 animate-pulse" />
+            ))}
+          </div>
+        ) : albumEntries && albumEntries.length === 0 && albumSource === "local" ? (
+          <p className="text-white/60 text-sm">Could not load regional species list. Make sure location access is enabled.</p>
+        ) : albumEntries ? (
+          <>
+            {filteredAlbumEntries && filteredAlbumEntries.length === 0 && collectionOnly ? (
+              <EmptyState />
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                {filteredAlbumEntries?.map((entry) => {
+                  const caught = caughtMap.get(entry.scientificName);
+                  return caught ? (
+                    <CaughtAlbumCard key={entry.scientificName} species={caught} />
+                  ) : (
+                    <LockedAlbumCard key={entry.scientificName} entry={entry} />
+                  );
+                })}
               </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              {filteredAlbumEntries?.map((entry) => {
-                const caught = caughtMap.get(entry.scientificName);
-                return caught ? (
-                  <CaughtAlbumCard key={entry.scientificName} species={caught} />
-                ) : (
-                  <LockedAlbumCard key={entry.scientificName} entry={entry} />
-                );
-              })}
-            </div>
+            )}
 
             {albumOrderFilter && filteredAlbumEntries && filteredAlbumEntries.length > 0 && (
               <button
@@ -446,32 +392,33 @@ export default function CollectionPage() {
                 Where to find {orderLabel(albumOrderFilter)}…
               </button>
             )}
-            </>
-          ) : null
-        ) : species === undefined ? (
-          <p className="text-foreground/60 text-sm">Loading…</p>
-        ) : allSpecies?.length === 0 ? (
-          <EmptyState />
-        ) : species.length === 0 ? (
-          <p className="text-foreground/60 text-sm">No species match these filters.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-5">
-            {species.map((s) => (
-              <SpeciesCard key={s.scientificName} species={s} count={s.totalCaught} />
-            ))}
-          </div>
-        )}
-
-        {viewMode === "grid" && orderFilter && species && species.length > 0 && (
-          <button
-            type="button"
-            onClick={() => handleFind()}
-            className="w-full rounded-full bg-leaf text-white text-sm font-semibold py-3 px-6 shadow-lg shadow-black/20 active:scale-95 transition mb-4"
-          >
-            Find {orderLabel(orderFilter)} nearby
-          </button>
-        )}
+          </>
+        ) : null}
       </div>
+
+      {albumInfoOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-6 bg-black/50"
+          onClick={() => setAlbumInfoOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white/20 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-6 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-semibold text-white">About this album</h2>
+            <p className="text-sm text-white/80 leading-relaxed">
+              This list shows all bird species that are expected to occur in your area this week, based on your location and the time of year.
+            </p>
+            <button
+              type="button"
+              onClick={() => setAlbumInfoOpen(false)}
+              className="w-full rounded-full bg-white/20 text-white text-sm font-medium py-2"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
 
       {findModalOpen && (
         <FindOrderModal
@@ -617,16 +564,16 @@ function SelectFilter({
   className?: string;
 }) {
   return (
-    <div className={`relative flex-1 ${className}`}>
+    <div className={`relative ${className}`}>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-xl border border-border/60 bg-background/85 backdrop-blur-sm text-sm pl-3 pr-8 py-1.5 text-foreground/80"
+        className="w-full appearance-none rounded-xl bg-white/10 backdrop-blur-2xl border border-white/30 text-sm pl-3 pr-8 py-1.5 text-white/80"
       >
         {children}
       </select>
       <svg
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground/40"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40"
         viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
         aria-hidden
       >
@@ -652,7 +599,7 @@ function RarityChip({
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium border transition ${
         active
           ? "bg-leaf text-white border-leaf"
-          : "bg-background/85 backdrop-blur-sm border-border/60 text-foreground/70"
+          : "bg-white/10 backdrop-blur-sm border-white/30 text-white/70"
       }`}
     >
       {label}
@@ -662,9 +609,9 @@ function RarityChip({
 
 function EmptyState() {
   return (
-    <div className="rounded-2xl border border-border bg-surface/95 backdrop-blur-sm p-6 text-center space-y-3">
-      <p className="font-medium">Your nest is empty</p>
-      <p className="text-sm text-foreground/60">
+    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-6 text-center space-y-3">
+      <p className="font-medium text-white">Your nest is empty</p>
+      <p className="text-sm text-white/60">
         Head out, listen for a song, and tap the mic to add your first bird.
       </p>
       <Link href="/" className="inline-block rounded-full bg-leaf text-white font-medium py-2 px-5">
