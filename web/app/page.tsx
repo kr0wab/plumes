@@ -327,7 +327,7 @@ export default function HomePage() {
           )}
 
           {flow.kind === "error" && (
-            <div className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-5 space-y-3 w-full">
+            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-3 w-full">
               <h2 className="font-semibold">Hmm, something went wrong</h2>
               <p className="text-sm text-foreground/70">{flow.message}</p>
               <button

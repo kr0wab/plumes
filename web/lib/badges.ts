@@ -1,4 +1,5 @@
 import { db, getMeta, setMeta, type RarityTier, type Species } from "./db";
+import { getHomeLocation, haversineKm } from "./geo";
 import type { StreakState } from "./streaks";
 
 export interface BadgeDef {
@@ -252,7 +253,6 @@ export const BADGES: BadgeDef[] = [
     emoji: "🚗",
     description: "10 species far from home. Worth the drive.",
     condition: "Identify 10 species more than 50km from home.",
-    // TODO: Phase 2 — requires home location and distance calculation
     isEarned: (c) => c.speciesFarFromHome >= 10,
   },
 
@@ -479,8 +479,19 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     // Phase 2 — always 0/false until implemented
     wishlistCaught: 0,
     isTopCityThisMonth: false,
-    speciesFarFromHome: 0,
     bestStationarySession: 0,
+    speciesFarFromHome: await (async () => {
+      const home = await getHomeLocation();
+      if (!home) return 0;
+      const farSpecies = new Set<string>();
+      for (const s of sightings) {
+        if (s.lat != null && s.lon != null &&
+            haversineKm(home.lat, home.lon, s.lat, s.lon) > 50) {
+          farSpecies.add(s.scientificName);
+        }
+      }
+      return farSpecies.size;
+    })(),
     passerineCount: species.filter((s) => s.order === "Passeriformes").length,
     raptorCount: species.filter((s) =>
       s.order === "Accipitriformes" ||

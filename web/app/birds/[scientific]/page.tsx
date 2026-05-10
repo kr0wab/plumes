@@ -170,7 +170,7 @@ export default function SpeciesDetailPage({ params }: Props) {
           Back
         </button>
       </div>
-      <div className="rounded-3xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10">
+      <div className="rounded-3xl overflow-hidden bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
         <div className="aspect-square bg-surface-muted relative">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -222,7 +222,7 @@ export default function SpeciesDetailPage({ params }: Props) {
       </div>
 
       {fromNearby && nearbyLocName && nearbyObsDt && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Recently spotted nearby</h2>
           <p className="text-sm text-foreground/60 flex items-center gap-1">
             <PinIcon className="w-3.5 h-3.5 shrink-0" />{nearbyLocName}
@@ -247,7 +247,7 @@ export default function SpeciesDetailPage({ params }: Props) {
       )}
 
       {summary && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-2">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
           <h2 className="font-semibold">About</h2>
           <p className="text-sm leading-relaxed">{summary}</p>
           {imageAttribution && (
@@ -261,7 +261,7 @@ export default function SpeciesDetailPage({ params }: Props) {
       )}
 
       {nearbyHotspots.length > 0 && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <div>
             <h2 className="font-semibold">Spotted nearby</h2>
             <p className="text-xs text-foreground/60">eBird sightings within 50 km · last 30 days</p>
@@ -280,7 +280,7 @@ export default function SpeciesDetailPage({ params }: Props) {
       )}
 
       {sampleCallUrl && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-2">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
           <h2 className="font-semibold">Reference call</h2>
           <p className="text-xs text-foreground/60">
             From{" "}
@@ -293,14 +293,14 @@ export default function SpeciesDetailPage({ params }: Props) {
       )}
 
       {sightings && sightings.some((s) => s.lat != null && s.lon != null) && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Where you heard it</h2>
           <SightingsMap sightings={sightings} />
         </section>
       )}
 
       {sightings && sightings.length > 0 && (
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Your recordings ({sightings.length})</h2>
           <ul className="space-y-3">
             {sightings.map((s) => (

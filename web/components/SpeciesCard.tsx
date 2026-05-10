@@ -16,7 +16,7 @@ export function SpeciesCard({
   return (
     <Link
       href={`/birds/${encodeURIComponent(species.scientificName)}`}
-      className="group block rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 overflow-hidden hover:bg-white/35 active:scale-[0.99] transition"
+      className="group block rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden hover:bg-white/35 active:scale-[0.99] transition"
     >
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (

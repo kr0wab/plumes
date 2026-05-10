@@ -186,7 +186,7 @@ function sharebird(bird: CaughtBird) {
 function BirdCard({ bird }: { bird: CaughtBird }) {
   const styles = TIER_STYLES[bird.rarityTier];
   return (
-    <div className="rounded-3xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-2xl shadow-black/30 select-none">
+    <div className="rounded-3xl overflow-hidden bg-white/10 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 select-none">
       <div className="aspect-square bg-black/20 relative">
         {bird.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -241,7 +241,7 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
 
 function BadgeCard({ badge }: { badge: BadgeDef }) {
   return (
-    <div className="rounded-3xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-2xl shadow-black/30 p-8 flex flex-col items-center gap-5 select-none">
+    <div className="rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-8 flex flex-col items-center gap-5 select-none">
       <ul className="pointer-events-none">
         <HexBadge badge={badge} earned R={72} idPrefix="cel" showTitle={false} />
       </ul>

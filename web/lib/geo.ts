@@ -1,5 +1,43 @@
 "use client";
 
+import { getMeta, setMeta } from "./db";
+
+export interface HomeLocation {
+  lat: number;
+  lon: number;
+  city: string | null;
+  country: string | null;
+}
+
+const HOME_KEY = "homeLocation";
+
+export async function getHomeLocation(): Promise<HomeLocation | null> {
+  return (await getMeta<HomeLocation>(HOME_KEY)) ?? null;
+}
+
+export async function setHomeLocation(loc: HomeLocation): Promise<void> {
+  await setMeta(HOME_KEY, loc);
+}
+
+/**
+ * Great-circle distance in kilometres between two lat/lon points.
+ * Accuracy is sufficient for the 50 km Field Trip threshold.
+ */
+export function haversineKm(
+  lat1: number, lon1: number,
+  lat2: number, lon2: number,
+): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export interface Fix {
   lat: number;
   lon: number;

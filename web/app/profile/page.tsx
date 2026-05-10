@@ -18,6 +18,8 @@ import { HexBadge } from "@/components/HexBadge";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
+import { getHomeLocation, setHomeLocation, type HomeLocation } from "@/lib/geo";
+import { reverseGeocode } from "@/lib/reverseGeocode";
 
 function ProfileBackdrop() {
   usePageCanvas("#173d7e");
@@ -73,7 +75,7 @@ export default function ProfilePage() {
         </section>
 
         {tierCounts.length > 0 && (
-          <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-2">
+          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
             <h2 className="font-semibold">By rarity</h2>
             <ul className="flex flex-wrap gap-2">
               {tierCounts.map(({ tier, count }) => {
@@ -93,7 +95,7 @@ export default function ProfilePage() {
 
         {sightings && <LocationBackfillCard sightings={sightings} />}
 
-        <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-4">
+        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
           <header className="flex items-baseline justify-between">
             <h2 className="font-semibold">Badges</h2>
             <span className="text-xs text-white/60">
@@ -113,7 +115,7 @@ export default function ProfilePage() {
         </section>
 
         {earnedSecrets.size > 0 && (
-          <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-4">
+          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
             <header className="flex items-baseline justify-between">
               <h2 className="font-semibold">Secret Finds</h2>
               <span className="text-xs text-white/60">
@@ -134,13 +136,15 @@ export default function ProfilePage() {
           </section>
         )}
 
-        <div className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
+        <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
 
+        <HomeLocationCard />
+
         <Link
           href="/credits"
-          className="rounded-2xl bg-white/25 backdrop-blur-2xl border border-white/50 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
+          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
         >
           Credits
         </Link>
@@ -186,6 +190,66 @@ export default function ProfilePage() {
 }
 
 
+function HomeLocationCard() {
+  const [home, setHome] = useState<HomeLocation | null | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getHomeLocation().then(setHome);
+  }, []);
+
+  const handleSet = useCallback(async () => {
+    setSaving(true);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude: lat, longitude: lon } = pos.coords;
+            const { city, country } = await reverseGeocode(lat, lon);
+            const loc: HomeLocation = { lat, lon, city, country };
+            await setHomeLocation(loc);
+            setHome(loc);
+            resolve();
+          },
+          reject,
+          { maximumAge: 0, timeout: 10_000 },
+        );
+      });
+    } catch {
+      // silently ignore — user denied or timed out
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
+  if (home === undefined) return null; // still loading from IndexedDB
+
+  const place = [home?.city, home?.country].filter(Boolean).join(", ");
+
+  return (
+    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Home location</h2>
+          {place ? (
+            <p className="text-sm text-white/70 mt-0.5">{place}</p>
+          ) : (
+            <p className="text-sm text-white/50 mt-0.5">Defines your default album</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleSet}
+          disabled={saving}
+          className="shrink-0 rounded-full bg-leaf text-white text-sm font-medium py-1.5 px-4 disabled:opacity-50"
+        >
+          {saving ? "Locating…" : home ? "Update" : "Set location"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function LocationBackfillCard({
   sightings,
 }: {
@@ -211,7 +275,7 @@ function LocationBackfillCard({
   if (candidates === 0 && !running) return null;
 
   return (
-    <section className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-4 space-y-3">
+    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Location backfill</h2>
         <span className="text-xs text-white/60 shrink-0">
@@ -289,7 +353,7 @@ function Stat({
   suffix?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-3 text-center">
+    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center">
       <div className="text-2xl font-semibold tabular-nums">
         {value}
         {suffix}

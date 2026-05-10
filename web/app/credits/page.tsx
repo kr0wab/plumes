@@ -19,7 +19,7 @@ export default function CreditsPage() {
 
         <div className="h-24" />
 
-        <div className="w-full rounded-2xl bg-white/25 dark:bg-white/10 backdrop-blur-2xl border border-white/50 dark:border-white/20 shadow-xl shadow-black/10 p-5 space-y-5">
+        <div className="w-full rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-5">
 
           <CreditSection title="Development">
             <p>Marc Wabnitz</p>

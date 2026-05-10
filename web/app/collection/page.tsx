@@ -15,6 +15,7 @@ import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
+import { getHomeLocation } from "@/lib/geo";
 
 type ViewMode = "grid" | "album";
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -97,11 +98,19 @@ export default function CollectionPage() {
   const [findModalOrder, setFindModalOrder] = useState<string>("");
   const [findHotspots, setFindHotspots] = useState<OrderHotspot[] | null>(null);
   const [findLoading, setFindLoading] = useState(false);
+  const [albumSource, setAlbumSource] = useState<"local" | "home">("local");
   const [albumEntries, setAlbumEntries] = useState<AlbumEntry[] | null>(null);
   const [albumLoading, setAlbumLoading] = useState(false);
   const [albumLocation, setAlbumLocation] = useState<{ city: string | null; country: string | null; countryCode: string | null } | null>(null);
   const [albumRarityFilter, setAlbumRarityFilter] = useState<RarityTier | null>(null);
   const [albumOrderFilter, setAlbumOrderFilter] = useState<string | null>(null);
+
+  function changeAlbumSource(src: "local" | "home") {
+    setAlbumSource(src);
+    setAlbumEntries(null);
+    setAlbumLocation(null);
+    setAlbumLoading(false);
+  }
   const allSpecies = useLiveQuery(() => db().species.toArray(), []);
   const allSightings = useLiveQuery(() => db().sightings.toArray(), []);
 
@@ -119,37 +128,47 @@ export default function CollectionPage() {
   useEffect(() => {
     if (viewMode !== "album" || albumEntries !== null) return;
     setAlbumLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude: lat, longitude: lng } = pos.coords;
 
-        // Fetch location name in parallel (cached by the API)
-        fetch(`/api/reverse-geocode?lat=${lat}&lon=${lng}`)
-          .then((r) => r.json())
-          .then((d) => setAlbumLocation({ city: d.city ?? null, country: d.country ?? null, countryCode: d.countryCode ?? null }))
-          .catch(() => {});
+    async function fetchAlbum(lat: number, lng: number) {
+      fetch(`/api/reverse-geocode?lat=${lat}&lon=${lng}`)
+        .then((r) => r.json())
+        .then((d) => setAlbumLocation({ city: d.city ?? null, country: d.country ?? null, countryCode: d.countryCode ?? null }))
+        .catch(() => {});
 
-        getCachedSpeciesList(lat, lng)
-          .then((list) => {
-            const sorted: AlbumEntry[] = [...list].sort((a, b) =>
-              a.commonName.localeCompare(b.commonName),
+      getCachedSpeciesList(lat, lng)
+        .then((list) => {
+          const sorted: AlbumEntry[] = [...list].sort((a, b) =>
+            a.commonName.localeCompare(b.commonName),
+          );
+          setAlbumEntries(sorted);
+          setAlbumLoading(false);
+          getOrderMap().then((orderMap) => {
+            setAlbumEntries((prev) =>
+              prev ? prev.map((e) => ({ ...e, order: orderMap[e.scientificName] })) : prev,
             );
-            // Phase 1 — show the grid immediately
-            setAlbumEntries(sorted);
-            setAlbumLoading(false);
-            // Phase 2 — enrich with order info (may already be in cache)
-            getOrderMap().then((orderMap) => {
-              setAlbumEntries((prev) =>
-                prev ? prev.map((e) => ({ ...e, order: orderMap[e.scientificName] })) : prev,
-              );
-            });
-          })
-          .catch(() => { setAlbumEntries([]); setAlbumLoading(false); });
-      },
-      () => { setAlbumEntries([]); setAlbumLoading(false); },
-      { maximumAge: 300_000 },
-    );
-  }, [viewMode, albumEntries]);
+          });
+        })
+        .catch(() => { setAlbumEntries([]); setAlbumLoading(false); });
+    }
+
+    if (albumSource === "home") {
+      getHomeLocation().then((home) => {
+        if (home) {
+          fetchAlbum(home.lat, home.lon);
+        } else {
+          // No home set — show helpful empty state
+          setAlbumEntries([]);
+          setAlbumLoading(false);
+        }
+      });
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => fetchAlbum(pos.coords.latitude, pos.coords.longitude),
+        () => { setAlbumEntries([]); setAlbumLoading(false); },
+        { maximumAge: 300_000 },
+      );
+    }
+  }, [viewMode, albumEntries, albumSource]);
 
   function handleFind(order?: string) {
     const activeOrder = order ?? orderFilter;
@@ -286,17 +305,47 @@ export default function CollectionPage() {
           </div>
         </header>
 
+        {/* Album source toggle */}
+        {viewMode === "album" && (
+          <div className="flex rounded-full bg-black/10 p-0.5 text-sm font-medium self-start">
+            {(["local", "home"] as const).map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => changeAlbumSource(src)}
+                className={`flex-1 rounded-full px-4 py-1.5 transition-colors ${
+                  albumSource === src
+                    ? "bg-white text-foreground shadow-sm"
+                    : "text-foreground/60 hover:text-foreground"
+                }`}
+              >
+                {src === "local" ? "📍 Local" : "🏠 Home"}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Album note */}
         {viewMode === "album" && !albumLoading && albumEntries && albumEntries.length > 0 && (
           <div className="rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm px-4 py-3 space-y-0.5">
             <p className="text-sm font-semibold">
               {albumLocation?.city && albumLocation?.country
-                ? `Album for ${albumLocation.city} · ${albumLocation.country} ${countryFlag(albumLocation.countryCode)}`
-                : "Album for your area"}
+                ? `${albumSource === "home" ? "Home" : "Local"} album · ${albumLocation.city}, ${albumLocation.country} ${countryFlag(albumLocation.countryCode)}`
+                : albumSource === "home" ? "Home album" : "Album for your area"}
             </p>
             <p className="text-xs text-foreground/60 leading-relaxed">
-              This list shows all bird species that are expected to occur in your area this week, based on your location and the time of year.
+              {albumSource === "home"
+                ? "All species expected near your home location this week."
+                : "All species expected in your current location this week."}
             </p>
+          </div>
+        )}
+
+        {/* No home set message */}
+        {viewMode === "album" && albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
+          <div className="rounded-2xl border border-border/60 bg-background/85 backdrop-blur-sm px-4 py-3 space-y-2">
+            <p className="text-sm font-semibold">No home location set</p>
+            <p className="text-xs text-foreground/60">Set your home location on the Profile page to see your home album.</p>
           </div>
         )}
 
@@ -441,7 +490,7 @@ export default function CollectionPage() {
 function CaughtAlbumCard({ species }: { species: Species }) {
   const tier = TIER_STYLES[species.rarityTier];
   return (
-    <a href={`/birds/${encodeURIComponent(species.scientificName)}`} className="block rounded-2xl overflow-hidden bg-white/25 dark:bg-white/10 backdrop-blur-sm border border-white/50 dark:border-white/20 shadow-md active:scale-95 transition-transform">
+    <a href={`/birds/${encodeURIComponent(species.scientificName)}`} className="block rounded-2xl overflow-hidden bg-white/10 backdrop-blur-sm border border-white/30 shadow-md active:scale-95 transition-transform">
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
