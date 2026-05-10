@@ -1,0 +1,83 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - link "plumes" [ref=e3] [cursor=pointer]:
+      - /url: /
+  - main [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Component preview" [level=1] [ref=e6]
+      - generic [ref=e7]:
+        - heading "Celebration modal" [level=2] [ref=e8]
+        - generic [ref=e9]:
+          - button "2 new birds" [ref=e10]
+          - button "Dog (non-bird)" [ref=e11]
+          - button "Cat (non-bird)" [ref=e12]
+          - button "Frog (non-bird)" [ref=e13]
+          - button "Badge unlock" [ref=e14]
+      - generic [ref=e15]:
+        - heading "Secret badges" [level=2] [ref=e16]
+        - list [ref=e17]:
+          - listitem "Seems like your best friend tried to tell you something" [ref=e18]:
+            - img [ref=e20]:
+              - generic [ref=e23]: 🐕
+            - paragraph [ref=e24]: Good Boy
+          - listitem "You caught a cat... or maybe not..." [ref=e25]:
+            - img [ref=e27]:
+              - generic [ref=e30]: 🐱
+            - paragraph [ref=e31]: Schrödinger
+          - listitem "Maybe it was just a frog, but that's none of my business..." [ref=e32]:
+            - img [ref=e34]:
+              - generic [ref=e37]: 🐸
+            - paragraph [ref=e38]: Kermit
+          - listitem "You detected food for birds, yummy!" [ref=e39]:
+            - img [ref=e41]:
+              - generic [ref=e44]: 🦗
+            - paragraph [ref=e45]: Food
+      - generic [ref=e46]:
+        - heading "Regular badges" [level=2] [ref=e47]
+        - list [ref=e48]:
+          - listitem "Caught your very first bird." [ref=e49]:
+            - img [ref=e51]
+            - paragraph [ref=e55]: First Feathers
+          - listitem "Collected 5 unique species." [ref=e56]:
+            - img [ref=e58]
+            - paragraph [ref=e62]: Apprentice Birder
+          - listitem "Collected 25 unique species." [ref=e63]:
+            - img [ref=e65]:
+              - generic [ref=e68]: 🔭
+            - paragraph [ref=e69]: Field Naturalist
+          - listitem "Collected 100 unique species." [ref=e70]:
+            - img [ref=e72]:
+              - generic [ref=e75]: 💯
+            - paragraph [ref=e76]: Centurion
+          - listitem "Caught a Rare bird." [ref=e77]:
+            - img [ref=e79]:
+              - generic [ref=e82]: 🍀
+            - paragraph [ref=e83]: Lucky Ear
+          - listitem "Caught an Epic bird." [ref=e84]:
+            - img [ref=e86]:
+              - generic [ref=e89]: 🦅
+            - paragraph [ref=e90]: Eagle Eye
+          - listitem "Caught a Legendary bird." [ref=e91]:
+            - img [ref=e93]:
+              - generic [ref=e96]: ✨
+            - paragraph [ref=e97]: Legend Whisperer
+          - listitem "3-day catching streak." [ref=e98]:
+            - img [ref=e100]:
+              - generic [ref=e103]: 🔥
+            - paragraph [ref=e104]: On a Roll
+          - listitem "7-day catching streak." [ref=e105]:
+            - img [ref=e107]:
+              - generic [ref=e110]: 📅
+            - paragraph [ref=e111]: Weekly Wing
+  - navigation [ref=e112]:
+    - generic [ref=e113]:
+      - link "Collection" [ref=e114] [cursor=pointer]:
+        - /url: /collection
+        - img [ref=e115]
+      - link "Record" [ref=e120] [cursor=pointer]:
+        - /url: /
+        - img [ref=e121]
+      - link "Profile" [ref=e124] [cursor=pointer]:
+        - /url: /profile
+        - img [ref=e125]
+  - alert [ref=e128]
