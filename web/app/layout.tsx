@@ -57,7 +57,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bungeeHairline.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${bungeeHairline.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <header className="relative z-10 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 flex items-center justify-center">
