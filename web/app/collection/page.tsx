@@ -13,6 +13,7 @@ import { orderLabel } from "@/lib/taxonomy";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
+import { useThemeColor } from "@/lib/useThemeColor";
 
 type ViewMode = "grid" | "album";
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -74,6 +75,7 @@ function sortSpecies(species: Species[], sort: SortKey): Species[] {
 const VIEW_MODE_KEY = "plumes_collection_view";
 
 export default function CollectionPage() {
+  useThemeColor("#5e9156");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   // Restore persisted view mode after hydration (can't read sessionStorage on the server).

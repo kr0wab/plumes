@@ -9,6 +9,7 @@ import { getFix } from "@/lib/geo";
 import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
 import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { getCachedSpeciesList } from "@/lib/sightings";
+import { useThemeColor } from "@/lib/useThemeColor";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
 
 const HotspotsMap = dynamic(
@@ -50,6 +51,7 @@ export default function FeedPage() {
       else root.style.removeProperty("--page-canvas");
     };
   }, []);
+  useThemeColor("#BDD7EB");
 
   useEffect(() => {
     getFix()

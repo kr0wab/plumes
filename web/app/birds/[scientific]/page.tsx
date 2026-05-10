@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { db } from "@/lib/db";
 import { ChevronLeftIcon, PinIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { useThemeColor } from "@/lib/useThemeColor";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 
 // Leaflet touches `window` on import — load only on the client and only when
@@ -136,6 +137,7 @@ export default function SpeciesDetailPage({ params }: Props) {
   // Rarity: use caught species tier, or fall back to the tier passed via URL (album locked cards).
   const rarityTier = species?.rarityTier ?? (nearbyParams?.get("tier") as import("@/lib/db").RarityTier | null) ?? null;
   const tier = rarityTier ? TIER_STYLES[rarityTier] : null;
+  useThemeColor(fromNearby ? "#BDD7EB" : "#5e9156");
 
   // null = still loading
   if (species === null || sightings === undefined) {

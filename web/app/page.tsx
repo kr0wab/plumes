@@ -16,6 +16,7 @@ import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/rec
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
 import { useDevMode } from "@/lib/devMode";
 import { isConfident } from "@/lib/thresholds";
+import { useThemeColor } from "@/lib/useThemeColor";
 
 type FlowState =
   | { kind: "idle" }
@@ -405,6 +406,7 @@ const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
  */
 function RandomRecordBackdrop() {
   const [pick, setPick] = useState<(typeof BACKDROPS)[number] | null>(null);
+  useThemeColor(pick?.bg ?? null);
 
   useEffect(() => {
     const hour = new Date().getHours();

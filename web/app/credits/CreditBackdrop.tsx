@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useThemeColor } from "@/lib/useThemeColor";
 
 export function CreditBackdrop() {
   useEffect(() => {
@@ -8,6 +9,7 @@ export function CreditBackdrop() {
     root.style.setProperty("--page-canvas", "#913c1c");
     return () => { root.style.removeProperty("--page-canvas"); };
   }, []);
+  useThemeColor("#913c1c");
 
   return (
     <div
