@@ -16,7 +16,7 @@ import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/rec
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
 import { useDevMode } from "@/lib/devMode";
 import { isConfident } from "@/lib/thresholds";
-import { useThemeColor } from "@/lib/useThemeColor";
+import { usePageCanvas } from "@/lib/usePageCanvas";
 
 type FlowState =
   | { kind: "idle" }
@@ -172,6 +172,7 @@ export default function HomePage() {
                 if (!badgeIds.has(b.id)) {
                   badgeIds.add(b.id);
                   allBadges.push(b);
+                  if (b.id === "heads_up") setGunAlert(true);
                 }
               }
             }
@@ -406,7 +407,7 @@ const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
  */
 function RandomRecordBackdrop() {
   const [pick, setPick] = useState<(typeof BACKDROPS)[number] | null>(null);
-  useThemeColor(pick?.bg ?? null);
+  usePageCanvas(pick?.bg ?? null);
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -414,14 +415,6 @@ function RandomRecordBackdrop() {
     const pool = isNight ? NIGHT_BACKDROPS : BACKDROPS;
     const choice = pool[Math.floor(Math.random() * pool.length)];
     setPick(choice);
-
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue("--page-canvas");
-    root.style.setProperty("--page-canvas", choice.bg);
-    return () => {
-      if (previous) root.style.setProperty("--page-canvas", previous);
-      else root.style.removeProperty("--page-canvas");
-    };
   }, []);
 
   if (!pick) return null;

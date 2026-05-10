@@ -94,7 +94,6 @@ export async function saveSighting(args: {
   recordedAt: string;
   audioBlob: Blob;
   durationSec: number;
-  hasZooSpecies?: boolean;
 }): Promise<SaveResult> {
   // Non-bird detection: fetch image for display but skip collection save.
   const secretBadge = classifyNonBird(args.commonName, args.scientificName);
@@ -186,9 +185,14 @@ export async function saveSighting(args: {
 
   // Zoo species: probability=0 AND not classified as an exotic (N/P/X) species.
   // N/P/X birds have their own badges; captive-only animals go here instead.
+  // Track unique species (not sightings) so re-catching the same zoo bird
+  // doesn't inflate the counter.
   if (args.lat != null && probability === 0 && !exoticCategory) {
-    const current = (await getMeta<number>("zooSpeciesCount")) ?? 0;
-    await setMeta("zooSpeciesCount", current + 1);
+    const zooSpecies = new Set((await getMeta<string[]>("zooSpecies")) ?? []);
+    if (!zooSpecies.has(args.scientificName)) {
+      zooSpecies.add(args.scientificName);
+      await setMeta("zooSpecies", Array.from(zooSpecies));
+    }
   }
 
   const streak = await recordSightingDay(args.recordedAt);

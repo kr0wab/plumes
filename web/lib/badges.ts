@@ -21,6 +21,8 @@ export interface BadgeContext {
   distinctCountries: string[];
   distinctCities: string[];
   speciesPerDay: Record<string, number>;
+  /** Max unique species recorded on any single day that also had a pre-6am recording. */
+  maxSpeciesOnEarlyDay: number;
   maxConfidence: number;
   totalRecordingMinutes: number;
   platinumSpeciesCount: number;
@@ -145,7 +147,8 @@ export const BADGES: BadgeDef[] = [
     emoji: "🎯",
     description: "Two rare birds in one session. The forest likes you.",
     condition: "Accumulate 2 rare species in your collection.",
-    isEarned: (c) => c.speciesByTier.rare >= 2,
+    isEarned: (c) =>
+      c.speciesByTier.rare + c.speciesByTier.epic + c.speciesByTier.legendary >= 2,
   },
   {
     id: "on_the_radar",
@@ -213,10 +216,7 @@ export const BADGES: BadgeDef[] = [
     emoji: "🌄",
     description: "3 species before sunrise. The world was yours.",
     condition: "Identify 3+ species in a day with a recording before 6am.",
-    // Approximation using existing fields — refine when per-session data is richer
-    isEarned: (c) =>
-      Object.values(c.speciesPerDay).some((n) => n >= 3) &&
-      c.hoursOfCapture.some((h) => h < 6),
+    isEarned: (c) => c.maxSpeciesOnEarlyDay >= 3,
   },
 
   // ── Explorer & travel ──────────────────────────────────────────────────────
@@ -355,7 +355,7 @@ export const BADGES: BadgeDef[] = [
     id: "nevermore",
     title: "Nevermore",
     emoji: "🪶",
-    description: "A raven. That's all it takes.",
+    description: "Lenore? No, just a stately Raven of the saintly days of yore.",
     condition: "Identify a Common Raven (Corvus corax).",
     isEarned: (c) => c.species.some((s) => s.scientificName === "Corvus corax"),
   },
@@ -417,6 +417,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   const countriesSet = new Set<string>();
   const citiesSet = new Set<string>();
   const speciesPerDayRaw: Record<string, Set<string>> = {};
+  const earlyDays = new Set<string>(); // days with ≥1 recording before 6am
   let maxConfidence = 0;
   let totalDurationSec = 0;
   // Exotic: track distinct species per category.
@@ -425,7 +426,8 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   const exoticXSpecies = new Set<string>();
 
   for (const s of sightings) {
-    hoursOfCapture.push(new Date(s.recordedAt).getHours());
+    const hour = new Date(s.recordedAt).getHours();
+    hoursOfCapture.push(hour);
     if (s.country) countriesSet.add(s.country);
     if (s.city) citiesSet.add(s.city);
     if (s.confidence > maxConfidence) maxConfidence = s.confidence;
@@ -433,6 +435,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
 
     const day = s.recordedAt.slice(0, 10);
     (speciesPerDayRaw[day] ??= new Set()).add(s.scientificName);
+    if (hour < 6) earlyDays.add(day);
 
     if (s.exoticCategory === "N") exoticNSpecies.add(s.scientificName);
     else if (s.exoticCategory === "P") exoticPSpecies.add(s.scientificName);
@@ -443,6 +446,11 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   for (const [day, set] of Object.entries(speciesPerDayRaw)) {
     speciesPerDay[day] = set.size;
   }
+
+  const maxSpeciesOnEarlyDay =
+    earlyDays.size === 0
+      ? 0
+      : Math.max(...[...earlyDays].map((d) => speciesPerDayRaw[d]?.size ?? 0));
 
   const platinumSpeciesCount = species.filter(
     (s) => s.totalCaught >= PLATINUM_THRESHOLD,
@@ -458,6 +466,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     distinctCountries: Array.from(countriesSet),
     distinctCities: Array.from(citiesSet),
     speciesPerDay,
+    maxSpeciesOnEarlyDay,
     maxConfidence,
     totalRecordingMinutes: totalDurationSec / 60,
     platinumSpeciesCount,
@@ -480,7 +489,7 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     ).length,
     shorebirdsCount: species.filter((s) => s.order === "Charadriiformes").length,
     waterfowlCount: species.filter((s) => s.order === "Anseriformes").length,
-    introducedSpeciesCount: (await getMeta<number>("zooSpeciesCount")) ?? 0,
+    introducedSpeciesCount: ((await getMeta<string[]>("zooSpecies")) ?? []).length,
   };
 }
 

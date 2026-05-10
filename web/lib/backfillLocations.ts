@@ -19,11 +19,6 @@ function needsBackfill(s: Sighting): boolean {
   );
 }
 
-export async function countBackfillCandidates(): Promise<number> {
-  const all = await db().sightings.toArray();
-  return all.filter(needsBackfill).length;
-}
-
 /**
  * Reverse-geocode every old sighting that has coordinates but no place name.
  *

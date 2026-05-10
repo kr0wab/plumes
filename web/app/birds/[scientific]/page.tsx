@@ -7,9 +7,10 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { ChevronLeftIcon, PinIcon } from "@/components/Icons";
+import { ChevronLeftIcon, PinIcon, ShareIcon } from "@/components/Icons";
 import { TIER_STYLES, tierLabel } from "@/lib/rarity";
-import { useThemeColor } from "@/lib/useThemeColor";
+import { usePageCanvas } from "@/lib/usePageCanvas";
+import { FeedBackdrop } from "@/components/FeedBackdrop";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 
 // Leaflet touches `window` on import — load only on the client and only when
@@ -51,18 +52,6 @@ export default function SpeciesDetailPage({ params }: Props) {
   const fromAlbum = nearbyParams?.get("from") === "album";
   const fromOutside = fromNearby || fromAlbum;
 
-  // Match the feed page's sky-blue canvas while viewing an eBird sighting,
-  // so the page feels like a continuation of the feed.
-  useEffect(() => {
-    if (!fromNearby) return;
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue("--page-canvas");
-    root.style.setProperty("--page-canvas", "#BDD7EB");
-    return () => {
-      if (previous) root.style.setProperty("--page-canvas", previous);
-      else root.style.removeProperty("--page-canvas");
-    };
-  }, [fromNearby]);
   const nearbyLocName = nearbyParams?.get("locName") ?? undefined;
   const nearbyObsDt = nearbyParams?.get("obsDt") ?? undefined;
   const nearbyHowMany = nearbyParams?.get("howMany") ?? undefined;
@@ -137,7 +126,7 @@ export default function SpeciesDetailPage({ params }: Props) {
   // Rarity: use caught species tier, or fall back to the tier passed via URL (album locked cards).
   const rarityTier = species?.rarityTier ?? (nearbyParams?.get("tier") as import("@/lib/db").RarityTier | null) ?? null;
   const tier = rarityTier ? TIER_STYLES[rarityTier] : null;
-  useThemeColor(fromNearby ? "#BDD7EB" : "#5e9156");
+  usePageCanvas(fromNearby ? "#BDD7EB" : "#5e9156");
 
   // null = still loading
   if (species === null || sightings === undefined) {
@@ -164,19 +153,7 @@ export default function SpeciesDetailPage({ params }: Props) {
 
   return (
     <div className="relative flex-1 overflow-hidden">
-      {fromNearby && (
-        <div
-          aria-hidden
-          className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/backgrounds/feed.png"
-            alt=""
-            className="w-full max-w-md h-full object-cover block"
-          />
-        </div>
-      )}
+      {fromNearby && <FeedBackdrop />}
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5">
       <div>
         <button
@@ -209,6 +186,23 @@ export default function SpeciesDetailPage({ params }: Props) {
             >
               ★ {tierLabel(rarityTier)}
             </span>
+          )}
+          {species && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!navigator.share) return;
+                navigator.share({
+                  title: commonName,
+                  text: `I just caught a ${commonName} on plumes 🐦 The bird catching game →`,
+                  url: window.location.origin,
+                }).catch(() => {});
+              }}
+              className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
+              aria-label="Share"
+            >
+              <ShareIcon className="w-4 h-4" />
+            </button>
           )}
         </div>
         <div className="p-4 space-y-1">

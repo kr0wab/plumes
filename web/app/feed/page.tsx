@@ -9,7 +9,7 @@ import { getFix } from "@/lib/geo";
 import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
 import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { getCachedSpeciesList } from "@/lib/sightings";
-import { useThemeColor } from "@/lib/useThemeColor";
+import { FeedBackdrop } from "@/components/FeedBackdrop";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
 
 const HotspotsMap = dynamic(
@@ -41,17 +41,6 @@ export default function FeedPage() {
   const [probMap, setProbMap] = useState<Map<string, number> | null>(null);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
 
-  // Match feed.png's sky tone in the gutters on wider screens.
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue("--page-canvas");
-    root.style.setProperty("--page-canvas", "#BDD7EB");
-    return () => {
-      if (previous) root.style.setProperty("--page-canvas", previous);
-      else root.style.removeProperty("--page-canvas");
-    };
-  }, []);
-  useThemeColor("#BDD7EB");
 
   useEffect(() => {
     getFix()
@@ -81,13 +70,7 @@ export default function FeedPage() {
 
   return (
     <div className="relative flex-1 overflow-hidden">
-      <div
-        aria-hidden
-        className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/backgrounds/feed.png" alt="" className="w-full max-w-md h-full object-cover block" />
-      </div>
+      <FeedBackdrop />
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
 

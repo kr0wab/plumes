@@ -1,4 +1,5 @@
 import type { BadgeDef } from "@/lib/badges";
+import { LOCK_ICON_PATH } from "@/components/Icons";
 
 export const BADGE_SVGS: Partial<Record<string, string>> = {
   "first_feathers":    "/badges/first-feathers.svg",
@@ -48,13 +49,6 @@ export const BADGE_SVGS: Partial<Record<string, string>> = {
 };
 
 const ROOT_3 = Math.sqrt(3);
-
-export function hexPts(cx: number, cy: number, r: number): string {
-  return Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
-    return `${(cx + r * Math.cos(a)).toFixed(3)},${(cy + r * Math.sin(a)).toFixed(3)}`;
-  }).join(" ");
-}
 
 function hexPath(cx: number, cy: number, r: number, cr: number): string {
   const pts = Array.from({ length: 6 }, (_, i) => {
@@ -108,7 +102,6 @@ export function HexBadge({
   const outlineColor = "rgba(255,255,255,0.5)";
   const contentBg = earned ? "rgba(245,158,11,0.85)" : "rgba(255,255,255,0.08)";
   const lockSize = R * 0.45;
-  const lockStroke = Math.max(1, R * 0.06);
 
   return (
     <li
@@ -150,22 +143,11 @@ export function HexBadge({
               </text>
             )
           ) : (
-            // Lock icon — shackle + body
-            <g
-              transform={`translate(${cx - lockSize / 2}, ${cy - lockSize * 0.56})`}
-              stroke="rgba(255,255,255,0.35)"
-              strokeWidth={lockStroke}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            >
-              {/* shackle */}
-              <path d={`M ${lockSize * 0.28} ${lockSize * 0.42} V ${lockSize * 0.22} a ${lockSize * 0.22} ${lockSize * 0.22} 0 0 1 ${lockSize * 0.44} 0 v ${lockSize * 0.2}`} />
-              {/* body */}
-              <rect x={0} y={lockSize * 0.42} width={lockSize} height={lockSize * 0.58} rx={lockSize * 0.1} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.35)" strokeWidth={lockStroke} />
-              {/* keyhole */}
-              <circle cx={lockSize * 0.5} cy={lockSize * 0.72} r={lockSize * 0.1} fill="rgba(255,255,255,0.35)" stroke="none" />
-            </g>
+            <path
+              transform={`translate(${cx - lockSize / 2}, ${cy - lockSize / 2}) scale(${lockSize / 24})`}
+              d={LOCK_ICON_PATH}
+              fill="rgba(255,255,255,0.35)"
+            />
           )}
         </svg>
       </div>

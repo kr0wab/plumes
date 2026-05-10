@@ -17,15 +17,10 @@ import { getStreak, type StreakState } from "@/lib/streaks";
 import { HexBadge } from "@/components/HexBadge";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
-import { useThemeColor } from "@/lib/useThemeColor";
+import { usePageCanvas } from "@/lib/usePageCanvas";
 
 function ProfileBackdrop() {
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--page-canvas", "#173d7e");
-    return () => { root.style.removeProperty("--page-canvas"); };
-  }, []);
-  useThemeColor("#173d7e");
+  usePageCanvas("#173d7e");
 
   return (
     <div

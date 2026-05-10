@@ -13,7 +13,8 @@ import { orderLabel } from "@/lib/taxonomy";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
-import { useThemeColor } from "@/lib/useThemeColor";
+import { usePageCanvas } from "@/lib/usePageCanvas";
+import { LockIcon } from "@/components/Icons";
 
 type ViewMode = "grid" | "album";
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -75,7 +76,7 @@ function sortSpecies(species: Species[], sort: SortKey): Species[] {
 const VIEW_MODE_KEY = "plumes_collection_view";
 
 export default function CollectionPage() {
-  useThemeColor("#5e9156");
+  usePageCanvas("#5e9156");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   // Restore persisted view mode after hydration (can't read sessionStorage on the server).
@@ -464,9 +465,7 @@ function LockedAlbumCard({ entry }: { entry: AlbumEntry }) {
   return (
     <a href={`/birds/${encodeURIComponent(entry.scientificName)}?from=album&tier=${tierFromProbability(entry.probability)}`} className="block rounded-2xl overflow-hidden bg-white/60 backdrop-blur-sm border border-white/80 active:scale-95 transition-transform">
       <div className="aspect-square bg-black/8 relative flex items-center justify-center">
-        <svg viewBox="0 0 24 24" className="w-8 h-8 text-black/20" fill="currentColor" aria-hidden>
-          <path d="M12 3a5 5 0 0 1 5 5v1h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V8a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v1h6V8a3 3 0 0 0-3-3Z" />
-        </svg>
+        <LockIcon className="w-8 h-8 text-black/20" />
         <span className={`absolute top-1.5 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ring-1 ${tier.bg} ${tier.ring} ${tier.text}`}>
           ★ {tierLabel(tierFromProbability(entry.probability))}
         </span>
