@@ -191,18 +191,46 @@ export default function CollectionPage() {
   const visibleOrders = collectionOnly ? collectionOrders : albumOrders;
 
   const albumRarities = useMemo(() => {
+    if (collectionOnly) {
+      // Rarity chips reflect what's actually in the collection.
+      const set = new Set(Array.from(caughtMap.values()).map((s) => s.rarityTier));
+      return TIER_ORDER.filter((t) => set.has(t));
+    }
     if (!albumEntries) return [] as RarityTier[];
     const set = new Set(albumEntries.map((e) => {
       const caught = caughtMap.get(e.scientificName);
       return caught ? caught.rarityTier : tierFromProbability(e.probability);
     }));
     return TIER_ORDER.filter((t) => set.has(t));
-  }, [albumEntries, caughtMap]);
+  }, [albumEntries, caughtMap, collectionOnly]);
+
+  // Quick-lookup for album entries by scientific name (used in collection mode).
+  const albumEntryMap = useMemo(
+    () => new Map((albumEntries ?? []).map((e) => [e.scientificName, e])),
+    [albumEntries],
+  );
 
   const filteredAlbumEntries = useMemo(() => {
     if (!albumEntries) return null;
+
+    if (collectionOnly) {
+      // Base on ALL caught species so birds recorded elsewhere still appear.
+      return Array.from(caughtMap.values())
+        .map((s): AlbumEntry => ({
+          scientificName: s.scientificName,
+          commonName: s.commonName,
+          probability: albumEntryMap.get(s.scientificName)?.probability ?? 0,
+          order: s.order ?? albumEntryMap.get(s.scientificName)?.order,
+        }))
+        .filter((e) => {
+          if (albumOrderFilter && e.order !== albumOrderFilter) return false;
+          if (albumRarityFilter && caughtMap.get(e.scientificName)?.rarityTier !== albumRarityFilter) return false;
+          return true;
+        })
+        .sort((a, b) => a.commonName.localeCompare(b.commonName));
+    }
+
     return albumEntries.filter((e) => {
-      if (collectionOnly && !caughtMap.has(e.scientificName)) return false;
       if (albumOrderFilter && e.order !== albumOrderFilter) return false;
       if (albumRarityFilter) {
         const caught = caughtMap.get(e.scientificName);
@@ -211,7 +239,7 @@ export default function CollectionPage() {
       }
       return true;
     });
-  }, [albumEntries, albumOrderFilter, albumRarityFilter, collectionOnly, caughtMap]);
+  }, [albumEntries, albumEntryMap, albumOrderFilter, albumRarityFilter, collectionOnly, caughtMap]);
 
   // Build "Local Album : City, Country 🏴" style labels.
   function sourceLabel(src: "local" | "home", loc: { city: string | null; country: string | null; countryCode: string | null } | null): string {
