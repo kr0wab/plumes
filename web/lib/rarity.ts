@@ -5,8 +5,10 @@ import type { RarityTier } from "./db";
  * Lower probability for the region/week → higher rarity.
  */
 export function tierFromProbability(p: number | undefined | null): RarityTier {
-  if (p == null || Number.isNaN(p)) return "unknown";
-  if (p === 0) return "captive";
+  if (p === null) return "unknown";          // no GPS — can't determine region
+  if (p === undefined) return "legendary";   // GPS OK but not in regional list — wild vagrant
+  if (Number.isNaN(p)) return "unknown";
+  if (p === 0) return "captive";             // in list, explicit zero wild probability
   if (p >= 0.25) return "common";
   if (p >= 0.08) return "uncommon";
   if (p >= 0.05) return "rare";

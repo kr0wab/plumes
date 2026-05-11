@@ -58,14 +58,15 @@ async function getProbabilityFor(
   lat: number | null,
   lon: number | null,
   recordedAt: string,
-): Promise<number | null> {
-  if (lat == null || lon == null) return null;
+): Promise<number | null | undefined> {
+  if (lat == null || lon == null) return null;      // no GPS → unknown tier
   const species = await getCachedSpeciesList(lat, lon, new Date(recordedAt));
   // No valid list loaded — can't determine occurrence.
   if (species.length === 0) return null;
   const hit = species.find((s) => s.scientificName === scientificName);
-  // Return 0 (not null) when list is valid but species is absent — genuinely out of range.
-  return hit?.probability ?? 0;
+  // undefined = GPS OK but not in regional list → wild vagrant → legendary tier.
+  // 0         = in list with explicit zero wild probability → captive tier.
+  return hit?.probability;
 }
 
 async function fetchExoticCategory(

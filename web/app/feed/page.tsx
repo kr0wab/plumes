@@ -125,8 +125,9 @@ export default function FeedPage() {
               ...(o.exoticCategory ? { exoticCategory: o.exoticCategory } : {}),
             });
             // Tier from BirdNET regional probability. probMap === null while
-            // loading; once loaded, missing species → tierFromProbability(null)
-            // = "rare" (fair default for an eBird notable).
+            // loading. Once loaded: probMap.get() returns undefined when the
+            // species is absent from the regional list → tierFromProbability
+            // maps undefined to "legendary" (wild sighting not expected here).
             const tier = probMap
               ? tierFromProbability(probMap.get(o.sciName))
               : null;
