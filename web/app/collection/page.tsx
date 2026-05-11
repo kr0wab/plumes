@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { db, type Species } from "@/lib/db";
 import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
@@ -67,6 +67,7 @@ export default function CollectionPage() {
   const [findModalOrder, setFindModalOrder] = useState<string>("");
   const [findHotspots, setFindHotspots] = useState<OrderHotspot[] | null>(null);
   const [findLoading, setFindLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // Load saved home location once.
   useEffect(() => { getHomeLocation().then(setHomeLocation); }, []);
@@ -317,13 +318,13 @@ export default function CollectionPage() {
 
             {/* Row 2 — Rarity chips */}
             <div className="flex gap-2 overflow-x-auto px-4 py-3">
-              <RarityChip label="All" active={albumRarityFilter === null} onClick={() => setAlbumRarityFilter(null)} />
+              <RarityChip label="All" active={albumRarityFilter === null} onClick={() => startTransition(() => setAlbumRarityFilter(null))} />
               {albumRarities.map((tier) => (
                 <RarityChip
                   key={tier}
                   label={tierLabel(tier)}
                   active={albumRarityFilter === tier}
-                  onClick={() => setAlbumRarityFilter(albumRarityFilter === tier ? null : tier)}
+                  onClick={() => startTransition(() => setAlbumRarityFilter(albumRarityFilter === tier ? null : tier))}
                 />
               ))}
             </div>
@@ -333,7 +334,7 @@ export default function CollectionPage() {
             {/* Row 3 — Order dropdown + collection toggle */}
             <div className="flex gap-2 items-center px-4 py-3">
               {visibleOrders.length > 1 && (
-                <SelectFilter value={albumOrderFilter ?? ""} onChange={(v) => setAlbumOrderFilter(v || null)} className="flex-1">
+                <SelectFilter value={albumOrderFilter ?? ""} onChange={(v) => startTransition(() => setAlbumOrderFilter(v || null))} className="flex-1">
                   <option value="">All orders</option>
                   {visibleOrders.map((o) => <option key={o} value={o}>{orderLabel(o)}</option>)}
                 </SelectFilter>
@@ -341,13 +342,15 @@ export default function CollectionPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const next = !collectionOnly;
-                  setCollectionOnly(next);
-                  // Drop the order filter if it won't exist in the new view.
-                  if (albumOrderFilter) {
-                    const nextOrders = next ? collectionOrders : albumOrders;
-                    if (!nextOrders.includes(albumOrderFilter)) setAlbumOrderFilter(null);
-                  }
+                  startTransition(() => {
+                    const next = !collectionOnly;
+                    setCollectionOnly(next);
+                    // Drop the order filter if it won't exist in the new view.
+                    if (albumOrderFilter) {
+                      const nextOrders = next ? collectionOrders : albumOrders;
+                      if (!nextOrders.includes(albumOrderFilter)) setAlbumOrderFilter(null);
+                    }
+                  });
                 }}
                 className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 backdrop-blur-sm border border-white/30 text-white/70 hover:text-white transition-colors"
               >
@@ -371,7 +374,7 @@ export default function CollectionPage() {
             {filteredAlbumEntries && filteredAlbumEntries.length === 0 && collectionOnly ? (
               <EmptyState />
             ) : (
-              <div className="grid grid-cols-3 gap-3">
+              <div className={`grid grid-cols-3 gap-3 transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}>
                 {filteredAlbumEntries?.map((entry) => {
                   const caught = caughtMap.get(entry.scientificName);
                   return caught ? (

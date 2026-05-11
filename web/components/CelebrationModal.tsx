@@ -47,9 +47,11 @@ function FeatherShape({ size }: { size: number }) {
 }
 
 function FeatherConfetti() {
+  // Fewer particles on low-end devices (≤4 CPU cores) to stay within frame budget.
+  const particleCount = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4 ? 20 : 38;
   const particles = useMemo(
     () =>
-      Array.from({ length: 38 }, (_, i) => {
+      Array.from({ length: particleCount }, (_, i) => {
         const spreadAngle = (Math.random() - 0.5) * Math.PI * (2 / 3);
         const speed = 220 + Math.random() * 260;
         const vx = Math.sin(spreadAngle) * speed;
@@ -68,7 +70,7 @@ function FeatherConfetti() {
           fallDuration: 2.8 + Math.random() * 1.6,
         };
       }),
-    [],
+    [particleCount],
   );
 
   return (
