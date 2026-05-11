@@ -380,7 +380,7 @@ export default function CollectionPage() {
                     }
                   });
                 }}
-                className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 backdrop-blur-sm border border-white/30 text-white/70 hover:text-white transition-colors"
+                className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 border border-white/30 text-white/70 hover:text-white transition-colors"
               >
                 {collectionOnly ? "Show full album" : "Show my collection"}
               </button>
@@ -599,7 +599,7 @@ function SelectFilter({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-xl bg-white/10 backdrop-blur-2xl border border-white/30 text-sm pl-3 pr-8 py-1.5 text-white/80"
+        className="w-full appearance-none rounded-xl bg-white/10 border border-white/30 text-sm pl-3 pr-8 py-1.5 text-white/80"
       >
         {children}
       </select>
@@ -630,7 +630,7 @@ function RarityChip({
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium border transition ${
         active
           ? "bg-leaf text-white border-leaf"
-          : "bg-white/10 backdrop-blur-sm border-white/30 text-white/70"
+          : "bg-white/10 border-white/30 text-white/70"
       }`}
     >
       {label}
