@@ -42,9 +42,6 @@
 }
 
 html {
-  /* Ensure the canvas colour fills behind the iOS status bar.
-     -webkit-fill-available stretches to the full screen height
-     (including safe-area zones) in Mobile Safari. */
   min-height: 100%;
   min-height: -webkit-fill-available;
   background-color: var(--page-canvas);
