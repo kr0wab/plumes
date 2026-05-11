@@ -5,12 +5,12 @@ import type { RarityTier } from "./db";
  * Lower probability for the region/week → higher rarity.
  */
 export function tierFromProbability(p: number | undefined | null): RarityTier {
-  if (p == null || Number.isNaN(p)) return "rare";
+  if (p == null || Number.isNaN(p)) return "unknown";
   if (p === 0) return "captive";
-  if (p >= 0.6) return "common";
-  if (p >= 0.25) return "uncommon";
-  if (p >= 0.1) return "rare";
-  if (p >= 0.03) return "epic";
+  if (p >= 0.25) return "common";
+  if (p >= 0.08) return "uncommon";
+  if (p >= 0.05) return "rare";
+  if (p >= 0.035) return "epic";
   return "legendary";
 }
 
