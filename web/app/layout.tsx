@@ -60,7 +60,7 @@ export default function RootLayout({
       className={`${bungeeHairline.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <header className="relative z-10 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 flex items-center justify-center">
+        <header className="relative z-10 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 flex items-center justify-center bg-[var(--page-canvas)] transition-colors duration-300">
           <Link
             href="/"
             aria-label="plumes"
