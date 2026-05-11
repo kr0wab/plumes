@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, useCallback } from "react";
 
 import { db, type Species } from "@/lib/db";
 import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
@@ -17,6 +17,19 @@ import { LockIcon } from "@/components/Icons";
 import { getHomeLocation, haversineKm, type HomeLocation } from "@/lib/geo";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
+
+/** Returns true when the user is on iOS Safari in the browser (not installed as PWA). */
+function useIsIOSSafariBrowser() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone = (navigator as { standalone?: boolean }).standalone === true
+      || window.matchMedia("(display-mode: standalone)").matches;
+    const dismissed = sessionStorage.getItem("install-banner-dismissed");
+    setShow(isIOS && !isStandalone && !dismissed);
+  }, []);
+  return show;
+}
 
 /** Convert an ISO 3166-1 alpha-2 country code to a flag emoji. */
 function countryFlag(code: string | null): string {
@@ -46,6 +59,12 @@ const SightingsMap = dynamic(
 
 export default function CollectionPage() {
   usePageCanvas("#5e9156");
+  const showInstallBanner = useIsIOSSafariBrowser();
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const dismissBanner = useCallback(() => {
+    sessionStorage.setItem("install-banner-dismissed", "1");
+    setBannerDismissed(true);
+  }, []);
 
   type ResolvedLocation = { city: string | null; country: string | null; countryCode: string | null };
 
@@ -274,6 +293,27 @@ export default function CollectionPage() {
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
         <div aria-hidden className="h-[42vh] sm:h-80" />
+
+        {/* ── Install banner (iOS Safari browser only) ── */}
+        {showInstallBanner && !bannerDismissed && (
+          <div className="rounded-2xl bg-amber-500/20 border border-amber-400/40 shadow-xl shadow-black/10 px-4 py-3 flex items-start gap-3">
+            <span className="text-xl shrink-0 mt-0.5">📲</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-white">Install plumes first</p>
+              <p className="text-xs text-white/70 mt-0.5">
+                Tap <span className="font-medium">Share → Add to Home Screen</span> before building your collection — Safari and the installed app don&apos;t share data.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissBanner}
+              aria-label="Dismiss"
+              className="shrink-0 text-white/50 hover:text-white text-lg leading-none mt-0.5"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         {/* ── Header ── */}
         <header className="flex items-center justify-between rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   backfillLocations,
@@ -141,6 +141,8 @@ export default function ProfilePage() {
         </div>
 
         <HomeLocationCard />
+
+        <ExportImportCard />
 
         <Link
           href="/credits"
@@ -339,6 +341,80 @@ function LocationBackfillCard({
         </>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}
+    </section>
+  );
+}
+
+function ExportImportCard() {
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function handleExport() {
+    const [species, meta] = await Promise.all([
+      db().species.toArray(),
+      db().meta.toArray(),
+    ]);
+    const payload = { version: 1, exportedAt: new Date().toISOString(), species, meta };
+    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `plumes-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleImport(file: File) {
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data.species || !Array.isArray(data.species)) throw new Error("Invalid backup file");
+      await db().species.bulkPut(data.species);
+      if (data.meta && Array.isArray(data.meta)) await db().meta.bulkPut(data.meta);
+      setImportResult({ ok: true, msg: `Restored ${data.species.length} species successfully.` });
+    } catch (e) {
+      setImportResult({ ok: false, msg: e instanceof Error ? e.message : "Import failed" });
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+      <div>
+        <h2 className="font-semibold">Backup &amp; Restore</h2>
+        <p className="text-xs text-white/60 mt-0.5">
+          Export your collection to transfer it to another browser or after installing the app.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={handleExport}
+          className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-sm font-medium py-2 active:scale-95 transition-transform"
+        >
+          Export
+        </button>
+        <label className="flex-1 rounded-full bg-leaf text-white text-sm font-medium py-2 text-center cursor-pointer active:scale-95 transition-transform">
+          {importing ? "Importing…" : "Import"}
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); }}
+          />
+        </label>
+      </div>
+      {importResult && (
+        <p className={`text-xs ${importResult.ok ? "text-emerald-300" : "text-red-300"}`}>
+          {importResult.msg}
+        </p>
+      )}
     </section>
   );
 }
