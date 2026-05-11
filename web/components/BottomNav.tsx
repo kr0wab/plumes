@@ -26,13 +26,13 @@ export function BottomNav() {
 
   return (
     <nav
-      className={`fixed bottom-0 inset-x-0 z-30 backdrop-blur supports-[backdrop-filter]:bg-opacity-80 transition-colors duration-500 ${
+      className={`fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-opacity-80 transition-colors duration-500 ${
         isNight
           ? "border-t border-white/10 bg-zinc-950/90"
           : "border-t border-border/70 bg-surface/95"
       }`}
     >
-      <div className="max-w-md mx-auto flex justify-around pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="max-w-md mx-auto flex justify-around pt-3 pb-3">
         <NavLink href="/" label="Record" icon={<MicIcon className="w-6 h-6" />} isNight={isNight} />
         <NavLink href="/collection" label="Collection" icon={<BirdIcon className="w-6 h-6" />} isNight={isNight} />
         <NavLink href="/profile" label="Badges" icon={<BadgeIcon className="w-6 h-6" />} isNight={isNight} />
