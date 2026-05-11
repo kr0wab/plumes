@@ -393,7 +393,7 @@ const BACKDROPS: Array<{ src: string; bg: string }> = [
 // Shown exclusively between 22:00 and 06:00.
 const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
   { src: "/backgrounds/record-bg-night-1.svg", bg: "#1b1d27" },
-  { src: "/backgrounds/record-bg-night-2.svg", bg: "#ffffff" },
+  { src: "/backgrounds/record-bg-night-2.svg", bg: "#4779B4" },
 ];
 
 /**
