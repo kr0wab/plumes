@@ -32,6 +32,7 @@ import {
 
 import { getStreak, type StreakState } from "@/lib/streaks";
 import { HexBadge } from "@/components/HexBadge";
+import { ShareIcon, SignOutIcon } from "@/components/Icons";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
@@ -534,13 +535,31 @@ function CloudSyncCard() {
             <p className="text-xs text-white/60 truncate">{user.email}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 active:scale-95 transition-transform"
-        >
-          Sign out
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            aria-label="Share my profile"
+            onClick={() => {
+              const url = `${window.location.origin}/users/${uid}`;
+              if (navigator.share) {
+                navigator.share({ title: "My plumes profile", text: "Hey! I'm on plumes, a bird catching game. Check out my collection and join me.", url }).catch(() => {});
+              } else {
+                navigator.clipboard.writeText(url).catch(() => {});
+              }
+            }}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
+          >
+            <ShareIcon className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Sign out"
+            onClick={handleSignOut}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
+          >
+            <SignOutIcon className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Migration prompts */}
@@ -640,23 +659,7 @@ function CloudSyncCard() {
       )}
 
       {migration.kind === "idle" && (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
-          <button
-            type="button"
-            onClick={() => {
-              const url = `${window.location.origin}/users/${uid}`;
-              if (navigator.share) {
-                navigator.share({ title: "My plumes profile", url }).catch(() => {});
-              } else {
-                navigator.clipboard.writeText(url).then(() => alert("Link copied!")).catch(() => {});
-              }
-            }}
-            className="shrink-0 text-xs text-white/50 hover:text-white transition-colors underline underline-offset-2"
-          >
-            Share profile
-          </button>
-        </div>
+        <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
       )}
 
       <div className="border-t border-white/15" />
