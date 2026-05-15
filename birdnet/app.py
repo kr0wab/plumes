@@ -105,7 +105,7 @@ async def identify(
     lat: Optional[float] = Form(None),
     lon: Optional[float] = Form(None),
     recorded_at: Optional[str] = Form(None),
-    min_confidence: float = Form(0.15),
+    min_confidence: float = Form(0.1),
 ) -> dict:
     raw = await audio.read()
     if not raw:
@@ -147,7 +147,7 @@ async def identify(
                     "endSec": float(d.get("end_time", 0.0)),
                 }
 
-        matches = sorted(seen.values(), key=lambda m: -m["confidence"])[:5]
+        matches = sorted(seen.values(), key=lambda m: -m["confidence"])
         return {"matches": matches, "durationSec": _wav_duration(wav)}
 
 
