@@ -2,6 +2,12 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
 
 import {
   backfillLocations,
@@ -12,6 +18,13 @@ import { SECRET_BADGES } from "@/lib/nonBirds";
 import { db } from "@/lib/db";
 import { tierLabel, TIER_STYLES, TIER_ORDER } from "@/lib/rarity";
 import Link from "next/link";
+import { firebaseAuth, googleProvider } from "@/lib/firebase";
+import {
+  uploadLocalData,
+  restoreFromCloud,
+  getCloudSpeciesCount,
+  type SyncProgress,
+} from "@/lib/cloudSync";
 
 import { getStreak, type StreakState } from "@/lib/streaks";
 import { HexBadge } from "@/components/HexBadge";
@@ -139,6 +152,8 @@ export default function ProfilePage() {
         <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
+
+        <CloudSyncCard />
 
         <HomeLocationCard />
 
@@ -414,6 +429,242 @@ function ExportImportCard() {
         <p className={`text-xs ${importResult.ok ? "text-emerald-300" : "text-red-300"}`}>
           {importResult.msg}
         </p>
+      )}
+    </section>
+  );
+}
+
+// ─── Cloud Sync ───────────────────────────────────────────────────────────────
+
+type MigrationState =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  /** Local data exists, cloud is empty → ask to upload */
+  | { kind: "prompt-upload"; localCount: number }
+  /** Cloud has data, local is empty → offer restore */
+  | { kind: "prompt-restore"; cloudCount: number }
+  /** Both sides have data → ask which to keep */
+  | { kind: "prompt-conflict"; localCount: number; cloudCount: number }
+  | { kind: "syncing"; progress: SyncProgress }
+  | { kind: "done"; message: string }
+  | { kind: "error"; message: string };
+
+function CloudSyncCard() {
+  const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = loading
+  const [migration, setMigration] = useState<MigrationState>({ kind: "idle" });
+
+  // Track auth state — runs once on mount.
+  useEffect(() => {
+    const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
+      setUser(u);
+      if (u) checkMigration(u.uid);
+    });
+    return unsub;
+  }, []);
+
+  async function checkMigration(uid: string) {
+    setMigration({ kind: "checking" });
+    try {
+      const [localCount, cloudCount] = await Promise.all([
+        db().species.count(),
+        getCloudSpeciesCount(uid),
+      ]);
+
+      if (cloudCount === 0 && localCount === 0) {
+        setMigration({ kind: "idle" });
+      } else if (cloudCount === 0 && localCount > 0) {
+        setMigration({ kind: "prompt-upload", localCount });
+      } else if (cloudCount > 0 && localCount === 0) {
+        setMigration({ kind: "prompt-restore", cloudCount });
+      } else {
+        // Both sides have data — only show conflict if counts differ meaningfully.
+        if (Math.abs(localCount - cloudCount) > 0) {
+          setMigration({ kind: "prompt-conflict", localCount, cloudCount });
+        } else {
+          setMigration({ kind: "idle" });
+        }
+      }
+    } catch {
+      setMigration({ kind: "idle" }); // silently ignore — non-critical
+    }
+  }
+
+  async function handleSignIn() {
+    try {
+      await signInWithPopup(firebaseAuth(), googleProvider);
+      // onAuthStateChanged fires and calls checkMigration.
+    } catch (e) {
+      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Sign-in failed" });
+    }
+  }
+
+  async function handleSignOut() {
+    await signOut(firebaseAuth());
+    setMigration({ kind: "idle" });
+  }
+
+  async function runUpload(uid: string) {
+    setMigration({ kind: "syncing", progress: { done: 0, total: 0 } });
+    try {
+      await uploadLocalData(uid, (p) => setMigration({ kind: "syncing", progress: p }));
+      setMigration({ kind: "done", message: "Collection backed up to cloud ✓" });
+    } catch (e) {
+      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Upload failed" });
+    }
+  }
+
+  async function runRestore(uid: string) {
+    setMigration({ kind: "syncing", progress: { done: 0, total: 0 } });
+    try {
+      await restoreFromCloud(uid, (p) => setMigration({ kind: "syncing", progress: p }));
+      setMigration({ kind: "done", message: "Collection restored from cloud ✓" });
+    } catch (e) {
+      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Restore failed" });
+    }
+  }
+
+  // Still determining auth state.
+  if (user === undefined) return null;
+
+  // ── Not signed in ──
+  if (user === null) {
+    return (
+      <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <div>
+          <h2 className="font-semibold">Cloud backup</h2>
+          <p className="text-xs text-white/60 mt-0.5">
+            Sign in with Google to back up your collection and restore it on any device.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignIn}
+          className="w-full flex items-center justify-center gap-2 rounded-full bg-white text-gray-800 text-sm font-semibold py-2.5 px-5 active:scale-95 transition-transform shadow"
+        >
+          {/* Google "G" icon */}
+          <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden>
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign in with Google
+        </button>
+        {migration.kind === "error" && (
+          <p className="text-xs text-red-300">{migration.message}</p>
+        )}
+      </section>
+    );
+  }
+
+  // ── Signed in ──
+  const uid = user.uid;
+
+  return (
+    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-semibold">Cloud backup</h2>
+          <p className="text-xs text-white/60 mt-0.5 truncate">{user.email}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 active:scale-95 transition-transform"
+        >
+          Sign out
+        </button>
+      </div>
+
+      {/* Migration prompts */}
+      {migration.kind === "checking" && (
+        <p className="text-xs text-white/50 animate-pulse">Checking cloud…</p>
+      )}
+
+      {migration.kind === "prompt-upload" && (
+        <div className="space-y-2">
+          <p className="text-sm text-white/80">
+            Back up your <span className="font-semibold">{migration.localCount} species</span> to the cloud?
+          </p>
+          <button
+            type="button"
+            onClick={() => runUpload(uid)}
+            className="w-full rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
+          >
+            Back up now
+          </button>
+        </div>
+      )}
+
+      {migration.kind === "prompt-restore" && (
+        <div className="space-y-2">
+          <p className="text-sm text-white/80">
+            Restore your <span className="font-semibold">{migration.cloudCount} species</span> from the cloud?
+          </p>
+          <button
+            type="button"
+            onClick={() => runRestore(uid)}
+            className="w-full rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
+          >
+            Restore now
+          </button>
+        </div>
+      )}
+
+      {migration.kind === "prompt-conflict" && (
+        <div className="space-y-2">
+          <p className="text-sm text-white/80">
+            This device has <span className="font-semibold">{migration.localCount}</span> species locally; cloud has <span className="font-semibold">{migration.cloudCount}</span>.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => runUpload(uid)}
+              className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 active:scale-95 transition-transform"
+            >
+              Upload local → cloud
+            </button>
+            <button
+              type="button"
+              onClick={() => runRestore(uid)}
+              className="flex-1 rounded-full bg-leaf text-white text-xs font-medium py-2 active:scale-95 transition-transform"
+            >
+              Restore cloud → device
+            </button>
+          </div>
+        </div>
+      )}
+
+      {migration.kind === "syncing" && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-white/60">
+            {migration.progress.total > 0
+              ? `${migration.progress.done} / ${migration.progress.total}`
+              : "Preparing…"}
+          </p>
+          <div className="h-1.5 bg-white/20 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-leaf transition-[width] duration-300"
+              style={{
+                width: migration.progress.total > 0
+                  ? `${(migration.progress.done / migration.progress.total) * 100}%`
+                  : "0%",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {migration.kind === "done" && (
+        <p className="text-xs text-emerald-300">{migration.message}</p>
+      )}
+
+      {migration.kind === "error" && (
+        <p className="text-xs text-red-300">{migration.message}</p>
+      )}
+
+      {migration.kind === "idle" && (
+        <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
       )}
     </section>
   );

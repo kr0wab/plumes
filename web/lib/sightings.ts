@@ -14,6 +14,7 @@ import {
 } from "./badges";
 import { classifyNonBird } from "./nonBirds";
 import { recordSightingDay } from "./streaks";
+import { syncSighting, syncSpecies, syncMeta } from "./cloudSync";
 
 export interface SaveResult {
   scientificName: string;
@@ -202,6 +203,16 @@ export async function saveSighting(args: {
   const newBadges = newBadgeIds
     .map((id) => badgeById(id))
     .filter((b): b is BadgeDef => Boolean(b));
+
+  // Mirror to Firestore in the background — non-blocking, safe to fail.
+  syncSighting(sighting);
+  syncSpecies(speciesRow);
+  // Sync any newly earned badges and the updated streak.
+  if (newBadgeIds.length > 0) {
+    const earnedRow = await db().meta.get("earnedBadges");
+    if (earnedRow) syncMeta("earnedBadges", earnedRow.value);
+  }
+  syncMeta("streak", streak);
 
   return {
     scientificName: speciesRow.scientificName,
