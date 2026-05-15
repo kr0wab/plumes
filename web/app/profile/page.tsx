@@ -23,7 +23,11 @@ import {
   uploadLocalData,
   restoreFromCloud,
   getCloudSpeciesCount,
+  getFollowing,
+  unfollowUser,
+  writeUserProfile,
   type SyncProgress,
+  type FollowEntry,
 } from "@/lib/cloudSync";
 
 import { getStreak, type StreakState } from "@/lib/streaks";
@@ -154,6 +158,8 @@ export default function ProfilePage() {
         <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
+
+        <FriendsSection />
 
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
@@ -378,7 +384,18 @@ function CloudSyncCard() {
   useEffect(() => {
     const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
       setUser(u);
-      if (u) checkMigration(u.uid);
+      if (u) {
+        checkMigration(u.uid);
+        // Write public profile so /users/{uid} exists for sharing.
+        Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
+          writeUserProfile(u.uid, {
+            displayName: u.displayName,
+            photoURL: u.photoURL,
+            totalSpecies,
+            totalSightings,
+          }).catch(() => {});
+        });
+      }
     });
     return unsub;
   }, []);
@@ -623,12 +640,85 @@ function CloudSyncCard() {
       )}
 
       {migration.kind === "idle" && (
-        <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
+          <button
+            type="button"
+            onClick={() => {
+              const url = `${window.location.origin}/users/${uid}`;
+              if (navigator.share) {
+                navigator.share({ title: "My plumes profile", url }).catch(() => {});
+              } else {
+                navigator.clipboard.writeText(url).then(() => alert("Link copied!")).catch(() => {});
+              }
+            }}
+            className="shrink-0 text-xs text-white/50 hover:text-white transition-colors underline underline-offset-2"
+          >
+            Share profile
+          </button>
+        </div>
       )}
 
       <div className="border-t border-white/15" />
 
       <HomeLocationInline />
+    </section>
+  );
+}
+
+// ─── Friends ─────────────────────────────────────────────────────────────────
+
+function FriendsSection() {
+  const [user, setUser] = useState<import("firebase/auth").User | null | undefined>(undefined);
+  const [friends, setFriends] = useState<FollowEntry[] | null>(null);
+
+  useEffect(() => {
+    return onAuthStateChanged(firebaseAuth(), setUser);
+  }, []);
+
+  useEffect(() => {
+    if (!user) { setFriends(null); return; }
+    getFollowing(user.uid).then(setFriends).catch(() => setFriends([]));
+  }, [user]);
+
+  if (!user || !friends || friends.length === 0) return null;
+
+  async function handleUnfollow(targetUid: string) {
+    if (!user) return;
+    await unfollowUser(user.uid, targetUid);
+    setFriends((prev) => prev?.filter((f) => f.uid !== targetUid) ?? null);
+  }
+
+  return (
+    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+      <h2 className="font-semibold text-white">Friends</h2>
+      <ul className="space-y-2">
+        {friends.map((f) => (
+          <li key={f.uid} className="flex items-center gap-3">
+            <a href={`/users/${f.uid}`} className="flex items-center gap-3 flex-1 min-w-0">
+              {f.photoURL ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={f.photoURL} alt={f.displayName ?? ""} className="w-9 h-9 rounded-full ring-1 ring-white/30 shrink-0" />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-semibold text-white shrink-0">
+                  {f.displayName?.[0] ?? "?"}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-white truncate">{f.displayName ?? "Birder"}</p>
+                <p className="text-xs text-white/50">{f.totalSpecies} species</p>
+              </div>
+            </a>
+            <button
+              type="button"
+              onClick={() => handleUnfollow(f.uid)}
+              className="shrink-0 text-xs text-white/40 hover:text-red-300 transition-colors"
+            >
+              Unfollow
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -17,7 +17,9 @@ import {
   collection,
   doc,
   setDoc,
+  getDoc,
   getDocs,
+  deleteDoc,
   writeBatch,
   getCountFromServer,
 } from "firebase/firestore";
@@ -195,4 +197,67 @@ export async function getCloudSpeciesCount(uid: string): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+// ─── Public profile ───────────────────────────────────────────────────────────
+
+export interface PublicProfile {
+  displayName: string | null;
+  photoURL: string | null;
+  totalSpecies: number;
+  totalSightings: number;
+}
+
+/**
+ * Write (or update) the public profile document at /users/{uid}.
+ * Called on sign-in and after every sighting save.
+ */
+export async function writeUserProfile(uid: string, profile: PublicProfile): Promise<void> {
+  await setDoc(doc(firebaseDB(), "users", uid), profile, { merge: true });
+}
+
+/** Read another user's public profile. Returns null if not found. */
+export async function getPublicProfile(uid: string): Promise<PublicProfile | null> {
+  try {
+    const snap = await getDoc(doc(firebaseDB(), "users", uid));
+    return snap.exists() ? (snap.data() as PublicProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Following ────────────────────────────────────────────────────────────────
+
+export interface FollowEntry extends PublicProfile {
+  uid: string;
+  followedAt: string;
+}
+
+/** Follow a user — writes to the current user's /following subcollection. */
+export async function followUser(myUid: string, target: PublicProfile & { uid: string }): Promise<void> {
+  const entry: Omit<FollowEntry, "uid"> = {
+    displayName: target.displayName,
+    photoURL: target.photoURL,
+    totalSpecies: target.totalSpecies,
+    totalSightings: target.totalSightings,
+    followedAt: new Date().toISOString(),
+  };
+  await setDoc(doc(firebaseDB(), "users", myUid, "following", target.uid), entry);
+}
+
+/** Unfollow a user. */
+export async function unfollowUser(myUid: string, targetUid: string): Promise<void> {
+  await deleteDoc(doc(firebaseDB(), "users", myUid, "following", targetUid));
+}
+
+/** Get the list of users the current user follows. */
+export async function getFollowing(myUid: string): Promise<FollowEntry[]> {
+  const snap = await getDocs(collection(firebaseDB(), "users", myUid, "following"));
+  return snap.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<FollowEntry, "uid">) }));
+}
+
+/** Check if the current user is following a given UID. */
+export async function isFollowing(myUid: string, targetUid: string): Promise<boolean> {
+  const snap = await getDoc(doc(firebaseDB(), "users", myUid, "following", targetUid));
+  return snap.exists();
 }

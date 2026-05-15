@@ -14,7 +14,8 @@ import {
 } from "./badges";
 import { classifyNonBird } from "./nonBirds";
 import { recordSightingDay } from "./streaks";
-import { syncSighting, syncSpecies, syncMeta } from "./cloudSync";
+import { syncSighting, syncSpecies, syncMeta, writeUserProfile } from "./cloudSync";
+import { firebaseAuth } from "./firebase";
 
 export interface SaveResult {
   scientificName: string;
@@ -207,6 +208,19 @@ export async function saveSighting(args: {
   // Mirror to Firestore in the background — non-blocking, safe to fail.
   syncSighting(sighting);
   syncSpecies(speciesRow);
+
+  // Update the public profile counters.
+  const fbUser = firebaseAuth().currentUser;
+  if (fbUser) {
+    Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
+      writeUserProfile(fbUser.uid, {
+        displayName: fbUser.displayName,
+        photoURL: fbUser.photoURL,
+        totalSpecies,
+        totalSightings,
+      }).catch(() => {});
+    });
+  }
   // Sync any newly earned badges and the updated streak.
   if (newBadgeIds.length > 0) {
     const earnedRow = await db().meta.get("earnedBadges");
