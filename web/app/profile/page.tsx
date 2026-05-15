@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -81,6 +81,8 @@ export default function ProfilePage() {
     <>
       <ProfileBackdrop />
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-4 text-white">
+        <CloudSyncCard />
+
         <section className="grid grid-cols-3 gap-3">
           <Stat label="Sightings" value={sightings?.length ?? 0} />
           <Stat label="Species" value={species?.length ?? 0} />
@@ -153,19 +155,6 @@ export default function ProfilePage() {
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
 
-        <CloudSyncCard />
-
-        <HomeLocationCard />
-
-        <ExportImportCard />
-
-        <Link
-          href="/credits"
-          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
-        >
-          Credits
-        </Link>
-
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
@@ -193,6 +182,13 @@ export default function ProfilePage() {
             </Link>
           )}
         </section>
+
+        <Link
+          href="/credits"
+          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
+        >
+          Credits
+        </Link>
       </div>
 
       {selectedBadge && (
@@ -207,7 +203,8 @@ export default function ProfilePage() {
 }
 
 
-function HomeLocationCard() {
+/** Home location row — rendered inside the CloudSyncCard when signed in. */
+function HomeLocationInline() {
   const [home, setHome] = useState<HomeLocation | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
 
@@ -239,31 +236,29 @@ function HomeLocationCard() {
     }
   }, []);
 
-  if (home === undefined) return null; // still loading from IndexedDB
+  if (home === undefined) return null;
 
   const place = [home?.city, home?.country].filter(Boolean).join(", ");
 
   return (
-    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Home location</h2>
-          {place ? (
-            <p className="text-sm text-white/70 mt-0.5">{place}</p>
-          ) : (
-            <p className="text-sm text-white/50 mt-0.5">Defines your default album</p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={handleSet}
-          disabled={saving}
-          className="shrink-0 rounded-full bg-leaf text-white text-sm font-medium py-1.5 px-4 disabled:opacity-50"
-        >
-          {saving ? "Locating…" : home ? "Update" : "Set location"}
-        </button>
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-sm font-medium text-white">Home location</p>
+        {place ? (
+          <p className="text-xs text-white/60 mt-0.5">{place}</p>
+        ) : (
+          <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
+        )}
       </div>
-    </section>
+      <button
+        type="button"
+        onClick={handleSet}
+        disabled={saving}
+        className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
+      >
+        {saving ? "Locating…" : home ? "Update" : "Set"}
+      </button>
+    </div>
   );
 }
 
@@ -360,80 +355,6 @@ function LocationBackfillCard({
   );
 }
 
-function ExportImportCard() {
-  const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ ok: boolean; msg: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  async function handleExport() {
-    const [species, meta] = await Promise.all([
-      db().species.toArray(),
-      db().meta.toArray(),
-    ]);
-    const payload = { version: 1, exportedAt: new Date().toISOString(), species, meta };
-    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `plumes-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  async function handleImport(file: File) {
-    setImporting(true);
-    setImportResult(null);
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      if (!data.species || !Array.isArray(data.species)) throw new Error("Invalid backup file");
-      await db().species.bulkPut(data.species);
-      if (data.meta && Array.isArray(data.meta)) await db().meta.bulkPut(data.meta);
-      setImportResult({ ok: true, msg: `Restored ${data.species.length} species successfully.` });
-    } catch (e) {
-      setImportResult({ ok: false, msg: e instanceof Error ? e.message : "Import failed" });
-    } finally {
-      setImporting(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
-  return (
-    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
-      <div>
-        <h2 className="font-semibold">Backup &amp; Restore</h2>
-        <p className="text-xs text-white/60 mt-0.5">
-          Export your collection to transfer it to another browser or after installing the app.
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={handleExport}
-          className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-sm font-medium py-2 active:scale-95 transition-transform"
-        >
-          Export
-        </button>
-        <label className="flex-1 rounded-full bg-leaf text-white text-sm font-medium py-2 text-center cursor-pointer active:scale-95 transition-transform">
-          {importing ? "Importing…" : "Import"}
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,application/json"
-            className="sr-only"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); }}
-          />
-        </label>
-      </div>
-      {importResult && (
-        <p className={`text-xs ${importResult.ok ? "text-emerald-300" : "text-red-300"}`}>
-          {importResult.msg}
-        </p>
-      )}
-    </section>
-  );
-}
-
 // ─── Cloud Sync ───────────────────────────────────────────────────────────────
 
 type MigrationState =
@@ -463,6 +384,12 @@ function CloudSyncCard() {
   }, []);
 
   async function checkMigration(uid: string) {
+    // If the user dismissed the prompt on this device, don't re-show it.
+    if (localStorage.getItem(`plumes-sync-dismissed:${uid}`)) {
+      setMigration({ kind: "idle" });
+      return;
+    }
+
     setMigration({ kind: "checking" });
     try {
       const [localCount, cloudCount] = await Promise.all([
@@ -489,6 +416,11 @@ function CloudSyncCard() {
     }
   }
 
+  function dismiss(uid: string) {
+    localStorage.setItem(`plumes-sync-dismissed:${uid}`, "1");
+    setMigration({ kind: "idle" });
+  }
+
   async function handleSignIn() {
     try {
       await signInWithPopup(firebaseAuth(), googleProvider);
@@ -499,6 +431,8 @@ function CloudSyncCard() {
   }
 
   async function handleSignOut() {
+    const uid = firebaseAuth().currentUser?.uid;
+    if (uid) localStorage.removeItem(`plumes-sync-dismissed:${uid}`);
     await signOut(firebaseAuth());
     setMigration({ kind: "idle" });
   }
@@ -531,7 +465,7 @@ function CloudSyncCard() {
     return (
       <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
         <div>
-          <h2 className="font-semibold">Cloud backup</h2>
+          <h2 className="font-semibold">Create an account</h2>
           <p className="text-xs text-white/60 mt-0.5">
             Sign in with Google to back up your collection and restore it on any device.
           </p>
@@ -563,9 +497,25 @@ function CloudSyncCard() {
   return (
     <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold">Cloud backup</h2>
-          <p className="text-xs text-white/60 mt-0.5 truncate">{user.email}</p>
+        <div className="flex items-center gap-3 min-w-0">
+          {user.photoURL ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={user.photoURL}
+              alt={user.displayName ?? ""}
+              className="w-10 h-10 rounded-full shrink-0 ring-2 ring-white/30"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full shrink-0 bg-white/20 flex items-center justify-center text-white font-semibold text-sm">
+              {user.displayName?.[0] ?? user.email?.[0] ?? "?"}
+            </div>
+          )}
+          <div className="min-w-0">
+            {user.displayName && (
+              <p className="text-sm font-semibold text-white truncate">{user.displayName}</p>
+            )}
+            <p className="text-xs text-white/60 truncate">{user.email}</p>
+          </div>
         </div>
         <button
           type="button"
@@ -593,6 +543,9 @@ function CloudSyncCard() {
           >
             Back up now
           </button>
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -607,6 +560,9 @@ function CloudSyncCard() {
             className="w-full rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
           >
             Restore now
+          </button>
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+            Dismiss
           </button>
         </div>
       )}
@@ -632,6 +588,9 @@ function CloudSyncCard() {
               Restore cloud → device
             </button>
           </div>
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -666,6 +625,10 @@ function CloudSyncCard() {
       {migration.kind === "idle" && (
         <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
       )}
+
+      <div className="border-t border-white/15" />
+
+      <HomeLocationInline />
     </section>
   );
 }

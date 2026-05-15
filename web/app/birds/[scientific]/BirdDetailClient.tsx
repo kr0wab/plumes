@@ -140,7 +140,7 @@ export function BirdDetailClient({ params }: Props) {
     return (
       <div className="px-5 max-w-md mx-auto w-full space-y-4">
         <h1 className="text-2xl font-semibold">Not in your collection yet</h1>
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-white/60">
           Catch a {scientificName} to see its details here.
         </p>
         <Link
@@ -155,8 +155,13 @@ export function BirdDetailClient({ params }: Props) {
 
   return (
     <div className="relative flex-1 overflow-hidden">
-      {fromNearby && <FeedBackdrop />}
-      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5">
+      {fromNearby ? <FeedBackdrop /> : (
+        <div aria-hidden className="absolute inset-x-0 top-0 z-0 flex justify-center pointer-events-none select-none">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/backgrounds/golden-pheasant.svg" alt="" className="w-full max-w-md h-auto block" />
+        </div>
+      )}
+      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-5 text-white">
       <div>
         <button
           type="button"
@@ -166,7 +171,7 @@ export function BirdDetailClient({ params }: Props) {
             else if (from === "album") router.push("/collection");
             else router.back();
           }}
-          className="inline-flex items-center gap-1 text-sm text-foreground/60 hover:text-foreground transition-colors py-1 -ml-1"
+          className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors py-1 -ml-1"
         >
           <ChevronLeftIcon className="w-4 h-4" />
           Back
@@ -178,7 +183,7 @@ export function BirdDetailClient({ params }: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageUrl} alt={commonName} className="w-full h-full object-cover" />
           ) : (
-            <div className="flex items-center justify-center h-full text-6xl text-foreground/40">
+            <div className="flex items-center justify-center h-full text-6xl text-white/40">
               🐦
             </div>
           )}
@@ -200,7 +205,7 @@ export function BirdDetailClient({ params }: Props) {
                   url: window.location.href,
                 }).catch(() => {});
               }}
-              className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
+              className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-black/30 border border-white/30 shadow-lg text-white hover:bg-black/50 transition-colors"
               aria-label="Share"
             >
               <ShareIcon className="w-4 h-4" />
@@ -209,14 +214,14 @@ export function BirdDetailClient({ params }: Props) {
         </div>
         <div className="p-4 space-y-1">
           <h1 className="text-2xl font-semibold leading-tight">{commonName}</h1>
-          <p className="italic text-sm text-foreground/60">{scientificName}</p>
+          <p className="italic text-sm text-white/60">{scientificName}</p>
           {species ? (
-            <p className="text-sm text-foreground/60">
+            <p className="text-sm text-white/60">
               Caught {species.totalCaught}× · first on{" "}
               {new Date(species.firstCaughtAt).toLocaleDateString()}
             </p>
           ) : fromAlbum && (
-            <p className="text-sm font-medium text-black pt-0.5">
+            <p className="text-sm font-medium text-white pt-0.5">
               Not in your collection yet — go find it!
             </p>
           )}
@@ -226,10 +231,10 @@ export function BirdDetailClient({ params }: Props) {
       {fromNearby && nearbyLocName && nearbyObsDt && (
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <h2 className="font-semibold">Recently spotted nearby</h2>
-          <p className="text-sm text-foreground/60 flex items-center gap-1">
+          <p className="text-sm text-white/60 flex items-center gap-1">
             <PinIcon className="w-3.5 h-3.5 shrink-0" />{nearbyLocName}
           </p>
-          <p className="text-sm text-foreground/60">
+          <p className="text-sm text-white/60">
             🗓 {new Date(nearbyObsDt.replace(" ", "T")).toLocaleDateString(undefined, {
               day: "numeric", month: "long", year: "numeric",
             })}
@@ -253,7 +258,7 @@ export function BirdDetailClient({ params }: Props) {
           <h2 className="font-semibold">About</h2>
           <p className="text-sm leading-relaxed">{summary}</p>
           {imageAttribution && (
-            <p className="text-xs text-foreground/50">
+            <p className="text-xs text-white/50">
               <a href={imageAttribution} target="_blank" rel="noopener noreferrer" className="underline">
                 Source: Wikipedia
               </a>
@@ -266,11 +271,11 @@ export function BirdDetailClient({ params }: Props) {
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
           <div>
             <h2 className="font-semibold">Spotted nearby</h2>
-            <p className="text-xs text-foreground/60">eBird sightings within 50 km · last 30 days</p>
+            <p className="text-xs text-white/60">eBird sightings within 50 km · last 30 days</p>
           </div>
           {nearbyLoading ? (
-            <div className="h-48 w-full rounded-2xl bg-foreground/8 flex items-center justify-center">
-              <svg className="w-6 h-6 animate-spin text-foreground/30" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <div className="h-48 w-full rounded-2xl bg-white/10 flex items-center justify-center">
+              <svg className="w-6 h-6 animate-spin text-white/30" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
               </svg>
@@ -293,7 +298,7 @@ export function BirdDetailClient({ params }: Props) {
       {sampleCallUrl && (
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
           <h2 className="font-semibold">Reference call</h2>
-          <p className="text-xs text-foreground/60">
+          <p className="text-xs text-white/60">
             From{" "}
             <a href="https://xeno-canto.org/" target="_blank" rel="noopener noreferrer" className="underline">
               xeno-canto
@@ -327,7 +332,7 @@ export function BirdDetailClient({ params }: Props) {
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="w-full text-center text-xs text-foreground/30 hover:text-red-400 transition-colors py-2"
+              className="w-full text-center text-xs text-white/30 hover:text-red-400 transition-colors py-2"
             >
               Remove from collection
             </button>
@@ -360,7 +365,10 @@ export function BirdDetailClient({ params }: Props) {
 }
 
 function SightingRow({ sighting }: { sighting: import("@/lib/db").Sighting }) {
-  const url = useMemo(() => URL.createObjectURL(sighting.audioBlob), [sighting.audioBlob]);
+  const url = useMemo(
+    () => (sighting.audioBlob ? URL.createObjectURL(sighting.audioBlob) : null),
+    [sighting.audioBlob],
+  );
 
   return (
     <li className="space-y-1">
@@ -368,22 +376,26 @@ function SightingRow({ sighting }: { sighting: import("@/lib/db").Sighting }) {
         <span className="font-medium">
           {new Date(sighting.recordedAt).toLocaleString()}
         </span>
-        <span className="font-mono text-foreground/60">
+        <span className="font-mono text-white/60">
           {(sighting.confidence * 100).toFixed(0)}%
         </span>
       </div>
       <SightingLocation sighting={sighting} />
-      <audio src={url} controls className="w-full" />
+      {url ? (
+        <audio src={url} controls className="w-full" />
+      ) : (
+        <p className="text-xs text-white/40 italic">Audio not available on this device</p>
+      )}
     </li>
   );
 }
 
 function SightingLocation({ sighting }: { sighting: import("@/lib/db").Sighting }) {
   const place = [sighting.city, sighting.country].filter(Boolean).join(", ");
-  if (place) return <p className="text-xs text-foreground/60 flex items-center gap-1"><PinIcon className="w-3 h-3 shrink-0" />{place}</p>;
+  if (place) return <p className="text-xs text-white/60 flex items-center gap-1"><PinIcon className="w-3 h-3 shrink-0" />{place}</p>;
   if (sighting.lat != null && sighting.lon != null) {
     return (
-      <p className="text-xs text-foreground/60 font-mono flex items-center gap-1">
+      <p className="text-xs text-white/60 font-mono flex items-center gap-1">
         <PinIcon className="w-3 h-3 shrink-0" />{sighting.lat.toFixed(3)}, {sighting.lon.toFixed(3)}
       </p>
     );

@@ -21,7 +21,7 @@ export interface Sighting {
   city: string | null;
   country: string | null;
   recordedAt: string; // ISO timestamp
-  audioBlob: Blob;
+  audioBlob?: Blob; // undefined for sightings restored from cloud (no audio stored remotely)
   durationSec: number;
   /** eBird exotic-species category at the recording location, if known. */
   exoticCategory?: "N" | "P" | "X" | null;

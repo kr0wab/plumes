@@ -152,12 +152,13 @@ export async function restoreFromCloud(
   onProgress?: (p: SyncProgress) => void,
 ): Promise<void> {
   const fs = firebaseDB();
-  const [speciesSnap, metaSnap] = await Promise.all([
+  const [speciesSnap, metaSnap, sightingsSnap] = await Promise.all([
     getDocs(collection(fs, "users", uid, "species")),
     getDocs(collection(fs, "users", uid, "meta")),
+    getDocs(collection(fs, "users", uid, "sightings")),
   ]);
 
-  const total = speciesSnap.size + metaSnap.size;
+  const total = speciesSnap.size + metaSnap.size + sightingsSnap.size;
   let done = 0;
 
   const species = speciesSnap.docs.map((d) => d.data() as Species);
@@ -168,6 +169,16 @@ export async function restoreFromCloud(
   const meta = metaSnap.docs.map((d) => d.data() as MetaEntry);
   await db().meta.bulkPut(meta);
   done += meta.length;
+  onProgress?.({ done, total });
+
+  // Restore sighting metadata without audioBlob (audio is device-local only).
+  // Use bulkAdd (not bulkPut) because sightings use ++id (auto-increment) and
+  // the restored records have no id — bulkPut can't upsert without a key.
+  const sightings = sightingsSnap.docs.map(
+    (d) => d.data() as Omit<Sighting, "audioBlob" | "id">,
+  );
+  await db().sightings.bulkAdd(sightings as Sighting[], { allKeys: false }).catch(() => {});
+  done += sightings.length;
   onProgress?.({ done, total });
 }
 
