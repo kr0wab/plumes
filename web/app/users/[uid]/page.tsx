@@ -2,9 +2,10 @@
 
 import { use, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
+import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
 import Link from "next/link";
 
-import { firebaseAuth } from "@/lib/firebase";
+import { firebaseAuth, firebaseDB } from "@/lib/firebase";
 import {
   getPublicProfile,
   followUser,
@@ -12,8 +13,12 @@ import {
   isFollowing,
   type PublicProfile,
 } from "@/lib/cloudSync";
+import { TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { ChevronLeftIcon } from "@/components/Icons";
+import { HexBadge } from "@/components/HexBadge";
+import { BADGES } from "@/lib/badges";
+import type { Species } from "@/lib/db";
 
 interface Props {
   params: Promise<{ uid: string }>;
@@ -21,10 +26,12 @@ interface Props {
 
 export default function PublicProfilePage({ params }: Props) {
   const { uid: targetUid } = use(params);
-  usePageCanvas("#5e9156");
+  usePageCanvas("#173d7e");
 
   const [viewer, setViewer] = useState<User | null | undefined>(undefined);
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
+  const [species, setSpecies] = useState<Species[] | null>(null);
+  const [earnedBadgeIds, setEarnedBadgeIds] = useState<Set<string>>(new Set());
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -33,9 +40,25 @@ export default function PublicProfilePage({ params }: Props) {
     return onAuthStateChanged(firebaseAuth(), setViewer);
   }, []);
 
-  // Load target profile.
+  // Load target profile + species + badges.
   useEffect(() => {
     getPublicProfile(targetUid).then(setProfile);
+
+    getDocs(query(
+      collection(firebaseDB(), "users", targetUid, "species"),
+      orderBy("firstCaughtAt", "desc"),
+    ))
+      .then((snap) => setSpecies(snap.docs.map((d) => d.data() as Species)))
+      .catch(() => setSpecies([]));
+
+    getDoc(doc(firebaseDB(), "users", targetUid, "meta", "earnedBadges"))
+      .then((snap) => {
+        if (snap.exists()) {
+          const ids: string[] = (snap.data() as { key: string; value: string[] }).value ?? [];
+          setEarnedBadgeIds(new Set(ids));
+        }
+      })
+      .catch(() => {});
   }, [targetUid]);
 
   // Check if already following.
@@ -45,6 +68,7 @@ export default function PublicProfilePage({ params }: Props) {
   }, [viewer, targetUid]);
 
   const isSelf = viewer?.uid === targetUid;
+  const visibleBadges = BADGES.filter((b) => !b.hidden && earnedBadgeIds.has(b.id));
 
   async function handleFollow() {
     if (!viewer || !profile) return;
@@ -89,7 +113,7 @@ export default function PublicProfilePage({ params }: Props) {
   return (
     <div className="relative flex-1 flex flex-col">
       <Backdrop />
-      <div className="relative z-10 px-5 max-w-md mx-auto w-full text-white flex flex-col gap-4 pt-4">
+      <div className="relative z-10 px-5 max-w-md mx-auto w-full text-white flex flex-col gap-4 pt-4 pb-6">
         <BackButton />
 
         {/* Profile card */}
@@ -145,6 +169,64 @@ export default function PublicProfilePage({ params }: Props) {
             <p className="text-xs text-white/40 text-center">This is your profile</p>
           )}
         </section>
+
+        {/* Badges */}
+        {visibleBadges.length > 0 && (
+          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
+            <header className="flex items-baseline justify-between">
+              <h2 className="font-semibold">Badges</h2>
+              <span className="text-xs text-white/60">{visibleBadges.length}</span>
+            </header>
+            <ul className="grid grid-cols-3 gap-5">
+              {visibleBadges.map((b) => (
+                <HexBadge
+                  key={b.id}
+                  badge={b}
+                  earned
+                  idPrefix={`pub-${targetUid.slice(0, 6)}`}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Collection grid */}
+        {species === null ? (
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="rounded-2xl aspect-[3/4] bg-white/10 animate-pulse" />
+            ))}
+          </div>
+        ) : species.length === 0 ? (
+          <p className="text-sm text-white/50 text-center py-4">No birds caught yet.</p>
+        ) : (
+          <>
+            <h2 className="font-semibold text-white px-1">Collection · {species.length}</h2>
+            <div className="grid grid-cols-3 gap-3">
+              {species.map((s) => {
+                const tier = TIER_STYLES[s.rarityTier];
+                return (
+                  <div key={s.scientificName} className="block rounded-2xl overflow-hidden bg-white/10 backdrop-blur-sm border border-white/30 shadow-md">
+                    <div className="aspect-square bg-white/5 relative">
+                      {s.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.imageUrl} alt={s.commonName} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="flex items-center justify-center h-full text-3xl">🐦</div>
+                      )}
+                      <span className={`absolute top-1.5 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ring-1 ${tier.bg} ${tier.ring} ${tier.text}`}>
+                        ★ {tierLabel(s.rarityTier)}
+                      </span>
+                    </div>
+                    <div className="px-2 py-1.5">
+                      <p className="text-[11px] font-medium leading-tight line-clamp-2 text-white">{s.commonName}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -172,9 +254,14 @@ function BackButton() {
 
 function Backdrop() {
   return (
-    <div aria-hidden className="absolute inset-x-0 top-0 z-0 flex justify-center pointer-events-none select-none">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/backgrounds/golden-pheasant.svg" alt="" className="w-full max-w-md h-auto block" />
-    </div>
+    <div
+      aria-hidden
+      className="fixed inset-0 z-0 pointer-events-none select-none"
+      style={{
+        backgroundImage: "url(/backgrounds/profile-bg.svg)",
+        backgroundSize: "100% auto",
+        backgroundRepeat: "repeat-y",
+      }}
+    />
   );
 }
