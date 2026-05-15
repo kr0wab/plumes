@@ -3,7 +3,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition, useCallback } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useCallback } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
 import { db, type Species } from "@/lib/db";
 import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
@@ -442,16 +443,11 @@ export default function CollectionPage() {
             {filteredAlbumEntries && filteredAlbumEntries.length === 0 && collectionOnly ? (
               <EmptyState />
             ) : (
-              <div className={`grid grid-cols-3 gap-3 transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}>
-                {filteredAlbumEntries?.map((entry) => {
-                  const caught = caughtMap.get(entry.scientificName);
-                  return caught ? (
-                    <CaughtAlbumCard key={entry.scientificName} species={caught} />
-                  ) : (
-                    <LockedAlbumCard key={entry.scientificName} entry={entry} />
-                  );
-                })}
-              </div>
+              <VirtualAlbumGrid
+                entries={filteredAlbumEntries ?? []}
+                caughtMap={caughtMap}
+                isPending={isPending}
+              />
             )}
 
             {albumOrderFilter && filteredAlbumEntries && filteredAlbumEntries.length > 0 && (
@@ -499,6 +495,84 @@ export default function CollectionPage() {
           onClose={() => setFindModalOpen(false)}
         />
       )}
+    </div>
+  );
+}
+
+// ─── Virtualized album grid ───────────────────────────────────────────────────
+
+const COLS = 3;
+// Estimated row height: square card (~114px on 390px screen) + text label (~36px) + gap (12px)
+const ROW_HEIGHT = 170;
+
+function VirtualAlbumGrid({
+  entries,
+  caughtMap,
+  isPending,
+}: {
+  entries: AlbumEntry[];
+  caughtMap: Map<string, Species>;
+  isPending: boolean;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+
+  // Measure the container's distance from the top of the document once mounted.
+  useLayoutEffect(() => {
+    offsetRef.current = containerRef.current?.offsetTop ?? 0;
+  });
+
+  // Group flat list into rows of COLS.
+  const rows = useMemo(() => {
+    const result: AlbumEntry[][] = [];
+    for (let i = 0; i < entries.length; i += COLS) {
+      result.push(entries.slice(i, i + COLS));
+    }
+    return result;
+  }, [entries]);
+
+  const virtualizer = useWindowVirtualizer({
+    count: rows.length,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 3,
+    scrollMargin: offsetRef.current,
+  });
+
+  const virtualItems = virtualizer.getVirtualItems();
+
+  return (
+    <div
+      ref={containerRef}
+      style={{ height: `${virtualizer.getTotalSize()}px`, position: "relative" }}
+      className={`transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}
+    >
+      {virtualItems.map((virtualRow) => {
+        const rowEntries = rows[virtualRow.index];
+        return (
+          <div
+            key={virtualRow.key}
+            data-index={virtualRow.index}
+            ref={virtualizer.measureElement}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
+            }}
+            className="grid grid-cols-3 gap-3 pb-3"
+          >
+            {rowEntries.map((entry) => {
+              const caught = caughtMap.get(entry.scientificName);
+              return caught ? (
+                <CaughtAlbumCard key={entry.scientificName} species={caught} />
+              ) : (
+                <LockedAlbumCard key={entry.scientificName} entry={entry} />
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
