@@ -386,6 +386,8 @@ export const BADGES: BadgeDef[] = [
 ];
 
 const EARNED_KEY = "earnedBadges";
+const RECENT_UNLOCKS_KEY = "recentBadgeUnlocks";
+const RECENT_UNLOCKS_CAP = 20;
 
 export async function getEarned(): Promise<Set<string>> {
   const list = (await getMeta<string[]>(EARNED_KEY)) ?? [];
@@ -394,6 +396,24 @@ export async function getEarned(): Promise<Set<string>> {
 
 export async function setEarned(ids: Set<string>): Promise<void> {
   await setMeta(EARNED_KEY, Array.from(ids));
+}
+
+export interface BadgeUnlockEntry {
+  badgeId: string;
+  earnedAt: string;  // ISO 8601
+}
+
+/**
+ * Append newly-earned badges to a rolling log of (badgeId, earnedAt) entries.
+ * The log is capped at RECENT_UNLOCKS_CAP entries and used by the feed page
+ * to surface friend-unlock events (badge IDs alone have no timestamp).
+ */
+export async function appendBadgeUnlockLog(badgeIds: string[], earnedAt: string): Promise<BadgeUnlockEntry[]> {
+  const existing = (await getMeta<BadgeUnlockEntry[]>(RECENT_UNLOCKS_KEY)) ?? [];
+  const entries: BadgeUnlockEntry[] = badgeIds.map((id) => ({ badgeId: id, earnedAt }));
+  const merged = [...entries, ...existing].slice(0, RECENT_UNLOCKS_CAP);
+  await setMeta(RECENT_UNLOCKS_KEY, merged);
+  return merged;
 }
 
 export async function buildContext(streak: StreakState): Promise<BadgeContext> {

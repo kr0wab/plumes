@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 
 import { PinIcon } from "@/components/Icons";
 import { getFix } from "@/lib/geo";
@@ -10,6 +11,10 @@ import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
 import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import { FeedBackdrop } from "@/components/FeedBackdrop";
+import { firebaseAuth } from "@/lib/firebase";
+import { fetchFriendsActivity, type FriendEvent } from "@/lib/cloudSync";
+import { badgeById } from "@/lib/badges";
+import { HexBadge } from "@/components/HexBadge";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
 
 const HotspotsMap = dynamic(
@@ -178,7 +183,137 @@ export default function FeedPage() {
             );
           })}
         </section>
+
+        <FriendsActivitySection />
       </div>
     </div>
   );
+}
+
+function FriendsActivitySection() {
+  const [events, setEvents] = useState<FriendEvent[] | null>(null);
+  const [hasFriends, setHasFriends] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    return onAuthStateChanged(firebaseAuth(), (u) => {
+      if (!u) { setEvents(null); setHasFriends(false); return; }
+      fetchFriendsActivity(u.uid, 10)
+        .then((evs) => {
+          setEvents(evs);
+          setHasFriends(evs.length > 0);
+        })
+        .catch(() => { setEvents([]); setHasFriends(false); });
+    });
+  }, []);
+
+  // Hide entirely when signed out, before load, or no friend activity at all.
+  if (hasFriends === null) return null;
+  if (!events || events.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-3 pb-4">
+      <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
+        <h2 className="text-base font-semibold tracking-tight text-foreground/90">From your friends</h2>
+        <span className="text-xs text-foreground/50">{events.length}</span>
+      </header>
+
+      {events.map((ev, i) =>
+        ev.kind === "species" ? (
+          <FriendSpeciesCard key={`${ev.friend.uid}-${ev.at}-${i}`} ev={ev} />
+        ) : (
+          <FriendBadgeCard key={`${ev.friend.uid}-${ev.at}-${i}`} ev={ev} />
+        ),
+      )}
+    </section>
+  );
+}
+
+function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" }> }) {
+  const tier = TIER_STYLES[ev.species.rarityTier];
+  return (
+    <Link
+      href={`/birds/${encodeURIComponent(ev.species.scientificName)}?from=friend`}
+      className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
+    >
+      <div className="relative">
+        {ev.species.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ev.species.imageUrl} alt={ev.species.commonName} className="w-full object-cover" />
+        ) : (
+          <div className="w-full h-40 bg-foreground/5 flex items-center justify-center text-5xl">🐦</div>
+        )}
+        <span
+          className={`absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${tier.bg} ${tier.ring} ${tier.text}`}
+        >
+          ★ {tierLabel(ev.species.rarityTier)}
+        </span>
+      </div>
+      <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
+        <p className="font-medium text-sm truncate">{ev.species.commonName}</p>
+        <p className="text-xs text-foreground/50 italic truncate">{ev.species.scientificName}</p>
+        <FriendByline friend={ev.friend} action="caught" />
+        <p className="text-xs text-foreground/40">{relativeTime(ev.at)}</p>
+      </div>
+    </Link>
+  );
+}
+
+function FriendBadgeCard({ ev }: { ev: Extract<FriendEvent, { kind: "badge" }> }) {
+  const badge = badgeById(ev.badgeId);
+  if (!badge) return null;
+  return (
+    <Link
+      href={`/users/${ev.friend.uid}`}
+      className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
+    >
+      <div className="py-6">
+        <ul className="flex justify-center">
+          <HexBadge
+            badge={badge}
+            earned
+            R={60}
+            idPrefix={`feed-${ev.friend.uid.slice(0, 6)}`}
+            showTitle={false}
+          />
+        </ul>
+      </div>
+      <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
+        <p className="font-medium text-sm truncate">{badge.title}</p>
+        {badge.description && (
+          <p className="text-xs text-foreground/50 italic truncate">{badge.description}</p>
+        )}
+        <FriendByline friend={ev.friend} action="unlocked" />
+        <p className="text-xs text-foreground/40">{relativeTime(ev.at)}</p>
+      </div>
+    </Link>
+  );
+}
+
+function FriendByline({ friend, action }: { friend: FriendEvent["friend"]; action: string }) {
+  return (
+    <p className="text-xs text-foreground/60 flex items-center gap-1.5 min-w-0 mt-1">
+      {friend.photoURL ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={friend.photoURL} alt="" className="w-3.5 h-3.5 rounded-full shrink-0" />
+      ) : (
+        <span className="w-3.5 h-3.5 rounded-full bg-foreground/20 shrink-0" />
+      )}
+      <span className="truncate">
+        <span className="font-medium text-foreground/80">{friend.displayName ?? "Birder"}</span>{" "}
+        {action}
+      </span>
+    </p>
+  );
+}
+
+function relativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.round(diffMs / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
 }

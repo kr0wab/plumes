@@ -10,6 +10,7 @@ import {
   reconcileBadges,
   badgeById,
   unlockSecretBadge,
+  appendBadgeUnlockLog,
   type BadgeDef,
 } from "./badges";
 import { classifyNonBird } from "./nonBirds";
@@ -225,6 +226,11 @@ export async function saveSighting(args: {
   if (newBadgeIds.length > 0) {
     const earnedRow = await db().meta.get("earnedBadges");
     if (earnedRow) syncMeta("earnedBadges", earnedRow.value);
+    // Also append to the timestamped unlock log so friends' feeds can surface
+    // badge events. earnedBadges (the Set) has no timestamps and can't be
+    // diffed reliably across reloads.
+    const log = await appendBadgeUnlockLog(newBadgeIds, args.recordedAt);
+    syncMeta("recentBadgeUnlocks", log);
   }
   syncMeta("streak", streak);
 

@@ -22,6 +22,9 @@ import {
   deleteDoc,
   writeBatch,
   getCountFromServer,
+  query,
+  orderBy,
+  limit,
 } from "firebase/firestore";
 
 import { firebaseAuth, firebaseDB } from "./firebase";
@@ -260,4 +263,104 @@ export async function getFollowing(myUid: string): Promise<FollowEntry[]> {
 export async function isFollowing(myUid: string, targetUid: string): Promise<boolean> {
   const snap = await getDoc(doc(firebaseDB(), "users", myUid, "following", targetUid));
   return snap.exists();
+}
+
+// ─── Friends activity feed ────────────────────────────────────────────────────
+
+export type FriendEvent =
+  | {
+      kind: "species";
+      at: string;                                      // species.firstCaughtAt
+      friend: { uid: string; displayName: string | null; photoURL: string | null };
+      species: Pick<Species, "scientificName" | "commonName" | "imageUrl" | "rarityTier">;
+    }
+  | {
+      kind: "badge";
+      at: string;                                      // earnedAt from log
+      friend: { uid: string; displayName: string | null; photoURL: string | null };
+      badgeId: string;
+    };
+
+const FRIEND_SPECIES_PER_FRIEND = 5;
+
+/**
+ * Build a chronologically-sorted feed of recent events from the people the
+ * current user follows. Reads each friend's most recent species (ordered by
+ * firstCaughtAt) and their recentBadgeUnlocks meta entry, merges, and slices.
+ *
+ * Cost: ~2 reads per friend (species page + badge log meta). At hobby scale
+ * (<20 friends) easily within Firestore free tier.
+ */
+export async function fetchFriendsActivity(myUid: string, max = 10): Promise<FriendEvent[]> {
+  const fs = firebaseDB();
+  const friends = await getFollowing(myUid);
+  if (friends.length === 0) return [];
+
+  const perFriendResults = await Promise.all(
+    friends.map(async (f): Promise<FriendEvent[]> => {
+      const out: FriendEvent[] = [];
+      const friendRef = { uid: f.uid, displayName: f.displayName, photoURL: f.photoURL };
+      let latestSpeciesAt: string | null = null;
+
+      // Recent first-catches.
+      try {
+        const snap = await getDocs(
+          query(
+            collection(fs, "users", f.uid, "species"),
+            orderBy("firstCaughtAt", "desc"),
+            limit(FRIEND_SPECIES_PER_FRIEND),
+          ),
+        );
+        for (const d of snap.docs) {
+          const s = d.data() as Species;
+          out.push({
+            kind: "species",
+            at: s.firstCaughtAt,
+            friend: friendRef,
+            species: {
+              scientificName: s.scientificName,
+              commonName: s.commonName,
+              imageUrl: s.imageUrl,
+              rarityTier: s.rarityTier,
+            },
+          });
+          if (!latestSpeciesAt || s.firstCaughtAt > latestSpeciesAt) {
+            latestSpeciesAt = s.firstCaughtAt;
+          }
+        }
+      } catch {}
+
+      // Badge unlocks. Prefer the timestamped log written by saveSighting on
+      // every new unlock. Fall back to the un-timestamped earnedBadges list
+      // anchored to the friend's most recent catch — covers badges earned
+      // before the log existed.
+      try {
+        const logSnap = await getDoc(doc(fs, "users", f.uid, "meta", "recentBadgeUnlocks"));
+        if (logSnap.exists()) {
+          const log = (logSnap.data() as { key: string; value: Array<{ badgeId: string; earnedAt: string }> }).value ?? [];
+          for (const entry of log) {
+            out.push({ kind: "badge", at: entry.earnedAt, friend: friendRef, badgeId: entry.badgeId });
+          }
+        } else if (latestSpeciesAt) {
+          const earnedSnap = await getDoc(doc(fs, "users", f.uid, "meta", "earnedBadges"));
+          if (earnedSnap.exists()) {
+            const ids = ((earnedSnap.data() as { key: string; value: string[] }).value ?? []).slice(-3);
+            // Stagger 1 min apart so multi-badge friends don't collapse into a
+            // single timestamp. Cap at the 3 most recent so one friend with
+            // many badges doesn't monopolize the feed.
+            ids.forEach((id, i) => {
+              const t = new Date(new Date(latestSpeciesAt!).getTime() - i * 60_000).toISOString();
+              out.push({ kind: "badge", at: t, friend: friendRef, badgeId: id });
+            });
+          }
+        }
+      } catch {}
+
+      return out;
+    }),
+  );
+
+  const merged = perFriendResults.flat();
+  merged.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return merged.slice(0, max);
 }
