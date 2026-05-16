@@ -2,7 +2,6 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -109,15 +108,19 @@ export function BirdDetailClient({ params }: Props) {
     );
   }, [scientificName]);
 
-  // Fetch enrichment when arriving from outside (nearby / album) and species isn't in the collection.
-  const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
+  // Fetch enrichment whenever the species isn't in local DB — covers visitors
+  // arriving from a shared link (no `?from=…`) as well as the nearby/album
+  // flows. `undefined` = loaded-but-not-found; `null` = still loading.
+  const [enrichment, setEnrichment] = useState<Enrichment | null | undefined>(undefined);
   useEffect(() => {
-    if (!fromOutside || species !== undefined) return; // undefined = not in DB
+    if (species === null) return;       // local DB still loading
+    if (species !== undefined) return;  // we have it locally, no fetch needed
+    setEnrichment(null);                // mark as loading
     fetch(`/api/species?scientific=${encodeURIComponent(scientificName)}`)
-      .then((r) => r.json())
-      .then(setEnrichment)
-      .catch(() => null);
-  }, [fromOutside, species, scientificName]);
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setEnrichment(data ?? undefined))
+      .catch(() => setEnrichment(undefined));
+  }, [species, scientificName]);
 
   const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? null;
   const summary = species?.summary ?? enrichment?.summary ?? null;
@@ -135,22 +138,9 @@ export function BirdDetailClient({ params }: Props) {
     return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
   }
 
-  // Not in collection and not arriving from outside — dead end.
-  if (species === undefined && !fromOutside) {
-    return (
-      <div className="px-5 max-w-md mx-auto w-full space-y-4">
-        <h1 className="text-2xl font-semibold">Not in your collection yet</h1>
-        <p className="text-sm text-white/60">
-          Catch a {scientificName} to see its details here.
-        </p>
-        <Link
-          href="/collection"
-          className="inline-block rounded-full bg-leaf text-white font-medium py-2 px-5"
-        >
-          Back to collection
-        </Link>
-      </div>
-    );
+  // No local data and enrichment fetch still in flight — wait for it to land.
+  if (species === undefined && enrichment === null) {
+    return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
   }
 
   return (
