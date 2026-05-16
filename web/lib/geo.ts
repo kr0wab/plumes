@@ -7,6 +7,15 @@ export interface HomeLocation {
   lon: number;
   city: string | null;
   country: string | null;
+  countryCode?: string | null;  // ISO 3166-1 alpha-2 (optional for backward compat)
+}
+
+/** Convert an ISO 3166-1 alpha-2 country code to a flag emoji. */
+export function countryFlag(code: string | null | undefined): string {
+  if (!code || code.length !== 2) return "";
+  return [...code.toUpperCase()]
+    .map((c) => String.fromCodePoint(c.charCodeAt(0) + 0x1F1A5))
+    .join("");
 }
 
 const HOME_KEY = "homeLocation";

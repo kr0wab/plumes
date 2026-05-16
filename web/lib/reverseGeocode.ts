@@ -5,6 +5,7 @@ import { db } from "./db";
 export interface ReverseGeocode {
   city: string | null;
   country: string | null;
+  countryCode?: string | null;  // ISO 3166-1 alpha-2 (optional for backward compat)
 }
 
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -23,8 +24,16 @@ export async function reverseGeocode(
 
   const cell = geoCacheKey(lat, lon);
   const cached = await db().geoCache.get(cell);
-  if (cached && Date.now() - Date.parse(cached.fetchedAt) < CACHE_MAX_AGE_MS) {
-    return { city: cached.city, country: cached.country };
+  // Old cache entries (pre-countryCode) need a one-time refresh so we can
+  // pick up the ISO code from the API. Detect by: had a successful country
+  // resolve before but no code on file.
+  const needsCodeRefresh = !!cached && !!cached.country && cached.countryCode == null;
+  if (
+    cached &&
+    !needsCodeRefresh &&
+    Date.now() - Date.parse(cached.fetchedAt) < CACHE_MAX_AGE_MS
+  ) {
+    return { city: cached.city, country: cached.country, countryCode: cached.countryCode ?? null };
   }
 
   try {
@@ -32,16 +41,21 @@ export async function reverseGeocode(
       `/api/reverse-geocode?lat=${lat}&lon=${lon}`,
       { signal: AbortSignal.timeout(5000) },
     );
-    if (!res.ok) return { city: null, country: null };
+    if (!res.ok) return { city: null, country: null, countryCode: null };
     const data = (await res.json()) as ReverseGeocode;
     await db().geoCache.put({
       cell,
       city: data.city ?? null,
       country: data.country ?? null,
+      countryCode: data.countryCode ?? null,
       fetchedAt: new Date().toISOString(),
     });
-    return { city: data.city ?? null, country: data.country ?? null };
+    return {
+      city: data.city ?? null,
+      country: data.country ?? null,
+      countryCode: data.countryCode ?? null,
+    };
   } catch {
-    return { city: null, country: null };
+    return { city: null, country: null, countryCode: null };
   }
 }

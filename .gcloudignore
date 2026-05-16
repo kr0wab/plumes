@@ -1,0 +1,28 @@
+# Files ignored when uploading source to Cloud Build. Only the birdnet/
+# Python service and cloudbuild.yaml are needed — the Next.js app ships
+# via Vercel, not Cloud Run.
+
+.gcloudignore
+.git
+.gitignore
+
+# Everything frontend
+web/
+ONBOARDING.md
+README.md
+docker-compose.yml
+
+# Common junk
+.DS_Store
+*.log
+.env
+.env.*
+.vscode/
+.idea/
+
+# Python build artifacts (in case birdnet/ is run locally)
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

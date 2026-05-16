@@ -25,6 +25,7 @@ import {
   query,
   orderBy,
   limit,
+  where,
 } from "firebase/firestore";
 
 import { firebaseAuth, firebaseDB } from "./firebase";
@@ -363,4 +364,106 @@ export async function fetchFriendsActivity(myUid: string, max = 10): Promise<Fri
   const merged = perFriendResults.flat();
   merged.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return merged.slice(0, max);
+}
+
+// ─── Weekly composite-score leaderboard ──────────────────────────────────────
+
+export interface LeaderboardEntry {
+  uid: string;
+  displayName: string | null;
+  photoURL: string | null;
+  score: number;
+  isSelf: boolean;
+}
+
+/**
+ * Points awarded per first-catch by rarity tier. Filled in to give each tier
+ * meaningfully more weight than the last while keeping legendary the obvious
+ * top prize. unknown/captive earn nothing (no-GPS or zoo birds).
+ */
+const TIER_POINTS: Record<string, number> = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  epic: 5,
+  legendary: 10,
+  unknown: 0,
+  captive: 0,
+};
+
+/**
+ * Returns the ISO timestamp for the most recent Monday 00:00:00 in the
+ * caller's local timezone — used as the cutoff for the weekly leaderboard.
+ * Each user gets evaluated against their own week boundary; for friends in
+ * similar timezones (the typical case) this is indistinguishable from a
+ * shared boundary.
+ */
+function startOfCurrentWeekISO(): string {
+  const now = new Date();
+  const day = now.getDay();           // 0 = Sunday … 6 = Saturday
+  const daysBack = (day + 6) % 7;     // Mon→0, Tue→1, …, Sun→6
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - daysBack);
+  monday.setHours(0, 0, 0, 0);
+  return monday.toISOString();
+}
+
+/**
+ * Friends-only weekly leaderboard ranking by a composite score: 1 pt per
+ * common, 2 pt per uncommon, 3 pt per rare, 5 pt per epic, 10 pt per
+ * legendary — counted from species first-caught since Monday 00:00 of the
+ * current week. Resets every Monday at midnight (local time).
+ *
+ * Cost: 1 query per participant (self + friends). Easily within free tier.
+ */
+export async function fetchWeeklyRareLeaderboard(myUid: string): Promise<LeaderboardEntry[]> {
+  const fs = firebaseDB();
+  const cutoff = startOfCurrentWeekISO();
+
+  const [friends, myProfile] = await Promise.all([
+    getFollowing(myUid),
+    getPublicProfile(myUid),
+  ]);
+
+  const participants: Array<{ uid: string; displayName: string | null; photoURL: string | null; isSelf: boolean }> = [];
+  participants.push({
+    uid: myUid,
+    displayName: myProfile?.displayName ?? null,
+    photoURL: myProfile?.photoURL ?? null,
+    isSelf: true,
+  });
+  for (const f of friends) {
+    participants.push({ uid: f.uid, displayName: f.displayName, photoURL: f.photoURL, isSelf: false });
+  }
+
+  const entries = await Promise.all(
+    participants.map(async (p): Promise<LeaderboardEntry> => {
+      try {
+        // Inequality + orderBy on the same field is allowed without a composite
+        // index. Tier points are applied client-side.
+        const snap = await getDocs(
+          query(
+            collection(fs, "users", p.uid, "species"),
+            where("firstCaughtAt", ">=", cutoff),
+            orderBy("firstCaughtAt", "desc"),
+          ),
+        );
+        let score = 0;
+        for (const d of snap.docs) {
+          const s = d.data() as Species;
+          score += TIER_POINTS[s.rarityTier] ?? 0;
+        }
+        return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score, isSelf: p.isSelf };
+      } catch {
+        return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score: 0, isSelf: p.isSelf };
+      }
+    }),
+  );
+
+  // Sort by score desc, then by display name for stable ties.
+  entries.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (a.displayName ?? "").localeCompare(b.displayName ?? "");
+  });
+  return entries;
 }

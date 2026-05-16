@@ -31,6 +31,7 @@ export interface GeoCacheEntry {
   cell: string; // `${roundLat},${roundLon}` (~1 km grid)
   city: string | null;
   country: string | null;
+  countryCode?: string | null;  // ISO 3166-1 alpha-2 (optional for old entries)
   fetchedAt: string;
 }
 

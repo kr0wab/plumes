@@ -24,11 +24,10 @@ import {
   restoreFromCloud,
   getCloudSpeciesCount,
   getFollowing,
-  getPublicProfile,
-  unfollowUser,
   writeUserProfile,
+  fetchWeeklyRareLeaderboard,
   type SyncProgress,
-  type FollowEntry,
+  type LeaderboardEntry,
 } from "@/lib/cloudSync";
 
 import { getStreak, type StreakState } from "@/lib/streaks";
@@ -37,7 +36,7 @@ import { ShareIcon, SignOutIcon } from "@/components/Icons";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
-import { getHomeLocation, setHomeLocation, type HomeLocation } from "@/lib/geo";
+import { getHomeLocation, setHomeLocation, countryFlag, type HomeLocation } from "@/lib/geo";
 import { reverseGeocode } from "@/lib/reverseGeocode";
 
 function ProfileBackdrop() {
@@ -93,6 +92,11 @@ export default function ProfilePage() {
           <Stat label="Sightings" value={sightings?.length ?? 0} />
           <Stat label="Species" value={species?.length ?? 0} />
           <Stat label="Streak" value={streak?.current ?? 0} suffix="d" />
+        </section>
+
+        <section className="grid grid-cols-2 gap-3">
+          <WeeklyLeaderboardSection />
+          <FriendsSection />
         </section>
 
         {tierCounts.length > 0 && (
@@ -161,8 +165,6 @@ export default function ProfilePage() {
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
 
-        <FriendsSection />
-
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
@@ -227,8 +229,8 @@ function HomeLocationInline() {
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
             const { latitude: lat, longitude: lon } = pos.coords;
-            const { city, country } = await reverseGeocode(lat, lon);
-            const loc: HomeLocation = { lat, lon, city, country };
+            const { city, country, countryCode } = await reverseGeocode(lat, lon);
+            const loc: HomeLocation = { lat, lon, city, country, countryCode: countryCode ?? null };
             await setHomeLocation(loc);
             setHome(loc);
             resolve();
@@ -247,13 +249,17 @@ function HomeLocationInline() {
   if (home === undefined) return null;
 
   const place = [home?.city, home?.country].filter(Boolean).join(", ");
+  const flag = countryFlag(home?.countryCode);
 
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-sm font-medium text-white">Home location</p>
         {place ? (
-          <p className="text-xs text-white/60 mt-0.5">{place}</p>
+          <p className="text-xs text-white/60 mt-0.5">
+            {place}
+            {flag && <span className="ml-1">{flag}</span>}
+          </p>
         ) : (
           <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
         )}
@@ -679,78 +685,75 @@ function CloudSyncCard() {
   );
 }
 
-// ─── Friends ─────────────────────────────────────────────────────────────────
+// ─── Weekly Leaderboard ──────────────────────────────────────────────────────
 
-function FriendsSection() {
+function WeeklyLeaderboardSection() {
   const [user, setUser] = useState<import("firebase/auth").User | null | undefined>(undefined);
-  const [friends, setFriends] = useState<FollowEntry[] | null>(null);
+  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
 
   useEffect(() => {
     return onAuthStateChanged(firebaseAuth(), setUser);
   }, []);
 
   useEffect(() => {
-    if (!user) { setFriends(null); return; }
-    // Load the follow list, then refresh each friend's totals from their live
-    // public profile doc — the snapshot stored at follow-time goes stale as
-    // soon as they catch more birds.
-    (async () => {
-      try {
-        const list = await getFollowing(user.uid);
-        const fresh = await Promise.all(
-          list.map(async (f) => {
-            const p = await getPublicProfile(f.uid);
-            return p
-              ? { ...f, displayName: p.displayName, photoURL: p.photoURL, totalSpecies: p.totalSpecies, totalSightings: p.totalSightings }
-              : f;
-          }),
-        );
-        setFriends(fresh);
-      } catch {
-        setFriends([]);
-      }
-    })();
+    if (!user) { setEntries(null); return; }
+    fetchWeeklyRareLeaderboard(user.uid).then(setEntries).catch(() => setEntries([]));
   }, [user]);
 
-  if (!user || !friends || friends.length === 0) return null;
+  if (!user) return null;
 
-  async function handleUnfollow(targetUid: string) {
-    if (!user) return;
-    await unfollowUser(user.uid, targetUid);
-    setFriends((prev) => prev?.filter((f) => f.uid !== targetUid) ?? null);
-  }
+  const myIndex = entries?.findIndex((e) => e.isSelf) ?? -1;
+  const myPosition = myIndex >= 0 ? myIndex + 1 : null;
+  const total = entries?.length ?? 0;
+
+  const ordinal = (n: number) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  const value = myPosition && total > 1 ? `${ordinal(myPosition)}/${total}` : "—";
 
   return (
-    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
-      <h2 className="font-semibold text-white">Friends</h2>
-      <ul className="space-y-2">
-        {friends.map((f) => (
-          <li key={f.uid} className="flex items-center gap-3">
-            <a href={`/users/${f.uid}`} className="flex items-center gap-3 flex-1 min-w-0">
-              {f.photoURL ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={f.photoURL} alt={f.displayName ?? ""} className="w-9 h-9 rounded-full ring-1 ring-white/30 shrink-0" />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-sm font-semibold text-white shrink-0">
-                  {f.displayName?.[0] ?? "?"}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-white truncate">{f.displayName ?? "Birder"}</p>
-                <p className="text-xs text-white/50">{f.totalSpecies} species</p>
-              </div>
-            </a>
-            <button
-              type="button"
-              onClick={() => handleUnfollow(f.uid)}
-              className="shrink-0 text-xs text-white/40 hover:text-red-300 transition-colors"
-            >
-              Unfollow
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Link
+      href="/ranking"
+      className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
+    >
+      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
+      <div className="text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">Weekly ranking</div>
+    </Link>
+  );
+}
+
+// ─── Friends ─────────────────────────────────────────────────────────────────
+
+function FriendsSection() {
+  const [user, setUser] = useState<import("firebase/auth").User | null | undefined>(undefined);
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    return onAuthStateChanged(firebaseAuth(), setUser);
+  }, []);
+
+  useEffect(() => {
+    if (!user) { setCount(null); return; }
+    getFollowing(user.uid)
+      .then((list) => setCount(list.length))
+      .catch(() => setCount(0));
+  }, [user]);
+
+  if (!user) return null;
+
+  return (
+    <Link
+      href="/friends"
+      className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
+    >
+      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
+      <div className="text-2xl font-semibold tabular-nums">{count ?? 0}</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">Friends</div>
+    </Link>
   );
 }
 

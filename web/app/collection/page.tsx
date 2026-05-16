@@ -15,7 +15,7 @@ import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
-import { getHomeLocation, haversineKm, type HomeLocation } from "@/lib/geo";
+import { getHomeLocation, haversineKm, countryFlag, type HomeLocation } from "@/lib/geo";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
 
@@ -30,12 +30,6 @@ function useIsIOSSafariBrowser() {
     setShow(isIOS && !isStandalone && !dismissed);
   }, []);
   return show;
-}
-
-/** Convert an ISO 3166-1 alpha-2 country code to a flag emoji. */
-function countryFlag(code: string | null): string {
-  if (!code || code.length !== 2) return "";
-  return [...code.toUpperCase()].map((c) => String.fromCodePoint(c.charCodeAt(0) + 0x1F1A5)).join("");
 }
 
 // ─── Order-map singleton ──────────────────────────────────────────────────────
