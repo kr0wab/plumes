@@ -99,3 +99,31 @@ timeout: 1200s                     # docker build pulls librosa + tflite-runtime
 #
 # After that, every push touching `birdnet/**` rebuilds and redeploys
 # automatically. Frontend-only pushes are ignored by the trigger.
+#
+# ─── Cold-start mitigation (Cloud Scheduler keep-warm) ───────────────────────
+#
+# Because _MIN_INSTANCES is "0" (paid uplift to "1" would be ~$95/mo for the
+# current 2 vCPU / 2 GiB config), the service scale-down-to-zero and the next
+# request after 15 min of idle pays a 15–30 s cold-start penalty while the
+# BirdNET TFLite model loads.
+#
+# A Cloud Scheduler job pings /healthz every 10 min, keeping at least one
+# instance warm permanently. Both Cloud Scheduler (3 free jobs/account) and
+# the resulting Cloud Run requests (~4,320/month at 50 ms each) stay well
+# inside their free tiers — net cost ≈ $0.
+#
+# One-time setup:
+#   gcloud services enable cloudscheduler.googleapis.com
+#   URL=$(gcloud run services describe plumes-birdnet --region=europe-west1 \
+#     --format="value(status.url)")
+#   gcloud scheduler jobs create http plumes-birdnet-keepwarm \
+#     --location=europe-west1 \
+#     --schedule="*/10 * * * *" \
+#     --uri="${URL}/healthz" \
+#     --http-method=GET \
+#     --attempt-deadline=30s \
+#     --description="Pings BirdNET every 10 min to prevent Cloud Run cold starts"
+#
+# Pause / resume (no delete needed):
+#   gcloud scheduler jobs pause  plumes-birdnet-keepwarm --location=europe-west1
+#   gcloud scheduler jobs resume plumes-birdnet-keepwarm --location=europe-west1
