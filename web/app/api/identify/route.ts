@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // Vercel hobby cap; BirdNET can take 10-30 s
 
 const BIRDNET_URL = process.env.BIRDNET_URL ?? "http://localhost:8000";
 
