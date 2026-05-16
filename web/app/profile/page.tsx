@@ -24,6 +24,7 @@ import {
   restoreFromCloud,
   getCloudSpeciesCount,
   getFollowing,
+  getPublicProfile,
   unfollowUser,
   writeUserProfile,
   type SyncProgress,
@@ -690,7 +691,25 @@ function FriendsSection() {
 
   useEffect(() => {
     if (!user) { setFriends(null); return; }
-    getFollowing(user.uid).then(setFriends).catch(() => setFriends([]));
+    // Load the follow list, then refresh each friend's totals from their live
+    // public profile doc — the snapshot stored at follow-time goes stale as
+    // soon as they catch more birds.
+    (async () => {
+      try {
+        const list = await getFollowing(user.uid);
+        const fresh = await Promise.all(
+          list.map(async (f) => {
+            const p = await getPublicProfile(f.uid);
+            return p
+              ? { ...f, displayName: p.displayName, photoURL: p.photoURL, totalSpecies: p.totalSpecies, totalSightings: p.totalSightings }
+              : f;
+          }),
+        );
+        setFriends(fresh);
+      } catch {
+        setFriends([]);
+      }
+    })();
   }, [user]);
 
   if (!user || !friends || friends.length === 0) return null;
