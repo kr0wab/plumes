@@ -35,13 +35,6 @@ export default function HomePage() {
   const tickRef = useRef<number | null>(null);
   const [devMode] = useDevMode();
 
-  // Pre-warm the BirdNET container as soon as the page mounts so the model
-  // is loaded by the time the user taps record (Cloud Run cold start = 15–30s,
-  // which exceeds the 10s recording window if we wait until tap).
-  useEffect(() => {
-    fetch("/api/identify/warm", { method: "POST", keepalive: true }).catch(() => {});
-  }, []);
-
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {
     return () => {
