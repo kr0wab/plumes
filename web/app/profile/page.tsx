@@ -659,7 +659,16 @@ function CloudSyncCard() {
       )}
 
       {migration.kind === "idle" && (
-        <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
+          <button
+            type="button"
+            onClick={() => runUpload(uid)}
+            className="shrink-0 text-xs text-white/60 hover:text-white underline underline-offset-2 transition-colors"
+          >
+            Back up now
+          </button>
+        </div>
       )}
 
       <div className="border-t border-white/15" />
