@@ -14,7 +14,10 @@ substitutions:
   _MEMORY: "2Gi"                   # BirdNET TFLite model + librosa needs ~1.2 GiB
   _CPU: "2"                        # 2 vCPU ≈ halves analyze latency vs 1 vCPU
   _MIN_INSTANCES: "0"              # bump to 1 to skip cold starts (~$10/mo)
-  _MAX_INSTANCES: "1"
+  _MAX_INSTANCES: "5"              # allow horizontal scale — 1 causes 429s when
+                                   # /identify + /species-list fire in parallel
+  _CONCURRENCY: "4"                # BirdNET is CPU-bound; 4 per 2-vCPU instance
+                                   # is a safe ceiling before latency degrades
 
 steps:
   # 1) Build the image, tagged with both the commit SHA and `latest`.
@@ -51,6 +54,7 @@ steps:
       - --cpu=${_CPU}
       - --min-instances=${_MIN_INSTANCES}
       - --max-instances=${_MAX_INSTANCES}
+      - --concurrency=${_CONCURRENCY}
       - --timeout=60s
       - --allow-unauthenticated
       - --quiet
