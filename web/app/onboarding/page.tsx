@@ -36,12 +36,6 @@ export default function OnboardingPage() {
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const touchStartX = useRef<number | null>(null);
 
-  // Only show on localhost — redirect away immediately in production
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location.hostname !== "localhost") {
-      router.replace("/");
-    }
-  }, [router]);
 
   function advance() {
     if (current < SCREENS.length - 1) {

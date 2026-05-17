@@ -37,13 +37,9 @@ export default function HomePage() {
   const tickRef = useRef<number | null>(null);
   const [devMode] = useDevMode();
 
-  // Show onboarding on first visit — localhost only
+  // Show onboarding on first visit
   useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      window.location.hostname === "localhost" &&
-      !localStorage.getItem("plumes_onboarded")
-    ) {
+    if (!localStorage.getItem("plumes_onboarded")) {
       router.replace("/onboarding");
     }
   }, [router]);

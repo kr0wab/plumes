@@ -1,20 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
-/** Shown only on localhost — lets you replay the onboarding without clearing DevTools. */
+/** Near-invisible reset link — lets you replay the onboarding without clearing DevTools. */
 export function OnboardingReset() {
   const router = useRouter();
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    setVisible(
-      typeof window !== "undefined" && window.location.hostname === "localhost"
-    );
-  }, []);
-
-  if (!visible) return null;
 
   function reset() {
     localStorage.removeItem("plumes_onboarded");
