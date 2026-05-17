@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 import {
   CelebrationModal,
@@ -9,6 +8,7 @@ import {
   type CelebrationData,
 } from "@/components/CelebrationModal";
 import { MatchPanel } from "@/components/MatchPanel";
+import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { RecordButton } from "@/components/RecordButton";
 import type { Match } from "@/lib/api";
 import { postIdentify } from "@/lib/api";
@@ -28,7 +28,6 @@ type FlowState =
   | { kind: "error"; message: string };
 
 export default function HomePage() {
-  const router = useRouter();
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
@@ -37,12 +36,16 @@ export default function HomePage() {
   const tickRef = useRef<number | null>(null);
   const [devMode] = useDevMode();
 
-  // Show onboarding on first visit
+  // Onboarding state — null = not yet checked (SSR-safe), false = show, true = skip.
+  // Rendered inline as an overlay; no navigation involved.
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!localStorage.getItem("plumes_onboarded")) {
-      router.replace("/onboarding");
-    }
-  }, [router]);
+    setOnboarded(localStorage.getItem("plumes_onboarded") === "1");
+  }, []);
+  const completeOnboarding = useCallback(() => {
+    localStorage.setItem("plumes_onboarded", "1");
+    setOnboarded(true);
+  }, []);
 
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {
@@ -299,6 +302,9 @@ export default function HomePage() {
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
+      {onboarded === false && (
+        <OnboardingFlow onComplete={completeOnboarding} />
+      )}
       <RandomRecordBackdrop />
 
       {showingButton && (
