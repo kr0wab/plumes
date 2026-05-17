@@ -27,6 +27,7 @@ export function RecordButton({
           : "Analyzing recording";
 
   const isRecording = state === "recording";
+  const isIdle = state === "idle";
 
   return (
     <div className="flex flex-col items-center gap-5">
@@ -35,6 +36,12 @@ export function RecordButton({
         onClick={onClick}
         disabled={disabled || state === "requesting" || state === "analyzing"}
         whileTap={{ scale: 0.94 }}
+        animate={isIdle ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+        transition={
+          isIdle
+            ? { duration: 3.8, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 0.2 }
+        }
         aria-label={label}
         className={`relative h-44 w-44 rounded-full ${
           isRecording
