@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   CelebrationModal,
@@ -27,6 +28,7 @@ type FlowState =
   | { kind: "error"; message: string };
 
 export default function HomePage() {
+  const router = useRouter();
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
@@ -34,6 +36,17 @@ export default function HomePage() {
   const recorderRef = useRef<RecorderHandle | null>(null);
   const tickRef = useRef<number | null>(null);
   const [devMode] = useDevMode();
+
+  // Show onboarding on first visit — localhost only
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.location.hostname === "localhost" &&
+      !localStorage.getItem("plumes_onboarded")
+    ) {
+      router.replace("/onboarding");
+    }
+  }, [router]);
 
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {

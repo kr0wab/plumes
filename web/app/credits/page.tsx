@@ -1,4 +1,5 @@
 import { CreditBackdrop } from "./CreditBackdrop";
+import { OnboardingReset } from "./OnboardingReset";
 
 const RELEASE_DATE = new Date("2026-05-17").toLocaleDateString("en-GB", {
   day: "2-digit",
@@ -56,6 +57,8 @@ export default function CreditsPage() {
         </p>
 
         <p className="text-sm text-white/50 mt-auto">Made with ♥ in Madrid</p>
+
+        <OnboardingReset />
 
       </div>
     </>
