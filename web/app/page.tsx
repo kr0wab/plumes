@@ -429,10 +429,14 @@ function RandomRecordBackdrop() {
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
+      className="fixed inset-0 z-0 flex justify-center overflow-hidden pointer-events-none select-none"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={pick.src} alt="" className="w-full h-dvh object-cover object-center block" />
+      <img
+        src={pick.src}
+        alt=""
+        className="w-full max-w-md h-full object-cover object-center block"
+      />
     </div>
   );
 }

@@ -23,6 +23,10 @@ function useIsNight() {
 
 export function BottomNav() {
   const isNight = useIsNight();
+  const pathname = usePathname();
+
+  // Hide on the public landing page — it owns the whole viewport.
+  if (pathname === "/landing") return null;
 
   return (
     <nav

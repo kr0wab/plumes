@@ -109,14 +109,16 @@ export default function PreviewPage() {
       {/* Profile-style backdrop */}
       <div
         aria-hidden
-        className="fixed inset-0 z-0 pointer-events-none select-none"
-        style={{
-          backgroundColor: "#173d7e",
-          backgroundImage: "url(/backgrounds/profile-bg.svg)",
-          backgroundSize: "100% auto",
-          backgroundRepeat: "repeat-y",
-        }}
-      />
+        className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
+        style={{ backgroundColor: "#72A1C0" }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/backgrounds/profile-bg.svg"
+          alt=""
+          className="w-full max-w-md h-full object-cover object-top block"
+        />
+      </div>
 
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
       <h1 className="text-xl font-bold">Component preview</h1>

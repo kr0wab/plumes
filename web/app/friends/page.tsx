@@ -15,7 +15,7 @@ import { ChevronLeftIcon } from "@/components/Icons";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 
 export default function FriendsPage() {
-  usePageCanvas("#173d7e");
+  usePageCanvas("#72A1C0");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [friends, setFriends] = useState<FollowEntry[] | null>(null);
@@ -85,7 +85,7 @@ export default function FriendsPage() {
                   <a href={`/users/${f.uid}`} className="flex items-center gap-3 flex-1 min-w-0">
                     {f.photoURL ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={f.photoURL} alt={f.displayName ?? ""} className="w-10 h-10 rounded-full ring-1 ring-white/30 shrink-0" />
+                      <img src={f.photoURL} alt={f.displayName ?? ""} referrerPolicy="no-referrer" className="w-10 h-10 rounded-full ring-1 ring-white/30 shrink-0" />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-sm font-semibold text-white shrink-0">
                         {f.displayName?.[0] ?? "?"}
@@ -119,12 +119,14 @@ function Backdrop() {
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-0 pointer-events-none select-none"
-      style={{
-        backgroundImage: "url(/backgrounds/profile-bg.svg)",
-        backgroundSize: "100% auto",
-        backgroundRepeat: "repeat-y",
-      }}
-    />
+      className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/backgrounds/profile-bg.svg"
+        alt=""
+        className="w-full max-w-md h-full object-cover object-top block"
+      />
+    </div>
   );
 }

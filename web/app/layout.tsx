@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Bungee_Hairline, Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { AppHeader } from "@/components/AppHeader";
+import { AppMain } from "@/components/AppMain";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
@@ -60,18 +61,8 @@ export default function RootLayout({
       className={`${bungeeHairline.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <header className="relative z-10 px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 flex items-center justify-center">
-          <Link
-            href="/"
-            aria-label="plumes"
-            className="select-none text-[2.5rem] font-bold tracking-[0.25em] text-white uppercase [font-family:var(--font-bungee-hairline)]"
-          >
-            plumes
-          </Link>
-        </header>
-        <main className="flex-1 flex flex-col pb-[calc(env(safe-area-inset-bottom)+5rem)]">
-          {children}
-        </main>
+        <AppHeader />
+        <AppMain>{children}</AppMain>
         <BottomNav />
         <Analytics />
         <SpeedInsights />

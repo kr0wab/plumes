@@ -26,7 +26,7 @@ interface Props {
 
 export default function PublicProfilePage({ params }: Props) {
   const { uid: targetUid } = use(params);
-  usePageCanvas("#173d7e");
+  usePageCanvas("#72A1C0");
 
   const [viewer, setViewer] = useState<User | null | undefined>(undefined);
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
@@ -124,6 +124,7 @@ export default function PublicProfilePage({ params }: Props) {
               <img
                 src={profile.photoURL}
                 alt={profile.displayName ?? ""}
+                referrerPolicy="no-referrer"
                 className="w-16 h-16 rounded-full ring-2 ring-white/30 shrink-0"
               />
             ) : (
@@ -256,12 +257,14 @@ function Backdrop() {
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-0 pointer-events-none select-none"
-      style={{
-        backgroundImage: "url(/backgrounds/profile-bg.svg)",
-        backgroundSize: "100% auto",
-        backgroundRepeat: "repeat-y",
-      }}
-    />
+      className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/backgrounds/profile-bg.svg"
+        alt=""
+        className="w-full max-w-md h-full object-cover object-top block"
+      />
+    </div>
   );
 }

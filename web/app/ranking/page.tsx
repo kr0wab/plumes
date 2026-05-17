@@ -10,7 +10,7 @@ import { ChevronLeftIcon } from "@/components/Icons";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 
 export default function RankingPage() {
-  usePageCanvas("#173d7e");
+  usePageCanvas("#72A1C0");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
@@ -74,7 +74,7 @@ export default function RankingPage() {
                   </span>
                   {e.photoURL ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={e.photoURL} alt="" className="w-8 h-8 rounded-full shrink-0 ring-1 ring-white/30" />
+                    <img src={e.photoURL} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full shrink-0 ring-1 ring-white/30" />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-xs font-semibold shrink-0">
                       {e.displayName?.[0] ?? "?"}
@@ -110,12 +110,14 @@ function Backdrop() {
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-0 pointer-events-none select-none"
-      style={{
-        backgroundImage: "url(/backgrounds/profile-bg.svg)",
-        backgroundSize: "100% auto",
-        backgroundRepeat: "repeat-y",
-      }}
-    />
+      className="fixed inset-0 z-0 flex justify-center pointer-events-none select-none"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/backgrounds/profile-bg.svg"
+        alt=""
+        className="w-full max-w-md h-full object-cover object-top block"
+      />
+    </div>
   );
 }

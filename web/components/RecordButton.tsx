@@ -1,8 +1,24 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { MicIcon, StopIcon } from "./Icons";
+
+/** True between 22:00 and 06:00 local time. */
+function useIsNight() {
+  const [isNight, setIsNight] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const h = new Date().getHours();
+      setIsNight(h >= 22 || h < 6);
+    };
+    check();
+    const id = window.setInterval(check, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return isNight;
+}
 
 export interface RecordButtonProps {
   state: "idle" | "requesting" | "recording" | "analyzing";
@@ -28,6 +44,7 @@ export function RecordButton({
 
   const isRecording = state === "recording";
   const isIdle = state === "idle";
+  const isNight = useIsNight();
 
   return (
     <div className="flex flex-col items-center gap-5">
@@ -46,7 +63,9 @@ export function RecordButton({
         className={`relative h-44 w-44 rounded-full ${
           isRecording
             ? "bg-accent recording-ring"
-            : "bg-leaf hover:brightness-110"
+            : isNight
+              ? "bg-[#1a3d23] hover:brightness-125"
+              : "bg-leaf hover:brightness-110"
         } text-white shadow-xl shadow-leaf/20 disabled:opacity-60 disabled:cursor-not-allowed transition`}
       >
         <span className="relative z-10 flex items-center justify-center h-full">

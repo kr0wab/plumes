@@ -78,6 +78,7 @@ export default function FeedPage() {
       <FeedBackdrop />
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
+        <div aria-hidden className="h-[34vh] sm:h-64" />
 
         {hotspots.length > 0 && (
           <section className="flex flex-col gap-3">
@@ -294,7 +295,7 @@ function FriendByline({ friend, action }: { friend: FriendEvent["friend"]; actio
     <p className="text-xs text-foreground/60 flex items-center gap-1.5 min-w-0 mt-1">
       {friend.photoURL ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={friend.photoURL} alt="" className="w-3.5 h-3.5 rounded-full shrink-0" />
+        <img src={friend.photoURL} alt="" referrerPolicy="no-referrer" className="w-3.5 h-3.5 rounded-full shrink-0" />
       ) : (
         <span className="w-3.5 h-3.5 rounded-full bg-foreground/20 shrink-0" />
       )}

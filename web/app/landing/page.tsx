@@ -1,0 +1,415 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { motion } from "framer-motion";
+
+import { usePageCanvas } from "@/lib/usePageCanvas";
+
+/**
+ * Public landing page. Long-scroll with vertical scroll-snap so each gesture
+ * moves to the next section. Text fades and rises into view as each section
+ * becomes visible. Painterly, hairline typography.
+ *
+ * Backgrounds reuse the existing record-bg-*.svg family as placeholders.
+ */
+export default function LandingPage() {
+  usePageCanvas("#0a1a33");
+
+  return (
+    <div
+      className="fixed inset-0 overflow-y-auto overflow-x-hidden text-white"
+      style={{
+        scrollSnapType: "y mandatory",
+        WebkitOverflowScrolling: "touch",
+      }}
+    >
+      <Hero />
+      <Premise />
+      <ThreeMovements />
+      <Atlas />
+      <FellowTravelers />
+      <Closing />
+      <Footer />
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section primitives
+// ─────────────────────────────────────────────────────────────────────────────
+
+type ContentAnchor = "bottom-left" | "center" | "left" | "bottom-center";
+
+const CONTENT_OVERLAY: Record<ContentAnchor, string> = {
+  "bottom-left":
+    "radial-gradient(ellipse 80% 55% at 22% 78%, rgba(4,14,30,0.6) 0%, rgba(4,14,30,0) 70%)",
+  center:
+    "radial-gradient(ellipse 70% 55% at 50% 50%, rgba(4,14,30,0.55) 0%, rgba(4,14,30,0) 75%)",
+  left: "radial-gradient(ellipse 75% 55% at 25% 50%, rgba(4,14,30,0.55) 0%, rgba(4,14,30,0) 72%)",
+  "bottom-center":
+    "radial-gradient(ellipse 75% 50% at 50% 72%, rgba(4,14,30,0.55) 0%, rgba(4,14,30,0) 72%)",
+};
+
+interface SectionProps {
+  bg: string;
+  gradient?: string;
+  /** Where the text sits, used to anchor the legibility halo. */
+  contentAnchor?: ContentAnchor;
+  children: ReactNode;
+  /** Set false to opt out of scroll-snap (e.g. footer). */
+  snap?: boolean;
+  className?: string;
+}
+
+function Section({
+  bg,
+  gradient = "linear-gradient(to bottom, rgba(4,14,30,0.25) 0%, rgba(4,14,30,0.55) 50%, rgba(4,14,30,0.85) 100%)",
+  contentAnchor = "bottom-left",
+  children,
+  snap = true,
+  className = "",
+}: SectionProps) {
+  return (
+    <section
+      className={`relative w-full h-screen overflow-hidden ${className}`}
+      style={snap ? { scrollSnapAlign: "start", scrollSnapStop: "always" } : {}}
+    >
+      {/* Painterly background placeholder */}
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `url(${bg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center top",
+        }}
+      />
+      {/* Global section gradient (top→bottom darken) */}
+      <div aria-hidden className="absolute inset-0" style={{ background: gradient }} />
+      {/* Legibility halo behind the text */}
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{ background: CONTENT_OVERLAY[contentAnchor] }}
+      />
+      <div className="relative z-10 flex flex-col w-full h-full">{children}</div>
+    </section>
+  );
+}
+
+/** Wrap a block of text to fade + rise as the section enters the viewport. */
+function Reveal({
+  children,
+  delay = 0,
+  y = 28,
+}: {
+  children: ReactNode;
+  delay?: number;
+  y?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: false, amount: 0.4 }}
+      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-[10px] tracking-[0.32em] uppercase text-white/45">
+      {children}
+    </span>
+  );
+}
+
+function Headline({
+  children,
+  size = "xl",
+}: {
+  children: string;
+  size?: "lg" | "xl" | "2xl";
+}) {
+  const sizes = {
+    lg: "clamp(2.25rem, 8vw, 3rem)",
+    xl: "clamp(2.6rem, 10vw, 3.8rem)",
+    "2xl": "clamp(3rem, 12vw, 4.5rem)",
+  } as const;
+  return (
+    <h2
+      className="text-white whitespace-pre-line"
+      style={{
+        fontFamily: "var(--font-bungee-hairline)",
+        fontSize: sizes[size],
+        letterSpacing: "0.04em",
+        fontWeight: 400,
+        lineHeight: 1.06,
+        WebkitTextStroke: "0.9px currentColor",
+        textShadow: "0 0 0.5px currentColor",
+      }}
+    >
+      {children}
+    </h2>
+  );
+}
+
+function ArrowLink({
+  href,
+  children,
+  width = 36,
+}: {
+  href: string;
+  children: ReactNode;
+  width?: number;
+}) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-3 group">
+      <span className="text-xs tracking-[0.22em] uppercase text-white/90 group-hover:text-white transition-colors">
+        {children}
+      </span>
+      <span aria-hidden className="flex items-center gap-1">
+        <span
+          className="block h-[1px] bg-white/50 group-hover:bg-white transition-all duration-300"
+          style={{ width }}
+        />
+        <svg width="6" height="10" viewBox="0 0 6 10" fill="none" className="text-white/50 group-hover:text-white transition-colors">
+          <path d="M1 1l4 4-4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </Link>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sections
+// ─────────────────────────────────────────────────────────────────────────────
+
+function Hero() {
+  return (
+    <Section bg="/backgrounds/record-bg-10.svg" contentAnchor="bottom-left">
+      <div className="absolute top-[calc(env(safe-area-inset-top)+1.25rem)] left-6 z-10">
+        <motion.span
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.2, ease: "easeOut" }}
+          className="text-base tracking-[0.32em] uppercase text-white/85 inline-block"
+          style={{
+            fontFamily: "var(--font-bungee-hairline)",
+            WebkitTextStroke: "0.5px currentColor",
+          }}
+        >
+          plumes
+        </motion.span>
+      </div>
+
+      <div className="flex-1 flex flex-col justify-end px-7 pb-[14vh] max-w-xl">
+        <Reveal>
+          <Headline size="2xl">{"A field guide\nto the air\naround you"}</Headline>
+        </Reveal>
+        <Reveal delay={0.15}>
+          <p className="text-white/75 text-base leading-relaxed mt-6 max-w-sm">
+            A pocket atlas of birdsong. Step outside, listen, and begin recording
+            the travelers who pass through your world.
+          </p>
+        </Reveal>
+        <Reveal delay={0.3}>
+          <div className="mt-9">
+            <ArrowLink href="/" width={48}>Step into the field</ArrowLink>
+          </div>
+        </Reveal>
+        <Reveal delay={0.45}>
+          <p className="text-[10px] tracking-[0.22em] uppercase text-white/40 mt-7">
+            Free · in your browser · no install
+          </p>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+function Premise() {
+  return (
+    <Section
+      bg="/backgrounds/record-bg-11.svg"
+      gradient="linear-gradient(to bottom, rgba(4,14,30,0.55) 0%, rgba(4,14,30,0.75) 100%)"
+      contentAnchor="center"
+    >
+      <div className="flex-1 flex items-center justify-center px-8">
+        <Reveal>
+          <p
+            className="text-white text-center max-w-2xl leading-[1.18]"
+            style={{
+              fontFamily: "var(--font-bungee-hairline)",
+              fontSize: "clamp(1.75rem, 6vw, 2.6rem)",
+              letterSpacing: "0.03em",
+              fontWeight: 400,
+              WebkitTextStroke: "0.8px currentColor",
+              textShadow: "0 0 0.5px currentColor",
+            }}
+          >
+            The sky above you is busy with strangers.
+          </p>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+function ThreeMovements() {
+  const movements = [
+    { numeral: "I", title: "Listen.", body: "The world is full of small announcements. Most go unheard." },
+    { numeral: "II", title: "Record.", body: "Raise your device. Press a button. Let the moment in." },
+    { numeral: "III", title: "Discover.", body: "A name returns — common, uncommon, rare. The encounter is yours." },
+  ];
+
+  return (
+    <Section bg="/backgrounds/record-bg-night-2.svg" contentAnchor="left">
+      <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
+        <Reveal>
+          <Eyebrow>Three movements</Eyebrow>
+        </Reveal>
+
+        <div className="mt-10 space-y-10">
+          {movements.map((m, i) => (
+            <Reveal key={m.numeral} delay={0.1 + i * 0.12}>
+              <div className="flex gap-6">
+                <div
+                  className="text-white/50 shrink-0 pt-1"
+                  style={{
+                    fontFamily: "var(--font-bungee-hairline)",
+                    fontSize: "1.5rem",
+                    letterSpacing: "0.12em",
+                    WebkitTextStroke: "0.6px currentColor",
+                  }}
+                >
+                  {m.numeral}
+                </div>
+                <div>
+                  <h3
+                    className="text-white"
+                    style={{
+                      fontFamily: "var(--font-bungee-hairline)",
+                      fontSize: "1.75rem",
+                      letterSpacing: "0.03em",
+                      fontWeight: 400,
+                      WebkitTextStroke: "0.7px currentColor",
+                      textShadow: "0 0 0.5px currentColor",
+                    }}
+                  >
+                    {m.title}
+                  </h3>
+                  <p className="text-white/75 text-sm leading-relaxed tracking-wide mt-2 max-w-md">
+                    {m.body}
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Atlas() {
+  return (
+    <Section bg="/backgrounds/record-bg-7.svg" contentAnchor="left">
+      <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
+        <Reveal>
+          <Eyebrow>The collection</Eyebrow>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <div className="mt-5">
+            <Headline size="lg">{"An atlas\nof small encounters"}</Headline>
+          </div>
+        </Reveal>
+        <Reveal delay={0.22}>
+          <p className="text-white/75 text-base leading-relaxed mt-6 max-w-md">
+            Every confirmed sighting joins your collection — mapped, dated, and
+            yours. Watch your survey grow with each outing into the field.
+          </p>
+        </Reveal>
+        <Reveal delay={0.34}>
+          <div className="mt-8 rounded-2xl border border-white/20 bg-black/30 backdrop-blur-sm aspect-[4/3] flex items-center justify-center">
+            <span className="text-xs tracking-[0.24em] uppercase text-white/30">
+              [ collection mockup ]
+            </span>
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+function FellowTravelers() {
+  return (
+    <Section bg="/backgrounds/record-bg-1.svg" contentAnchor="left">
+      <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
+        <Reveal>
+          <Eyebrow>Fellow travelers</Eyebrow>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <div className="mt-5">
+            <Headline size="lg">{"You are not alone\nin the field"}</Headline>
+          </div>
+        </Reveal>
+        <Reveal delay={0.22}>
+          <p className="text-white/75 text-base leading-relaxed mt-6 max-w-md">
+            Share your survey with friends. Compare findings each week — a quiet
+            contest of patience, distance, and luck.
+          </p>
+        </Reveal>
+        <Reveal delay={0.34}>
+          <div className="mt-8 rounded-2xl border border-white/20 bg-black/30 backdrop-blur-sm aspect-[4/3] flex items-center justify-center">
+            <span className="text-xs tracking-[0.24em] uppercase text-white/30">
+              [ ranking mockup ]
+            </span>
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+function Closing() {
+  return (
+    <Section
+      bg="/backgrounds/record-bg-8.svg"
+      gradient="linear-gradient(to bottom, rgba(4,14,30,0.35) 0%, rgba(4,14,30,0.65) 60%, rgba(4,14,30,0.95) 100%)"
+      contentAnchor="bottom-center"
+    >
+      <div className="flex-1 flex flex-col items-center justify-center text-center px-8">
+        <Reveal>
+          <Headline size="xl">{"The first encounter\nis the hardest\nto forget"}</Headline>
+        </Reveal>
+        <Reveal delay={0.25}>
+          <div className="mt-12">
+            <ArrowLink href="/" width={56}>Begin</ArrowLink>
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer
+      className="relative w-full bg-[#04101f] text-white/45 text-[10px] tracking-[0.24em] uppercase"
+      style={{ scrollSnapAlign: "end" }}
+    >
+      <div className="max-w-2xl mx-auto px-8 py-10 flex items-center justify-center gap-6">
+        <span>Made in Madrid</span>
+        <span className="text-white/15">·</span>
+        <Link href="/credits" className="hover:text-white/70 transition-colors">
+          Credits
+        </Link>
+      </div>
+    </footer>
+  );
+}
