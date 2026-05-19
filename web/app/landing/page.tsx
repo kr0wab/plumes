@@ -78,11 +78,10 @@ function Section({
       {/* Painterly background placeholder */}
       <div
         aria-hidden
-        className="absolute inset-0"
+        className="absolute inset-0 bg-[position:center_top] md:bg-[position:center_10%]"
         style={{
           backgroundImage: `url(${bg})`,
           backgroundSize: "cover",
-          backgroundPosition: "center top",
         }}
       />
       {/* Global section gradient (top→bottom darken) */}

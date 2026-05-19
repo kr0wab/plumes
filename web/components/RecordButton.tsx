@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 import { MicIcon, StopIcon } from "./Icons";
 
@@ -45,6 +45,7 @@ export function RecordButton({
   const isRecording = state === "recording";
   const isIdle = state === "idle";
   const isNight = useIsNight();
+  const reducedMotion = useReducedMotion();
 
   return (
     <div className="flex flex-col items-center gap-5">
@@ -52,10 +53,10 @@ export function RecordButton({
         type="button"
         onClick={onClick}
         disabled={disabled || state === "requesting" || state === "analyzing"}
-        whileTap={{ scale: 0.94 }}
-        animate={isIdle ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+        whileTap={reducedMotion ? {} : { scale: 0.94 }}
+        animate={isIdle && !reducedMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }}
         transition={
-          isIdle
+          isIdle && !reducedMotion
             ? { duration: 3.8, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.2 }
         }

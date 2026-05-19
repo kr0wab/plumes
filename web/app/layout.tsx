@@ -29,7 +29,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "plumes — pocket birding",
   description:
-    "Record bird sounds, identify them with BirdNET, and grow your personal Pokédex of feathered friends.",
+    "A bird recognition game for curious ears. Step outside, listen, and build your personal atlas of every species you encounter.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -62,6 +62,12 @@ export default function RootLayout({
       className={`${bungeeHairline.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:rounded-full focus:bg-leaf focus:text-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold"
+        >
+          Skip to main content
+        </a>
         <AppHeader />
         <AppMain>{children}</AppMain>
         <InstallPrompt />

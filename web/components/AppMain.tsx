@@ -13,6 +13,7 @@ export function AppMain({ children }: { children: ReactNode }) {
 
   return (
     <main
+      id="main-content"
       className={
         ownsChrome
           ? "flex-1 flex flex-col"

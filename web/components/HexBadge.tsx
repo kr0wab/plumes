@@ -146,7 +146,7 @@ export function HexBadge({
             <path
               transform={`translate(${cx - lockSize / 2}, ${cy - lockSize / 2}) scale(${lockSize / 24})`}
               d={LOCK_ICON_PATH}
-              fill="rgba(255,255,255,0.35)"
+              fill="rgba(31,41,55,0.2)"
             />
           )}
         </svg>

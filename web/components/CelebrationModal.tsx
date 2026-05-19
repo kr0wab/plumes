@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 
 import { HexBadge } from "@/components/HexBadge";
@@ -224,10 +224,10 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
         </button>
       </div>
       <div className="p-4 space-y-0.5">
-        <h2 className="text-xl font-semibold leading-tight">{bird.commonName}</h2>
-        <p className="italic text-sm text-foreground/60">{bird.scientificName}</p>
+        <h2 className="text-xl font-semibold leading-tight text-white">{bird.commonName}</h2>
+        <p className="italic text-sm text-white/60">{bird.scientificName}</p>
         {bird.confidence != null && !bird.isNonBird && (
-          <p className="text-xs text-foreground/50 font-mono">{(bird.confidence * 100).toFixed(0)}% confidence</p>
+          <p className="text-xs text-white/50 font-mono">{(bird.confidence * 100).toFixed(0)}% confidence</p>
         )}
         {bird.isNonBird && (
           <p className="text-sm font-medium text-white pt-0.5">
@@ -248,8 +248,8 @@ function BadgeCard({ badge }: { badge: BadgeDef }) {
         <HexBadge badge={badge} earned R={72} idPrefix="cel" showTitle={false} />
       </ul>
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-semibold">{badge.title}</h2>
-        <p className="text-sm text-foreground/60">{badge.description}</p>
+        <h2 className="text-xl font-semibold text-white">{badge.title}</h2>
+        <p className="text-sm text-white/60">{badge.description}</p>
       </div>
     </div>
   );
@@ -264,6 +264,7 @@ function BirdsScreen({
   data: CelebrationData;
   onGreat: () => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const newCount = data.caught.filter((c) => c.isNewSpecies).length;
   const allNonBirds = data.caught.every((c) => c.isNonBird);
 
@@ -287,7 +288,7 @@ function BirdsScreen({
       transition={{ duration: 0.3 }}
       className="absolute inset-0 flex flex-col items-center justify-between px-5 pt-28 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
     >
-      <FeatherConfetti />
+      {!reducedMotion && <FeatherConfetti />}
 
       {/* Title */}
       <h1 className="relative z-10 text-2xl font-bold text-white text-center drop-shadow-lg px-4 leading-snug">
@@ -385,6 +386,9 @@ export function CelebrationModal({ data, onClose }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Bird caught"
           className="fixed inset-0 z-50 bg-black/35"
         >
           <AnimatePresence mode="wait">

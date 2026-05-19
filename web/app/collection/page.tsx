@@ -276,8 +276,8 @@ export default function CollectionPage() {
 
         {/* ── Header ── */}
         <header className="flex items-center justify-between rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-800">Collection</h1>
-          <span className="text-sm text-gray-800/60">
+          <h1 className="text-2xl font-semibold tracking-tight text-white">Collection</h1>
+          <span className="text-sm text-white/60">
             {albumEntries ? `${caughtMap.size} / ${albumEntries.length}` : `${caughtMap.size}`}
           </span>
         </header>
@@ -285,8 +285,8 @@ export default function CollectionPage() {
         {/* ── No home set (only shown when source=home and nothing loaded) ── */}
         {albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
           <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-2">
-            <p className="text-sm font-semibold text-gray-800">No home location set</p>
-            <p className="text-xs text-gray-800/60">Set your home location on the Profile page to see your home album.</p>
+            <p className="text-sm font-semibold text-white">No home location set</p>
+            <p className="text-xs text-white/60">Set your home location on the Profile page to see your home album.</p>
           </div>
         )}
 
@@ -303,14 +303,14 @@ export default function CollectionPage() {
                   onClick={() => canSwitchSource && setSourceExpanded((v) => !v)}
                   className="flex items-center gap-1.5 min-w-0 text-left"
                 >
-                  <span className="text-sm font-semibold text-gray-800 leading-tight truncate">
+                  <span className="text-sm font-semibold text-white leading-tight truncate">
                     {currentLabel}
                   </span>
                   {canSwitchSource && (
                     <svg
                       viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}
                       strokeLinecap="round" strokeLinejoin="round"
-                      className={`w-4 h-4 text-gray-800/50 shrink-0 transition-transform ${sourceExpanded ? "rotate-180" : ""}`}
+                      className={`w-4 h-4 text-white/50 shrink-0 transition-transform ${sourceExpanded ? "rotate-180" : ""}`}
                       aria-hidden
                     >
                       <path d="m6 9 6 6 6-6" />
@@ -323,7 +323,7 @@ export default function CollectionPage() {
                   type="button"
                   onClick={() => setAlbumInfoOpen(true)}
                   aria-label="About this album"
-                  className="shrink-0 w-5 h-5 rounded-full border border-white/40 text-gray-800/50 hover:text-gray-800 hover:border-white/70 transition-colors flex items-center justify-center text-[11px] font-semibold leading-none"
+                  className="shrink-0 w-5 h-5 rounded-full border border-white/40 text-white/50 hover:text-white hover:border-white/70 transition-colors flex items-center justify-center text-[11px] font-semibold leading-none relative after:absolute after:inset-[-12px] after:content-['']"
                 >
                   i
                 </button>
@@ -334,7 +334,7 @@ export default function CollectionPage() {
                 <button
                   type="button"
                   onClick={() => changeAlbumSource(otherSource)}
-                  className="mt-2 text-sm text-gray-800/60 hover:text-gray-800 transition-colors text-left"
+                  className="mt-2 text-sm text-white/60 hover:text-white transition-colors text-left"
                 >
                   {otherLabel}
                 </button>
@@ -379,7 +379,7 @@ export default function CollectionPage() {
                     }
                   });
                 }}
-                className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 border border-white/30 text-gray-800/70 hover:text-gray-800 transition-colors"
+                className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 border border-white/30 text-white/70 hover:text-white transition-colors"
               >
                 {collectionOnly ? "Show full album" : "Show captured"}
               </button>
@@ -395,7 +395,7 @@ export default function CollectionPage() {
             ))}
           </div>
         ) : albumEntries && albumEntries.length === 0 && albumSource === "local" ? (
-          <p className="text-gray-800/60 text-sm">Could not load regional species list. Make sure location access is enabled.</p>
+          <p className="text-white/60 text-sm">Could not load regional species list. Make sure location access is enabled.</p>
         ) : albumEntries ? (
           <>
             {filteredAlbumEntries && filteredAlbumEntries.length === 0 && collectionOnly ? (
@@ -423,6 +423,9 @@ export default function CollectionPage() {
 
       {albumInfoOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="album-info-title"
           className="fixed inset-0 z-50 flex items-center justify-center px-6 bg-black/50"
           onClick={() => setAlbumInfoOpen(false)}
         >
@@ -430,14 +433,14 @@ export default function CollectionPage() {
             className="w-full max-w-sm rounded-3xl bg-white/20 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-6 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="font-semibold text-gray-800">About this album</h2>
-            <p className="text-sm text-gray-800/80 leading-relaxed">
+            <h2 id="album-info-title" className="font-semibold text-white">About this album</h2>
+            <p className="text-sm text-white/80 leading-relaxed">
               This list shows all bird species that are expected to occur in your area this week, based on your location and the time of year.
             </p>
             <button
               type="button"
               onClick={() => setAlbumInfoOpen(false)}
-              className="w-full rounded-full bg-white/20 text-gray-800 text-sm font-medium py-2"
+              className="w-full rounded-full bg-white/20 text-white text-sm font-medium py-2"
             >
               Got it
             </button>
@@ -553,7 +556,7 @@ function CaughtAlbumCard({ species }: { species: Species }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-[11px] font-medium leading-tight line-clamp-2">{species.commonName}</p>
+        <p className="text-[11px] font-medium leading-tight line-clamp-2 text-gray-800">{species.commonName}</p>
       </div>
     </a>
   );
@@ -589,6 +592,9 @@ function FindOrderModal({
 }) {
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="find-order-title"
       className="fixed inset-0 z-50 flex items-end justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] bg-black/40"
       onClick={onClose}
     >
@@ -598,13 +604,13 @@ function FindOrderModal({
       >
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-semibold text-gray-800">Find {orderName} nearby</h2>
-            <p className="text-xs text-gray-800/60">eBird sightings within 50 km · last 30 days</p>
+            <h2 id="find-order-title" className="font-semibold text-white">Find {orderName} nearby</h2>
+            <p className="text-xs text-white/60">eBird sightings within 50 km · last 30 days</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full bg-white/20 text-gray-800 text-sm font-medium py-1.5 px-4"
+            className="rounded-full bg-white/20 text-white text-sm font-medium py-1.5 px-4"
           >
             Close
           </button>
@@ -612,12 +618,12 @@ function FindOrderModal({
 
         {loading && (
           <div className="h-64 w-full rounded-2xl bg-white/10 animate-pulse flex items-center justify-center">
-            <p className="text-sm text-gray-800/50">Searching nearby…</p>
+            <p className="text-sm text-white/50">Searching nearby…</p>
           </div>
         )}
 
         {!loading && hotspots && hotspots.length === 0 && (
-          <p className="text-sm text-gray-800/60 text-center py-8">
+          <p className="text-sm text-white/60 text-center py-8">
             No recent sightings found in your area.
           </p>
         )}
@@ -638,13 +644,13 @@ function FindOrderModal({
               {hotspots.slice(0, 8).map((h) => (
                 <li key={h.locId} className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">{h.locName}</p>
-                    <p className="text-xs text-gray-800/50 truncate">
+                    <p className="text-sm font-medium text-white truncate">{h.locName}</p>
+                    <p className="text-xs text-white/50 truncate">
                       {h.speciesSeen.slice(0, 3).join(", ")}
                       {h.speciesSeen.length > 3 ? ` +${h.speciesSeen.length - 3} more` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-mono text-gray-800/60">{h.count}×</span>
+                  <span className="shrink-0 text-xs font-mono text-white/60">{h.count}×</span>
                 </li>
               ))}
             </ul>
@@ -671,12 +677,12 @@ function SelectFilter({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-xl bg-white/10 border border-white/30 text-sm pl-3 pr-8 py-1.5 text-gray-800/80"
+        className="w-full appearance-none rounded-xl bg-white/10 border border-white/30 text-sm pl-3 pr-8 py-1.5 text-white/80"
       >
         {children}
       </select>
       <svg
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-800/40"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40"
         viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
         aria-hidden
       >
@@ -701,8 +707,8 @@ function RarityChip({
       onClick={onClick}
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium border transition ${
         active
-          ? "bg-leaf text-gray-800 border-leaf"
-          : "bg-white/10 border-white/30 text-gray-800/70"
+          ? "bg-leaf text-white border-leaf"
+          : "bg-white/10 border-white/30 text-white/70"
       }`}
     >
       {label}
@@ -713,8 +719,8 @@ function RarityChip({
 function EmptyState() {
   return (
     <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-6 text-center space-y-3">
-      <p className="font-medium text-gray-800">Your nest is empty</p>
-      <p className="text-sm text-gray-800/60">
+      <p className="font-medium text-white">Your nest is empty</p>
+      <p className="text-sm text-white/60">
         Head out, listen for a song, and tap the mic to add your first bird.
       </p>
       <Link href="/" className="inline-block rounded-full bg-leaf text-gray-800 font-medium py-2 px-5">

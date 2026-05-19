@@ -189,6 +189,32 @@ export async function restoreFromCloud(
 }
 
 /**
+ * Permanently deletes all Firestore data for a user.
+ * Subcollections (sightings, species, meta, following) are deleted in batches,
+ * then the root /users/{uid} document is deleted last.
+ * Call this before deleteUser(auth) so the user is still authenticated.
+ */
+export async function deleteUserData(uid: string): Promise<void> {
+  const fs = firebaseDB();
+  const SUBCOLLECTIONS = ["sightings", "species", "meta", "following"];
+
+  // Firestore batches are capped at 500 ops. Delete each subcollection in
+  // chunks so we stay under the limit regardless of collection size.
+  for (const sub of SUBCOLLECTIONS) {
+    const snap = await getDocs(collection(fs, "users", uid, sub));
+    const refs = snap.docs.map((d) => d.ref);
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = writeBatch(fs);
+      refs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    }
+  }
+
+  // Delete the root user document (public profile).
+  await deleteDoc(doc(fs, "users", uid));
+}
+
+/**
  * Returns the number of species documents stored in Firestore for this user.
  * Used to detect "already has cloud data" vs "first upload".
  */

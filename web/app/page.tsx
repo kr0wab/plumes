@@ -25,7 +25,7 @@ type FlowState =
   | { kind: "recording"; remainingSec: number }
   | { kind: "analyzing"; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null }
   | { kind: "matched"; matches: Match[]; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null; localSpecies: Set<string> }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; title?: string };
 
 export default function HomePage() {
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
@@ -47,6 +47,14 @@ export default function HomePage() {
     setOnboarded(true);
   }, []);
 
+  // Location consent — shown once before the first geolocation request.
+  // null = not yet checked, false = show prompt, true = already consented.
+  const [locationConsented, setLocationConsented] = useState<boolean | null>(null);
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+  useEffect(() => {
+    setLocationConsented(localStorage.getItem("plumes_location_consent") === "1");
+  }, []);
+
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {
     return () => {
@@ -61,16 +69,27 @@ export default function HomePage() {
   }, []);
 
   const handleStart = useCallback(async () => {
+    // Show the location consent prompt on the very first recording attempt.
+    // Read directly from localStorage to avoid stale closure issues.
+    if (localStorage.getItem("plumes_location_consent") !== "1") {
+      setShowLocationPrompt(true);
+      return;
+    }
     setFlow({ kind: "requesting" });
     let handle: RecorderHandle;
     try {
       handle = await startRecording();
     } catch (err) {
-      const message =
-        err instanceof Error
+      const isDenied =
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+      const message = isDenied
+        ? "To identify birds, plumes needs access to your microphone. Please allow it in your browser settings and try again."
+        : err instanceof Error
           ? err.message
           : "Could not access the microphone.";
-      setFlow({ kind: "error", message });
+      const title = isDenied ? "Microphone access needed" : "Hmm, something went wrong";
+      setFlow({ kind: "error", message, title });
       return;
     }
     recorderRef.current = handle;
@@ -189,8 +208,20 @@ export default function HomePage() {
           }
           return;
         }
-        // All matches below threshold → fall through to show MatchPanel
-        // so the user can still pick something manually.
+        // All matches below threshold → show "No bird detected" card.
+        setFlow({
+          kind: "matched",
+          matches: [],
+          audioUrl,
+          blob: result.blob,
+          mimeType: result.mimeType,
+          durationSec: result.durationSec,
+          recordedAt,
+          lat,
+          lon,
+          localSpecies,
+        });
+        return;
       }
 
       setFlow({
@@ -216,6 +247,15 @@ export default function HomePage() {
       });
     }
   }, [devMode]);
+
+  const acceptLocation = useCallback(() => {
+    localStorage.setItem("plumes_location_consent", "1");
+    setLocationConsented(true);
+    setShowLocationPrompt(false);
+    // Proceed with the recording that was originally requested.
+    // getFix() handles browser denial gracefully — no need to branch here.
+    setTimeout(() => handleStart(), 0);
+  }, [handleStart]);
 
   const handleStopEarly = useCallback(() => {
     recorderRef.current?.stopEarly();
@@ -302,6 +342,7 @@ export default function HomePage() {
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
+      <h1 className="sr-only">Record a bird</h1>
       {onboarded === false && (
         <OnboardingFlow onComplete={completeOnboarding} />
       )}
@@ -336,8 +377,8 @@ export default function HomePage() {
 
           {flow.kind === "error" && (
             <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-3 w-full">
-              <h2 className="font-semibold">Hmm, something went wrong</h2>
-              <p className="text-sm text-foreground/70">{flow.message}</p>
+              <h2 className="font-semibold text-white">{flow.title ?? "Hmm, something went wrong"}</h2>
+              <p className="text-sm text-white/70">{flow.message}</p>
               <button
                 type="button"
                 onClick={() => setFlow({ kind: "idle" })}
@@ -347,6 +388,44 @@ export default function HomePage() {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {showLocationPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="location-prompt-title"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-5 pb-8 sm:pb-0 bg-black/40 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white/15 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-6 flex flex-col gap-4">
+            <div className="space-y-1.5">
+              <h2 id="location-prompt-title" className="text-lg font-semibold text-white">Location access</h2>
+              <p className="text-sm text-white/75 leading-relaxed">
+                plumes uses your location to identify which birds are expected in your area and to tag your sightings on a map. Your coordinates are stored only on your device.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => acceptLocation()}
+                className="w-full rounded-full bg-leaf text-white font-semibold py-3"
+              >
+                Allow location
+              </button>
+              <button
+                type="button"
+                onClick={() => acceptLocation()}
+                className="w-full rounded-full bg-white/10 text-white/70 font-medium py-3 text-sm"
+              >
+                Continue without location
+              </button>
+            </div>
+            <p className="text-xs text-white/40 text-center">
+              Under 16? Please ask a parent or guardian before continuing.{" "}
+              <a href="/privacy" className="underline underline-offset-2">Privacy Policy</a>.
+            </p>
+          </div>
         </div>
       )}
 

@@ -51,10 +51,10 @@ export function MatchPanel({
   if (matches.length === 0) {
     return (
       <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-4 text-center">
-        <h2 className="text-lg font-semibold">No bird detected</h2>
-        <p className="text-sm text-foreground/70">
-          BirdNET couldn&rsquo;t pick out a species. Try recording closer to
-          the bird, or in a quieter spot.
+        <h2 className="text-lg font-semibold text-white">No bird detected</h2>
+        <p className="text-sm text-white/70">
+          No species could be identified. Try recording closer to the bird,
+          or in a quieter spot.
         </p>
         <audio src={audioUrl} controls className="w-full" />
         <button
@@ -88,12 +88,12 @@ export function MatchPanel({
   return (
     <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-4">
       <div>
-        <p className="text-xs uppercase tracking-wide text-foreground/60">
+        <p className="text-xs uppercase tracking-wide text-white/60">
           {confident.length > 1
             ? `${confident.length} birds heard`
             : "We heard…"}
         </p>
-        <h2 className="text-lg font-semibold leading-tight">
+        <h2 className="text-lg font-semibold leading-tight text-white">
           Pick the ones you want to keep
         </h2>
       </div>
@@ -113,7 +113,7 @@ export function MatchPanel({
 
       {weak.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-foreground/60 select-none">
+          <summary className="cursor-pointer text-white/60 select-none">
             Less certain ({weak.length})
           </summary>
           <ul className="mt-2 space-y-2">
@@ -143,7 +143,7 @@ export function MatchPanel({
           type="button"
           onClick={onDiscard}
           disabled={busy}
-          className="rounded-full bg-surface-muted text-foreground/80 font-medium px-4"
+          className="rounded-full bg-white/15 text-white font-medium px-4"
         >
           Discard
         </button>
@@ -179,14 +179,14 @@ function MatchRow({
           className="h-5 w-5 accent-[var(--leaf)]"
         />
         <div className="flex-1 min-w-0">
-          <p className="font-medium leading-tight truncate">
+          <p className="font-medium leading-tight truncate text-white">
             {match.commonName}
           </p>
-          <p className="italic text-xs text-foreground/55 truncate">
+          <p className="italic text-xs text-white/55 truncate">
             {match.scientificName}
           </p>
         </div>
-        <span className="font-mono text-sm tabular-nums text-foreground/70">
+        <span className="font-mono text-sm tabular-nums text-white/70">
           {(match.confidence * 100).toFixed(0)}%
         </span>
       </label>

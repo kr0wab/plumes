@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useState } from "react";
 import {
+  deleteUser,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -26,6 +27,7 @@ import {
   getFollowing,
   writeUserProfile,
   fetchWeeklyRareLeaderboard,
+  deleteUserData,
   type SyncProgress,
   type LeaderboardEntry,
 } from "@/lib/cloudSync";
@@ -87,7 +89,7 @@ export default function ProfilePage() {
   return (
     <>
       <ProfileBackdrop />
-      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-4 text-gray-800">
+      <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-4 text-white">
         <div aria-hidden className="h-[34vh] sm:h-64" />
         <CloudSyncCard />
 
@@ -126,7 +128,7 @@ export default function ProfilePage() {
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
           <header className="flex items-baseline justify-between">
             <h2 className="font-semibold">Badges</h2>
-            <span className="text-xs text-gray-800/60">
+            <span className="text-xs text-white/60">
               {earned.size} / {BADGES.filter((b) => !b.hidden).length}
             </span>
           </header>
@@ -146,7 +148,7 @@ export default function ProfilePage() {
           <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
             <header className="flex items-baseline justify-between">
               <h2 className="font-semibold">Secret Finds</h2>
-              <span className="text-xs text-gray-800/60">
+              <span className="text-xs text-white/60">
                 {earnedSecrets.size} / {SECRET_BADGES.length}
               </span>
             </header>
@@ -164,15 +166,15 @@ export default function ProfilePage() {
           </section>
         )}
 
-        <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-gray-800">
+        <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
 
         <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <p className="text-sm font-medium text-gray-800">Dev Mode</p>
-              <p className="text-xs text-gray-800/50">Shows identification panel and preview page</p>
+              <p className="text-sm font-medium text-white">Dev Mode</p>
+              <p className="text-xs text-white/50">Shows identification panel and preview page</p>
             </div>
             <button
               type="button"
@@ -189,19 +191,30 @@ export default function ProfilePage() {
           {devMode && (
             <Link
               href="/preview"
-              className="block text-center text-sm text-gray-800/70 underline underline-offset-2"
+              className="block text-center text-sm text-white/70 underline underline-offset-2"
             >
               Open Preview Page →
             </Link>
           )}
         </section>
 
+        <ExportDataButton />
+
         <Link
           href="/credits"
-          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-gray-800 text-center"
+          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
         >
           Credits
         </Link>
+
+        <Link
+          href="/privacy"
+          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
+        >
+          Privacy Policy
+        </Link>
+
+        <DeleteAccountSection />
       </div>
 
       {selectedBadge && (
@@ -215,6 +228,134 @@ export default function ProfilePage() {
   );
 }
 
+
+// ─── Delete account ───────────────────────────────────────────────────────────
+
+// ─── Export data ──────────────────────────────────────────────────────────────
+
+function ExportDataButton() {
+  const [busy, setBusy] = useState(false);
+
+  async function handleExport() {
+    setBusy(true);
+    try {
+      const [sightings, species, meta] = await Promise.all([
+        db().sightings.toArray(),
+        db().species.toArray(),
+        db().meta.toArray(),
+      ]);
+
+      // Strip audio blobs — they can't be JSON-serialised and are large.
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        sightings: sightings.map(({ audioBlob: _blob, ...rest }) => rest),
+        species,
+        meta,
+      };
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `plumes-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleExport}
+      disabled={busy}
+      className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50"
+    >
+      {busy ? "Preparing export…" : "Export my data"}
+    </button>
+  );
+}
+
+function DeleteAccountSection() {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => onAuthStateChanged(firebaseAuth(), setUser), []);
+
+  // Not signed in — nothing to delete.
+  if (!user) return null;
+
+  async function handleDelete() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      // Wipe local IndexedDB data.
+      await db().sightings.clear();
+      await db().species.clear();
+      await db().meta.clear();
+      // Delete all Firestore documents before the auth account is removed,
+      // while the user is still authenticated and security rules allow it.
+      await deleteUserData(user.uid);
+      // Delete the Firebase Auth account. This will fail with
+      // "requires-recent-login" if the session is old — surface that clearly.
+      await deleteUser(user);
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code;
+      if (code === "auth/requires-recent-login") {
+        setError("For security, please sign out and sign back in before deleting your account.");
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+      setBusy(false);
+      setConfirming(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 flex flex-col gap-3">
+      {!confirming ? (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="text-sm font-medium text-red-400 text-center w-full"
+        >
+          Delete account
+        </button>
+      ) : (
+        <>
+          <p className="text-sm text-white text-center">
+            This will permanently delete your account and all local data. This cannot be undone.
+          </p>
+          {error && <p className="text-xs text-red-400 text-center">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => { setConfirming(false); setError(null); }}
+              disabled={busy}
+              className="flex-1 rounded-full bg-white/20 text-white text-sm font-medium py-2.5 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={busy}
+              className="flex-1 rounded-full bg-red-500 text-white text-sm font-semibold py-2.5 disabled:opacity-50"
+            >
+              {busy ? "Deleting…" : "Yes, delete"}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Home location row — rendered inside the CloudSyncCard when signed in. */
 function HomeLocationInline() {
@@ -257,21 +398,21 @@ function HomeLocationInline() {
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <p className="text-sm font-medium text-gray-800">Home location</p>
+        <p className="text-sm font-medium text-white">Home location</p>
         {place ? (
-          <p className="text-xs text-gray-800/60 mt-0.5">
+          <p className="text-xs text-white/60 mt-0.5">
             {place}
             {flag && <span className="ml-1">{flag}</span>}
           </p>
         ) : (
-          <p className="text-xs text-gray-800/40 mt-0.5">Defines your default album</p>
+          <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
         )}
       </div>
       <button
         type="button"
         onClick={handleSet}
         disabled={saving}
-        className="shrink-0 rounded-full bg-white/20 border border-white/30 text-gray-800 text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
+        className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
       >
         {saving ? "Locating…" : home ? "Update" : "Set"}
       </button>
@@ -307,13 +448,13 @@ function LocationBackfillCard({
     <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Location backfill</h2>
-        <span className="text-xs text-gray-800/60 shrink-0">
+        <span className="text-xs text-white/60 shrink-0">
           {candidates} missing
         </span>
       </header>
       {!progress && !running && (
         <>
-          <p className="text-sm text-gray-800/70">
+          <p className="text-sm text-white/70">
             Older sightings only have raw coordinates. Look up city &amp;
             country for them now? Uses{" "}
             <a
@@ -343,7 +484,7 @@ function LocationBackfillCard({
                 Looking up <span className="font-mono">{progress.done}</span> /{" "}
                 <span className="font-mono">{progress.total}</span>
                 {progress.lastResolved && (
-                  <span className="text-gray-800/60">
+                  <span className="text-white/60">
                     {" "}
                     · last: {progress.lastResolved}
                   </span>
@@ -498,7 +639,7 @@ function CloudSyncCard() {
       <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
         <div>
           <h2 className="font-semibold">Create an account</h2>
-          <p className="text-xs text-gray-800/60 mt-0.5">
+          <p className="text-xs text-white/60 mt-0.5">
             Sign in with Google to back up your collection and restore it on any device.
           </p>
         </div>
@@ -519,6 +660,10 @@ function CloudSyncCard() {
         {migration.kind === "error" && (
           <p className="text-xs text-red-300">{migration.message}</p>
         )}
+        <p className="text-xs text-white/40 text-center">
+          By signing in you agree to your collection being stored in the cloud.{" "}
+          <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+        </p>
       </section>
     );
   }
@@ -539,15 +684,15 @@ function CloudSyncCard() {
               className="w-10 h-10 rounded-full shrink-0 ring-2 ring-white/30"
             />
           ) : (
-            <div className="w-10 h-10 rounded-full shrink-0 bg-white/20 flex items-center justify-center text-gray-800 font-semibold text-sm">
+            <div className="w-10 h-10 rounded-full shrink-0 bg-white/20 flex items-center justify-center text-white font-semibold text-sm">
               {user.displayName?.[0] ?? user.email?.[0] ?? "?"}
             </div>
           )}
           <div className="min-w-0">
             {user.displayName && (
-              <p className="text-sm font-semibold text-gray-800 truncate">{user.displayName}</p>
+              <p className="text-sm font-semibold text-white truncate">{user.displayName}</p>
             )}
-            <p className="text-xs text-gray-800/60 truncate">{user.email}</p>
+            <p className="text-xs text-white/60 truncate">{user.email}</p>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -562,7 +707,7 @@ function CloudSyncCard() {
                 navigator.clipboard.writeText(url).catch(() => {});
               }
             }}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-gray-800/70 hover:text-gray-800 hover:bg-white/20 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
           >
             <ShareIcon className="w-4 h-4" />
           </button>
@@ -570,7 +715,7 @@ function CloudSyncCard() {
             type="button"
             aria-label="Sign out"
             onClick={handleSignOut}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-gray-800/70 hover:text-gray-800 hover:bg-white/20 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
           >
             <SignOutIcon className="w-4 h-4" />
           </button>
@@ -579,12 +724,12 @@ function CloudSyncCard() {
 
       {/* Migration prompts */}
       {migration.kind === "checking" && (
-        <p className="text-xs text-gray-800/50 animate-pulse">Checking cloud…</p>
+        <p className="text-xs text-white/50 animate-pulse">Checking cloud…</p>
       )}
 
       {migration.kind === "prompt-upload" && (
         <div className="space-y-2">
-          <p className="text-sm text-gray-800/80">
+          <p className="text-sm text-white/80">
             Back up your <span className="font-semibold">{migration.localCount} species</span> to the cloud?
           </p>
           <button
@@ -594,7 +739,7 @@ function CloudSyncCard() {
           >
             Back up now
           </button>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-gray-800/40 hover:text-gray-800/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
             Dismiss
           </button>
         </div>
@@ -602,7 +747,7 @@ function CloudSyncCard() {
 
       {migration.kind === "prompt-restore" && (
         <div className="space-y-2">
-          <p className="text-sm text-gray-800/80">
+          <p className="text-sm text-white/80">
             Restore your <span className="font-semibold">{migration.cloudCount} species</span> from the cloud?
           </p>
           <button
@@ -612,7 +757,7 @@ function CloudSyncCard() {
           >
             Restore now
           </button>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-gray-800/40 hover:text-gray-800/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
             Dismiss
           </button>
         </div>
@@ -620,14 +765,14 @@ function CloudSyncCard() {
 
       {migration.kind === "prompt-conflict" && (
         <div className="space-y-2">
-          <p className="text-sm text-gray-800/80">
+          <p className="text-sm text-white/80">
             This device has <span className="font-semibold">{migration.localCount}</span> species locally; cloud has <span className="font-semibold">{migration.cloudCount}</span>.
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => runUpload(uid)}
-              className="flex-1 rounded-full bg-white/20 border border-white/30 text-gray-800 text-xs font-medium py-2 active:scale-95 transition-transform"
+              className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 active:scale-95 transition-transform"
             >
               Upload local → cloud
             </button>
@@ -639,7 +784,7 @@ function CloudSyncCard() {
               Restore cloud → device
             </button>
           </div>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-gray-800/40 hover:text-gray-800/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
             Dismiss
           </button>
         </div>
@@ -647,7 +792,7 @@ function CloudSyncCard() {
 
       {migration.kind === "syncing" && (
         <div className="space-y-1.5">
-          <p className="text-xs text-gray-800/60">
+          <p className="text-xs text-white/60">
             {migration.progress.total > 0
               ? `${migration.progress.done} / ${migration.progress.total}`
               : "Preparing…"}
@@ -675,11 +820,11 @@ function CloudSyncCard() {
 
       {migration.kind === "idle" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-gray-800/40">Syncing automatically after each recording.</p>
+          <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
           <button
             type="button"
             onClick={() => runUpload(uid)}
-            className="shrink-0 text-xs text-gray-800/60 hover:text-gray-800 underline underline-offset-2 transition-colors"
+            className="shrink-0 text-xs text-white/60 hover:text-white underline underline-offset-2 transition-colors"
           >
             Back up now
           </button>
@@ -727,9 +872,9 @@ function WeeklyLeaderboardSection() {
       href="/ranking"
       className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
     >
-      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-gray-800/40 text-2xl leading-none" aria-hidden>›</span>
+      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="text-xs uppercase tracking-wide text-gray-800/60">Weekly ranking</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">Weekly ranking</div>
     </Link>
   );
 }
@@ -758,9 +903,9 @@ function FriendsSection() {
       href="/friends"
       className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
     >
-      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-gray-800/40 text-2xl leading-none" aria-hidden>›</span>
+      <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{count ?? 0}</div>
-      <div className="text-xs uppercase tracking-wide text-gray-800/60">Friends</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">Friends</div>
     </Link>
   );
 }
@@ -780,7 +925,7 @@ function Stat({
         {value}
         {suffix}
       </div>
-      <div className="text-xs uppercase tracking-wide text-gray-800/60">
+      <div className="text-xs uppercase tracking-wide text-white/60">
         {label}
       </div>
     </div>
