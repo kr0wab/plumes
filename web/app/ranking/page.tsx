@@ -49,7 +49,7 @@ export default function RankingPage() {
             <span className="text-xs text-white/50">Resets Monday</span>
           </header>
           <p className="text-[11px] text-white/40 -mt-1">
-            1 pt common · 2 uncommon · 3 rare · 5 epic · 10 legendary
+            1 · 2 · 3 · 5 · 10 pts per sighting — ×2 for first-ever catches
           </p>
 
           {user === undefined || entries === null ? (

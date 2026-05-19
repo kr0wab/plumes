@@ -377,9 +377,9 @@ export interface LeaderboardEntry {
 }
 
 /**
- * Points awarded per first-catch by rarity tier. Filled in to give each tier
- * meaningfully more weight than the last while keeping legendary the obvious
- * top prize. unknown/captive earn nothing (no-GPS or zoo birds).
+ * Points awarded per sighting by rarity tier. Every sighting scores points;
+ * first-ever catches of a species earn a ×2 multiplier on that sighting.
+ * unknown/captive earn nothing (no-GPS or zoo birds).
  */
 const TIER_POINTS: Record<string, number> = {
   common: 1,
@@ -409,12 +409,15 @@ function startOfCurrentWeekISO(): string {
 }
 
 /**
- * Friends-only weekly leaderboard ranking by a composite score: 1 pt per
- * common, 2 pt per uncommon, 3 pt per rare, 5 pt per epic, 10 pt per
- * legendary — counted from species first-caught since Monday 00:00 of the
- * current week. Resets every Monday at midnight (local time).
+ * Friends-only weekly leaderboard.
  *
- * Cost: 1 query per participant (self + friends). Easily within free tier.
+ * Scoring: every sighting recorded since Monday 00:00 (local time) earns
+ * TIER_POINTS[rarityTier] points. Sightings where the species was caught for
+ * the very first time (species.firstCaughtAt >= cutoff) earn ×2 on that
+ * first sighting — subsequent repeat sightings of the same new species score
+ * normally.
+ *
+ * Cost: 2 queries per participant (sightings + species). Easily within free tier.
  */
 export async function fetchWeeklyRareLeaderboard(myUid: string): Promise<LeaderboardEntry[]> {
   const fs = firebaseDB();
@@ -439,20 +442,43 @@ export async function fetchWeeklyRareLeaderboard(myUid: string): Promise<Leaderb
   const entries = await Promise.all(
     participants.map(async (p): Promise<LeaderboardEntry> => {
       try {
-        // Inequality + orderBy on the same field is allowed without a composite
-        // index. Tier points are applied client-side.
-        const snap = await getDocs(
-          query(
-            collection(fs, "users", p.uid, "species"),
-            where("firstCaughtAt", ">=", cutoff),
-            orderBy("firstCaughtAt", "desc"),
+        // Fetch sightings this week + all species in parallel.
+        const [sightingsSnap, speciesSnap] = await Promise.all([
+          getDocs(
+            query(
+              collection(fs, "users", p.uid, "sightings"),
+              where("recordedAt", ">=", cutoff),
+              orderBy("recordedAt", "asc"), // asc so we hit the first sighting first
+            ),
           ),
-        );
-        let score = 0;
-        for (const d of snap.docs) {
+          getDocs(collection(fs, "users", p.uid, "species")),
+        ]);
+
+        // Build a map: scientificName → { tier, firstCaughtAt }
+        const speciesMap = new Map<string, { tier: string; firstCaughtAt: string }>();
+        for (const d of speciesSnap.docs) {
           const s = d.data() as Species;
-          score += TIER_POINTS[s.rarityTier] ?? 0;
+          speciesMap.set(s.scientificName, {
+            tier: s.rarityTier,
+            firstCaughtAt: s.firstCaughtAt,
+          });
         }
+
+        // Score every sighting; ×2 for the first sighting of a brand-new species.
+        let score = 0;
+        const firstCatchBonusUsed = new Set<string>();
+        for (const d of sightingsSnap.docs) {
+          const sighting = d.data() as Pick<Sighting, "scientificName" | "recordedAt">;
+          const sp = speciesMap.get(sighting.scientificName);
+          if (!sp) continue;
+          const pts = TIER_POINTS[sp.tier] ?? 0;
+          const isFirstEver =
+            sp.firstCaughtAt >= cutoff &&
+            !firstCatchBonusUsed.has(sighting.scientificName);
+          score += isFirstEver ? pts * 2 : pts;
+          if (isFirstEver) firstCatchBonusUsed.add(sighting.scientificName);
+        }
+
         return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score, isSelf: p.isSelf };
       } catch {
         return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score: 0, isSelf: p.isSelf };
