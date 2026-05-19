@@ -335,21 +335,140 @@ function Atlas() {
           </p>
         </Reveal>
         <Reveal delay={0.34}>
-          <div className="mt-8 rounded-2xl border border-white/20 bg-black/30 backdrop-blur-sm aspect-[4/3] flex items-center justify-center">
-            <span className="text-xs tracking-[0.24em] uppercase text-white/30">
-              [ collection mockup ]
-            </span>
-          </div>
+          <FloatingCollectionCards />
         </Reveal>
       </div>
     </Section>
   );
 }
 
+/**
+ * Three faux species cards drifting in formation — replaces the static
+ * mockup. Each card has its own rotation, float amplitude, and timing
+ * so the trio breathes without ever feeling synchronized.
+ */
+function FloatingCollectionCards() {
+  const cards = [
+    {
+      common: "European Robin",
+      sci: "Erithacus rubecula",
+      tier: "Common",
+      tierClass: "bg-sky-400/30 text-sky-50 ring-sky-200/40",
+      gradient: "linear-gradient(140deg, #b9d0e6 0%, #4f6b8a 55%, #1f3550 100%)",
+      image:
+        "https://commons.wikimedia.org/wiki/Special:FilePath/Erithacus_rubecula_with_cocked_head.jpg?width=512",
+      baseRotate: -7,
+      wobble: 2,
+      yAmp: -10,
+      duration: 5.6,
+      delay: 0,
+      left: "2%",
+      top: "12%",
+    },
+    {
+      common: "Pileated Woodpecker",
+      sci: "Dryocopus pileatus",
+      tier: "Rare",
+      tierClass: "bg-emerald-400/30 text-emerald-50 ring-emerald-200/40",
+      gradient: "linear-gradient(140deg, #f3cf90 0%, #b67d3f 55%, #4d2b16 100%)",
+      image:
+        "https://commons.wikimedia.org/wiki/Special:FilePath/Pileated_Woodpecker.jpg?width=512",
+      baseRotate: 4,
+      wobble: 1.4,
+      yAmp: -7,
+      duration: 4.9,
+      delay: 0.9,
+      left: "30%",
+      top: "0%",
+    },
+    {
+      common: "Eurasian Hoopoe",
+      sci: "Upupa epops",
+      tier: "Legendary",
+      tierClass: "bg-amber-300/30 text-amber-50 ring-amber-200/45",
+      gradient: "linear-gradient(140deg, #f5d8a4 0%, #c98a3f 50%, #3a2316 100%)",
+      image:
+        "https://commons.wikimedia.org/wiki/Special:FilePath/Upupa_epops_1_Luc_Viatour.jpg?width=512",
+      baseRotate: -3,
+      wobble: 1.8,
+      yAmp: -12,
+      duration: 6.2,
+      delay: 1.6,
+      left: "58%",
+      top: "16%",
+    },
+  ];
+
+  return (
+    <div className="relative w-full aspect-[4/3] mt-8 select-none">
+      {cards.map((c, i) => (
+        <motion.div
+          key={i}
+          initial={{ y: 0, rotate: c.baseRotate, opacity: 0, scale: 0.94 }}
+          whileInView={{
+            opacity: 1,
+            scale: 1,
+            y: [0, c.yAmp, 0],
+            rotate: [
+              c.baseRotate,
+              c.baseRotate + c.wobble,
+              c.baseRotate - c.wobble,
+              c.baseRotate,
+            ],
+          }}
+          viewport={{ once: false, amount: 0.3 }}
+          transition={{
+            opacity: { duration: 0.8, delay: 0.1 + i * 0.15 },
+            scale: { duration: 0.8, delay: 0.1 + i * 0.15 },
+            y: {
+              duration: c.duration,
+              delay: c.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+            rotate: {
+              duration: c.duration * 1.4,
+              delay: c.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+          }}
+          style={{ left: c.left, top: c.top }}
+          className="absolute w-[42%] rounded-2xl bg-white/12 backdrop-blur-2xl border border-white/25 shadow-2xl shadow-black/40 overflow-hidden"
+        >
+          <div className="aspect-square relative" style={{ background: c.gradient }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={c.image}
+              alt={c.common}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <span
+              className={`absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[8px] font-medium ring-1 tracking-wide ${c.tierClass}`}
+            >
+              ★ {c.tier}
+            </span>
+          </div>
+          <div className="p-2 bg-gray-900/40">
+            <p className="text-[11px] font-semibold text-white leading-tight truncate">
+              {c.common}
+            </p>
+            <p className="italic text-[9px] text-white/55 truncate">{c.sci}</p>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 function FellowTravelers() {
   return (
     <Section bg="/backgrounds/record-bg-1.svg" contentAnchor="left">
-      <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
+      <div className="flex-1 flex flex-col px-8 max-w-2xl pb-[4vh]">
+        {/* push everything to the bottom third of the section */}
+        <div className="flex-1" />
         <Reveal>
           <Eyebrow>Fellow travelers</Eyebrow>
         </Reveal>
@@ -360,19 +479,175 @@ function FellowTravelers() {
         </Reveal>
         <Reveal delay={0.22}>
           <p className="text-white/75 text-base leading-relaxed mt-6 max-w-md">
-            Share your survey with friends. Compare findings each week — a quiet
-            contest of patience, distance, and luck.
+            Earn marks of distinction along the way and share your survey with
+            friends. Compare findings each week — a quiet contest of patience,
+            distance, and luck.
           </p>
         </Reveal>
-        <Reveal delay={0.34}>
-          <div className="mt-8 rounded-2xl border border-white/20 bg-black/30 backdrop-blur-sm aspect-[4/3] flex items-center justify-center">
-            <span className="text-xs tracking-[0.24em] uppercase text-white/30">
-              [ ranking mockup ]
-            </span>
-          </div>
+        <Reveal delay={0.36}>
+          <FloatingBadges />
         </Reveal>
       </div>
     </Section>
+  );
+}
+
+// Rounded pointy-top hexagon, same construction as components/HexBadge.tsx.
+// Centered in a 100 × 115.47 viewBox; outer hex fills the box edge-to-edge.
+const HEX_W = 100;
+const HEX_H = 100 * (2 / Math.sqrt(3));
+const HEX_OUTER_R = HEX_W / Math.sqrt(3);
+const HEX_INSET = 5; // apothem gap → thickness of the white border ring
+const HEX_INNER_R = HEX_OUTER_R - (HEX_INSET * 2) / Math.sqrt(3);
+const HEX_OUTER_CR = 7;
+const HEX_INNER_CR = HEX_OUTER_CR * (HEX_INNER_R / HEX_OUTER_R);
+
+function buildHexPath(R: number, cr: number): string {
+  const cx = HEX_W / 2;
+  const cy = HEX_H / 2;
+  const pts = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)] as [number, number];
+  });
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = pts[i];
+    const [px, py] = pts[(i - 1 + 6) % 6];
+    const [nx, ny] = pts[(i + 1) % 6];
+    const dl = Math.hypot(px - x, py - y);
+    const dn = Math.hypot(nx - x, ny - y);
+    const p1x = x + ((px - x) / dl) * cr;
+    const p1y = y + ((py - y) / dl) * cr;
+    const p2x = x + ((nx - x) / dn) * cr;
+    const p2y = y + ((ny - y) / dn) * cr;
+    d +=
+      (i === 0
+        ? `M${p1x.toFixed(2)},${p1y.toFixed(2)}`
+        : ` L${p1x.toFixed(2)},${p1y.toFixed(2)}`) +
+      ` Q${x.toFixed(2)},${y.toFixed(2)} ${p2x.toFixed(2)},${p2y.toFixed(2)}`;
+  }
+  return d + " Z";
+}
+
+const HEX_OUTER_PATH = buildHexPath(HEX_OUTER_R, HEX_OUTER_CR);
+const HEX_INNER_PATH = buildHexPath(HEX_INNER_R, HEX_INNER_CR);
+
+/**
+ * Three hex badges drifting in formation. Visuals match the real
+ * /profile badge chrome — outer hex border, inner hex content.
+ */
+function FloatingBadges() {
+  const badges = [
+    {
+      src: "/badges/first-feathers.svg",
+      glow: "0 8px 24px rgba(244, 196, 110, 0.35)",
+      baseRotate: -8,
+      wobble: 2,
+      yAmp: -8,
+      duration: 5.2,
+      delay: 0,
+      left: "8%",
+      top: "10%",
+      size: 96,
+    },
+    {
+      src: "/badges/dawn-chorus.svg",
+      glow: "0 8px 24px rgba(248, 154, 168, 0.32)",
+      baseRotate: 5,
+      wobble: 1.6,
+      yAmp: -11,
+      duration: 6.0,
+      delay: 0.7,
+      left: "38%",
+      top: "0%",
+      size: 112,
+    },
+    {
+      src: "/badges/legend-whisperer.svg",
+      glow: "0 8px 24px rgba(150, 220, 178, 0.32)",
+      baseRotate: -4,
+      wobble: 2.2,
+      yAmp: -9,
+      duration: 5.6,
+      delay: 1.4,
+      left: "68%",
+      top: "12%",
+      size: 100,
+    },
+  ];
+
+  return (
+    <div className="mt-10 relative w-full h-[34vh] max-h-72 select-none">
+      {badges.map((b, i) => (
+        <motion.div
+          key={i}
+          initial={{ y: 0, rotate: b.baseRotate, opacity: 0, scale: 0.9 }}
+          whileInView={{
+            opacity: 1,
+            scale: 1,
+            y: [0, b.yAmp, 0],
+            rotate: [
+              b.baseRotate,
+              b.baseRotate + b.wobble,
+              b.baseRotate - b.wobble,
+              b.baseRotate,
+            ],
+          }}
+          viewport={{ once: false, amount: 0.3 }}
+          transition={{
+            opacity: { duration: 0.8, delay: 0.1 + i * 0.18 },
+            scale: { duration: 0.8, delay: 0.1 + i * 0.18 },
+            y: {
+              duration: b.duration,
+              delay: b.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+            rotate: {
+              duration: b.duration * 1.4,
+              delay: b.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            },
+          }}
+          style={{
+            left: b.left,
+            top: b.top,
+            width: b.size,
+            height: b.size * (HEX_H / HEX_W),
+            filter: `drop-shadow(${b.glow})`,
+          }}
+          className="absolute"
+        >
+          <svg
+            viewBox={`0 0 ${HEX_W} ${HEX_H}`}
+            width="100%"
+            height="100%"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <defs>
+              <clipPath id={`hex-clip-${i}`}>
+                <path d={HEX_INNER_PATH} />
+              </clipPath>
+            </defs>
+            {/* Outer hex = the thick rounded border (same colour as /profile) */}
+            <path d={HEX_OUTER_PATH} fill="rgba(255,255,255,0.5)" />
+            {/* Inner hex = the badge surface */}
+            <path d={HEX_INNER_PATH} fill="rgba(255,255,255,0.08)" />
+            {/* Badge artwork, clipped to the inner hex */}
+            <image
+              href={b.src}
+              x="0"
+              y="0"
+              width={HEX_W}
+              height={HEX_H}
+              clipPath={`url(#hex-clip-${i})`}
+              preserveAspectRatio="xMidYMid slice"
+            />
+          </svg>
+        </motion.div>
+      ))}
+    </div>
   );
 }
 

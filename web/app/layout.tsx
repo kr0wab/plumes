@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AppHeader } from "@/components/AppHeader";
 import { AppMain } from "@/components/AppMain";
 import { BottomNav } from "@/components/BottomNav";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import "./globals.css";
 
 const bungeeHairline = Bungee_Hairline({
@@ -63,6 +64,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <AppHeader />
         <AppMain>{children}</AppMain>
+        <InstallPrompt />
         <BottomNav />
         <Analytics />
         <SpeedInsights />

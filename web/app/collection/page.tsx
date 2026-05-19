@@ -19,19 +19,6 @@ import { getHomeLocation, haversineKm, countryFlag, type HomeLocation } from "@/
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
 
-/** Returns true when the user is on iOS Safari in the browser (not installed as PWA). */
-function useIsIOSSafariBrowser() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    const isStandalone = (navigator as { standalone?: boolean }).standalone === true
-      || window.matchMedia("(display-mode: standalone)").matches;
-    const dismissed = sessionStorage.getItem("install-banner-dismissed");
-    setShow(isIOS && !isStandalone && !dismissed);
-  }, []);
-  return show;
-}
-
 // ─── Order-map singleton ──────────────────────────────────────────────────────
 let _orderMapCache: Record<string, string> | null = null;
 let _orderMapPromise: Promise<Record<string, string>> | null = null;
@@ -54,12 +41,6 @@ const SightingsMap = dynamic(
 
 export default function CollectionPage() {
   usePageCanvas("#5e9156");
-  const showInstallBanner = useIsIOSSafariBrowser();
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const dismissBanner = useCallback(() => {
-    sessionStorage.setItem("install-banner-dismissed", "1");
-    setBannerDismissed(true);
-  }, []);
 
   type ResolvedLocation = { city: string | null; country: string | null; countryCode: string | null };
 
@@ -293,27 +274,6 @@ export default function CollectionPage() {
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
         <div aria-hidden className="h-[34vh] sm:h-64" />
 
-        {/* ── Install banner (iOS Safari browser only) ── */}
-        {showInstallBanner && !bannerDismissed && (
-          <div className="rounded-2xl bg-amber-500/20 border border-amber-400/40 shadow-xl shadow-black/10 px-4 py-3 flex items-start gap-3">
-            <span className="text-xl shrink-0 mt-0.5">📲</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-800">Install plumes first</p>
-              <p className="text-xs text-gray-800/70 mt-0.5">
-                Tap <span className="font-medium">Share → Add to Home Screen</span> before building your collection — Safari and the installed app don&apos;t share data.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={dismissBanner}
-              aria-label="Dismiss"
-              className="shrink-0 text-gray-800/50 hover:text-gray-800 text-lg leading-none mt-0.5"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
         {/* ── Header ── */}
         <header className="flex items-center justify-between rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-2">
           <h1 className="text-2xl font-semibold tracking-tight text-gray-800">Collection</h1>
@@ -421,7 +381,7 @@ export default function CollectionPage() {
                 }}
                 className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 border border-white/30 text-gray-800/70 hover:text-gray-800 transition-colors"
               >
-                {collectionOnly ? "Show full album" : "Show my collection"}
+                {collectionOnly ? "Show full album" : "Show captured"}
               </button>
             </div>
           </div>
