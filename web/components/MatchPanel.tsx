@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import type { Match } from "@/lib/api";
 import { isConfident } from "@/lib/thresholds";
+import { glassCard } from "@/lib/ui";
 
 interface MatchPanelProps {
   matches: Match[];
@@ -50,7 +51,7 @@ export function MatchPanel({
 
   if (matches.length === 0) {
     return (
-      <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-4 text-center">
+      <div className={`${glassCard} p-5 space-y-4 text-center`}>
         <h2 className="text-lg font-semibold text-white">No bird detected</h2>
         <p className="text-sm text-white/70">
           No species could be identified. Try recording closer to the bird,
@@ -86,7 +87,7 @@ export function MatchPanel({
         : `Add ${selected.length} birds to collection`;
 
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-4">
+    <div className={`${glassCard} p-5 space-y-4`}>
       <div>
         <p className="text-xs uppercase tracking-wide text-white/60">
           {confident.length > 1

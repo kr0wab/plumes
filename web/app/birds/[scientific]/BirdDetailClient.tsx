@@ -11,6 +11,7 @@ import { TIER_STYLES, tierLabel } from "@/lib/rarity";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { FeedBackdrop } from "@/components/FeedBackdrop";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
+import { glassCard } from "@/lib/ui";
 
 // Leaflet touches `window` on import — load only on the client and only when
 // this page actually mounts so the rest of the app doesn't pay for it.
@@ -219,7 +220,7 @@ export function BirdDetailClient({ params }: Props) {
       </div>
 
       {fromNearby && nearbyLocName && nearbyObsDt && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className={`${glassCard} p-4 space-y-3`}>
           <h2 className="font-semibold">Recently spotted nearby</h2>
           <p className="text-sm text-white/60 flex items-center gap-1">
             <PinIcon className="w-3.5 h-3.5 shrink-0" />{nearbyLocName}
@@ -244,7 +245,7 @@ export function BirdDetailClient({ params }: Props) {
       )}
 
       {summary && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
+        <section className={`${glassCard} p-4 space-y-2`}>
           <h2 className="font-semibold">About</h2>
           <p className="text-sm leading-relaxed">{summary}</p>
           {imageAttribution && (
@@ -258,7 +259,7 @@ export function BirdDetailClient({ params }: Props) {
       )}
 
       {(nearbyLoading || nearbyHotspots.length > 0) && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className={`${glassCard} p-4 space-y-3`}>
           <div>
             <h2 className="font-semibold">Spotted nearby</h2>
             <p className="text-xs text-white/60">eBird sightings within 50 km · last 30 days</p>
@@ -286,7 +287,7 @@ export function BirdDetailClient({ params }: Props) {
       )}
 
       {sampleCallUrl && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
+        <section className={`${glassCard} p-4 space-y-2`}>
           <h2 className="font-semibold">Reference call</h2>
           <p className="text-xs text-white/60">
             From{" "}
@@ -299,14 +300,14 @@ export function BirdDetailClient({ params }: Props) {
       )}
 
       {sightings && sightings.some((s) => s.lat != null && s.lon != null) && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className={`${glassCard} p-4 space-y-3`}>
           <h2 className="font-semibold">Where you heard it</h2>
           <SightingsMap sightings={sightings} />
         </section>
       )}
 
       {sightings && sightings.length > 0 && (
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className={`${glassCard} p-4 space-y-3`}>
           <h2 className="font-semibold">Your recordings ({sightings.length})</h2>
           <ul className="space-y-3">
             {sightings.map((s) => (

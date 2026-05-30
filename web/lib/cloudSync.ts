@@ -246,14 +246,10 @@ export async function writeUserProfile(uid: string, profile: PublicProfile): Pro
   await setDoc(doc(firebaseDB(), "users", uid), profile, { merge: true });
 }
 
-/** Read another user's public profile. Returns null if not found. */
+/** Read another user's public profile. Returns null if not found or inaccessible. */
 export async function getPublicProfile(uid: string): Promise<PublicProfile | null> {
-  try {
-    const snap = await getDoc(doc(firebaseDB(), "users", uid));
-    return snap.exists() ? (snap.data() as PublicProfile) : null;
-  } catch {
-    return null;
-  }
+  const snap = await getDoc(doc(firebaseDB(), "users", uid));
+  return snap.exists() ? (snap.data() as PublicProfile) : null;
 }
 
 // ─── Following ────────────────────────────────────────────────────────────────

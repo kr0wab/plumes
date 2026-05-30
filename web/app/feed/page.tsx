@@ -13,6 +13,7 @@ import { getCachedSpeciesList } from "@/lib/sightings";
 import { FeedBackdrop } from "@/components/FeedBackdrop";
 import { firebaseAuth } from "@/lib/firebase";
 import { fetchFriendsActivity, type FriendEvent } from "@/lib/cloudSync";
+import { glassCard } from "@/lib/ui";
 import { badgeById } from "@/lib/badges";
 import { HexBadge } from "@/components/HexBadge";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
@@ -83,7 +84,7 @@ export default function FeedPage() {
 
         {hotspots.length > 0 && (
           <section className="flex flex-col gap-3">
-            <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
+            <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
               <h2 className="text-base font-semibold tracking-tight text-white/90">Top hotspots nearby</h2>
               <span className="text-xs text-white/50">{hotspots.length} spots</span>
             </header>
@@ -94,7 +95,7 @@ export default function FeedPage() {
         )}
 
         <section className="flex flex-col gap-3">
-          <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
+          <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
             <h2 className="text-base font-semibold tracking-tight text-white/90">Rare sightings near you</h2>
           </header>
 
@@ -103,7 +104,7 @@ export default function FeedPage() {
           )}
 
           {locationDenied && (
-            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 text-center space-y-2">
+            <div className={`${glassCard} p-5 text-center space-y-2`}>
               <p className="text-sm font-medium">Location required</p>
               <p className="text-xs text-white/60">
                 Enable location access to see rare sightings near you.
@@ -112,7 +113,7 @@ export default function FeedPage() {
           )}
 
           {!loading && !locationDenied && obs?.length === 0 && (
-            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 text-center space-y-2">
+            <div className={`${glassCard} p-5 text-center space-y-2`}>
               <p className="text-sm font-medium">All quiet nearby</p>
               <p className="text-xs text-white/60">
                 No notable sightings reported within 25 km in the last 7 days.
@@ -143,7 +144,7 @@ export default function FeedPage() {
               <Link
                 key={o.subId}
                 href={`/birds/${encodeURIComponent(o.sciName)}?${params}`}
-                className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
+                className={`flex flex-col ${glassCard} overflow-hidden`}
               >
                 <div className="relative">
                   {o.imageUrl ? (
@@ -214,7 +215,7 @@ function FriendsActivitySection() {
 
   return (
     <section className="flex flex-col gap-3 pb-4">
-      <header className="flex items-center justify-between rounded-2xl px-4 py-3 bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
+      <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
         <h2 className="text-base font-semibold tracking-tight text-white/90">From your friends</h2>
         <span className="text-xs text-white/50">{events.length}</span>
       </header>
@@ -235,7 +236,7 @@ function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" 
   return (
     <Link
       href={`/birds/${encodeURIComponent(ev.species.scientificName)}?from=friend`}
-      className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
+      className={`flex flex-col ${glassCard} overflow-hidden`}
     >
       <div className="relative">
         {ev.species.imageUrl ? (
@@ -266,7 +267,7 @@ function FriendBadgeCard({ ev }: { ev: Extract<FriendEvent, { kind: "badge" }> }
   return (
     <Link
       href={`/users/${ev.friend.uid}`}
-      className="flex flex-col rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden"
+      className={`flex flex-col ${glassCard} overflow-hidden`}
     >
       <div className="py-6">
         <ul className="flex justify-center">

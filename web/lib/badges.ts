@@ -15,7 +15,6 @@ export interface BadgeDef {
 export interface BadgeContext {
   totalSightings: number;
   uniqueSpecies: number;
-  rarestTier: RarityTier;
   streak: StreakState;
   speciesByTier: { rare: number; epic: number; legendary: number };
   hoursOfCapture: number[];
@@ -40,17 +39,17 @@ export interface BadgeContext {
   shorebirdsCount: number;
   waterfowlCount: number;
   introducedSpeciesCount: number;
+  /** Number of friends the user follows (Phase 2 — Firestore). */
+  friendCount: number;
+  /** True if user won the weekly species contest among friends (Phase 2). */
+  isTopWeeklyContest: boolean;
+  /** Sightings tagged as recorded during rain (Phase 2 — weather API). */
+  rainySightings: number;
+  /** Sightings tagged as recorded in a dense urban area (Phase 2). */
+  urbanSightings: number;
+  /** Distinct species recorded on the same day as a followed friend (Phase 2). */
+  sharedSpeciesWithFriend: number;
 }
-
-const TIER_RANK: Record<RarityTier, number> = {
-  unknown: 0,
-  captive: 0,
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  epic: 4,
-  legendary: 5,
-};
 
 const PLATINUM_THRESHOLD = 10;
 
@@ -105,7 +104,7 @@ export const BADGES: BadgeDef[] = [
     isEarned: (c) => c.uniqueSpecies >= 250,
   },
   {
-    id: "the_sibley",
+    id: "john_james_audubon",
     title: "John James Audubon",
     emoji: "📖",
     description: "500 species. You are the reference now.",
@@ -119,28 +118,25 @@ export const BADGES: BadgeDef[] = [
     title: "Lucky Ear",
     emoji: "🍀",
     description: "A rare bird trusted you with its song.",
-    condition: "Identify a rare (or rarer) species.",
-    isEarned: (c) =>
-      c.rarestTier === "rare" ||
-      c.rarestTier === "epic" ||
-      c.rarestTier === "legendary",
+    condition: "Record a strictly rare species.",
+    // Awarded by unlockBadge() at recording time, not by reconciliation.
+    isEarned: () => false,
   },
   {
     id: "eagle_eye",
     title: "Eagle Eye",
     emoji: "🦅",
     description: "Epic. Not everyone gets this close.",
-    condition: "Identify an epic (or legendary) species.",
-    isEarned: (c) =>
-      c.rarestTier === "epic" || c.rarestTier === "legendary",
+    condition: "Record a strictly epic species.",
+    isEarned: () => false,
   },
   {
     id: "legend_whisperer",
     title: "Legend Whisperer",
     emoji: "✨",
     description: "Legendary. Some birders never hear one.",
-    condition: "Identify a legendary species.",
-    isEarned: (c) => c.rarestTier === "legendary",
+    condition: "Record a legendary species.",
+    isEarned: () => false,
   },
   {
     id: "double_rare",
@@ -383,6 +379,77 @@ export const BADGES: BadgeDef[] = [
     condition: "Identify a roadrunner (genus Geococcyx).",
     isEarned: (c) => c.species.some((s) => s.scientificName.startsWith("Geococcyx")),
   },
+
+  // ── Recording milestones ───────────────────────────────────────────────────
+  {
+    id: "trigger_happy",
+    title: "Trigger Happy",
+    emoji: "📸",
+    description: "The record button is basically your best friend now.",
+    condition: "Log 100 sightings.",
+    isEarned: (c) => c.totalSightings >= 100,
+  },
+  {
+    id: "sound_hound",
+    title: "Sound Hound",
+    emoji: "🎙️",
+    description: "You've heard things most birders only dream of.",
+    condition: "Log 500 sightings.",
+    isEarned: (c) => c.totalSightings >= 500,
+  },
+  {
+    id: "the_archives",
+    title: "The Archives",
+    emoji: "📼",
+    description: "At this point, you ARE the field recording.",
+    condition: "Log 1 000 sightings.",
+    isEarned: (c) => c.totalSightings >= 1000,
+  },
+
+  // ── Social ─────────────────────────────────────────────────────────────────
+  {
+    id: "flock_together",
+    title: "Flock Together",
+    emoji: "🪺",
+    description: "Birds of a feather. You know the rest.",
+    condition: "Follow at least 3 friends.",
+    isEarned: (c) => c.friendCount >= 3,
+  },
+  {
+    id: "top_of_the_pecking_order",
+    title: "Top of the Pecking Order",
+    emoji: "👑",
+    description: "This week, the roost is yours.",
+    condition: "Win the weekly species contest among friends.",
+    isEarned: (c) => c.isTopWeeklyContest,
+  },
+  {
+    id: "great_minds",
+    title: "Great Minds",
+    emoji: "🤝",
+    description: "Same bird, same day, different ears.",
+    condition: "Record the same species as a friend on the same day.",
+    isEarned: (c) => c.sharedSpeciesWithFriend >= 1,
+  },
+
+  // ── Environment ────────────────────────────────────────────────────────────
+  {
+    id: "singing_in_the_rain",
+    title: "Singing in the Rain",
+    emoji: "☔",
+    description: "The birds don't mind the weather. Neither do you.",
+    condition: "Identify a bird while it's raining.",
+    isEarned: (c) => c.rainySightings >= 1,
+  },
+  {
+    id: "city_slicker",
+    title: "City Slicker",
+    emoji: "🏙️",
+    description: "Concrete jungle where dreams are made of — birds too.",
+    condition: "Identify a bird in a dense urban area.",
+    isEarned: (c) => c.urbanSightings >= 1,
+  },
+
 ];
 
 const EARNED_KEY = "earnedBadges";
@@ -416,6 +483,20 @@ export async function appendBadgeUnlockLog(badgeIds: string[], earnedAt: string)
   return merged;
 }
 
+async function computeSpeciesFarFromHome(
+  sightings: Array<{ scientificName: string; lat: number | null; lon: number | null }>,
+): Promise<number> {
+  const home = await getHomeLocation();
+  if (!home) return 0;
+  const farSpecies = new Set<string>();
+  for (const s of sightings) {
+    if (s.lat != null && s.lon != null && haversineKm(home.lat, home.lon, s.lat, s.lon) > 50) {
+      farSpecies.add(s.scientificName);
+    }
+  }
+  return farSpecies.size;
+}
+
 export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   const [sightings, species] = await Promise.all([
     db().sightings.toArray(),
@@ -423,10 +504,8 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   ]);
 
   // Rarity aggregations
-  let rarestTier: RarityTier = "unknown";
   const speciesByTier = { rare: 0, epic: 0, legendary: 0 };
   for (const s of species) {
-    if (TIER_RANK[s.rarityTier] > TIER_RANK[rarestTier]) rarestTier = s.rarityTier;
     if (s.rarityTier === "rare") speciesByTier.rare++;
     else if (s.rarityTier === "epic") speciesByTier.epic++;
     else if (s.rarityTier === "legendary") speciesByTier.legendary++;
@@ -479,7 +558,6 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
   return {
     totalSightings: sightings.length,
     uniqueSpecies: species.length,
-    rarestTier,
     streak,
     speciesByTier,
     hoursOfCapture,
@@ -499,19 +577,13 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
     // Phase 2 — always 0/false until implemented
     wishlistCaught: 0,
     isTopCityThisMonth: false,
+    friendCount: 0,
+    isTopWeeklyContest: false,
+    rainySightings: 0,
+    urbanSightings: 0,
+    sharedSpeciesWithFriend: 0,
     bestStationarySession: 0,
-    speciesFarFromHome: await (async () => {
-      const home = await getHomeLocation();
-      if (!home) return 0;
-      const farSpecies = new Set<string>();
-      for (const s of sightings) {
-        if (s.lat != null && s.lon != null &&
-            haversineKm(home.lat, home.lon, s.lat, s.lon) > 50) {
-          farSpecies.add(s.scientificName);
-        }
-      }
-      return farSpecies.size;
-    })(),
+    speciesFarFromHome: await computeSpeciesFarFromHome(sightings),
     passerineCount: species.filter((s) => s.order === "Passeriformes").length,
     raptorCount: species.filter((s) =>
       s.order === "Accipitriformes" ||
@@ -551,6 +623,19 @@ export async function getEarnedSecrets(): Promise<Set<string>> {
 
 async function setEarnedSecrets(ids: Set<string>): Promise<void> {
   await setMeta(SECRET_EARNED_KEY, Array.from(ids));
+}
+
+/**
+ * Unlock a regular BADGE by event (bypasses reconciliation).
+ * Use for badges that must be awarded at recording time, not by collection scan.
+ * Returns true if newly unlocked.
+ */
+export async function unlockBadge(id: string): Promise<boolean> {
+  const earned = await getEarned();
+  if (earned.has(id)) return false;
+  earned.add(id);
+  await setEarned(earned);
+  return true;
 }
 
 /** Returns true if the badge was newly unlocked (false = already had it). */

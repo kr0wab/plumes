@@ -19,6 +19,7 @@ import { ChevronLeftIcon } from "@/components/Icons";
 import { HexBadge } from "@/components/HexBadge";
 import { BADGES } from "@/lib/badges";
 import type { Species } from "@/lib/db";
+import { glassCard } from "@/lib/ui";
 
 interface Props {
   params: Promise<{ uid: string }>;
@@ -42,7 +43,7 @@ export default function PublicProfilePage({ params }: Props) {
 
   // Load target profile + species + badges.
   useEffect(() => {
-    getPublicProfile(targetUid).then(setProfile);
+    getPublicProfile(targetUid).then(setProfile).catch(() => setProfile(null));
 
     getDocs(query(
       collection(firebaseDB(), "users", targetUid, "species"),
@@ -117,7 +118,7 @@ export default function PublicProfilePage({ params }: Props) {
         <BackButton />
 
         {/* Profile card */}
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-4">
+        <section className={`${glassCard} p-5 space-y-4`}>
           <div className="flex items-center gap-4">
             {profile.photoURL ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -173,7 +174,7 @@ export default function PublicProfilePage({ params }: Props) {
 
         {/* Badges */}
         {visibleBadges.length > 0 && (
-          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
+          <section className={`${glassCard} p-4 space-y-4`}>
             <header className="flex items-baseline justify-between">
               <h2 className="font-semibold">Badges</h2>
               <span className="text-xs text-white/60">{visibleBadges.length}</span>

@@ -1,5 +1,6 @@
 import { CreditBackdrop } from "./CreditBackdrop";
 import { OnboardingReset } from "./OnboardingReset";
+import { glassCard } from "@/lib/ui";
 
 const RELEASE_DATE = new Date("2026-05-20").toLocaleDateString("en-GB", {
   day: "2-digit",
@@ -20,7 +21,7 @@ export default function CreditsPage() {
 
         <div className="h-24" />
 
-        <div className="w-full rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-5">
+        <div className={`w-full ${glassCard} p-5 space-y-5`}>
 
           <CreditSection title="Development">
             <p>Marc Wabnitz</p>

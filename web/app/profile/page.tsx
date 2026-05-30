@@ -40,6 +40,19 @@ import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { getHomeLocation, setHomeLocation, countryFlag, type HomeLocation } from "@/lib/geo";
 import { reverseGeocode } from "@/lib/reverseGeocode";
+import { glassCard } from "@/lib/ui";
+
+function ProgressBar({ value, total, heightClass = "h-2" }: { value: number; total: number; heightClass?: string }) {
+  const pct = total > 0 ? (value / total) * 100 : 0;
+  return (
+    <div className={`${heightClass} bg-white/20 rounded-full overflow-hidden`}>
+      <div
+        className="h-full bg-leaf transition-[width] duration-300"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
 
 function ProfileBackdrop() {
   usePageCanvas("#72A1C0");
@@ -67,6 +80,10 @@ export default function ProfilePage() {
   const [streak, setStreak] = useState<StreakState | null>(null);
   const [selectedBadge, setSelectedBadge] = useState<{ badge: BadgeDef; earned: boolean } | null>(null);
   const [devMode, setDevMode] = useDevMode();
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+
+  // Single auth subscription shared by all child sections.
+  useEffect(() => onAuthStateChanged(firebaseAuth(), setUser), []);
 
   useEffect(() => {
     let alive = true;
@@ -91,7 +108,7 @@ export default function ProfilePage() {
       <ProfileBackdrop />
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-4 text-white">
         <div aria-hidden className="h-[34vh] sm:h-64" />
-        <CloudSyncCard />
+        <CloudSyncCard user={user} />
 
         <section className="grid grid-cols-3 gap-3">
           <Stat label="Sightings" value={sightings?.length ?? 0} />
@@ -100,12 +117,12 @@ export default function ProfilePage() {
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          <WeeklyLeaderboardSection />
-          <FriendsSection />
+          <WeeklyLeaderboardSection user={user} />
+          <FriendsSection user={user} />
         </section>
 
         {tierCounts.length > 0 && (
-          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-2">
+          <section className={`${glassCard} p-4 space-y-2`}>
             <h2 className="font-semibold">By rarity</h2>
             <ul className="flex flex-wrap gap-2">
               {tierCounts.map(({ tier, count }) => {
@@ -125,7 +142,7 @@ export default function ProfilePage() {
 
         {sightings && <LocationBackfillCard sightings={sightings} />}
 
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
+        <section className={`${glassCard} p-4 space-y-4`}>
           <header className="flex items-baseline justify-between">
             <h2 className="font-semibold">Badges</h2>
             <span className="text-xs text-white/60">
@@ -145,7 +162,7 @@ export default function ProfilePage() {
         </section>
 
         {earnedSecrets.size > 0 && (
-          <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-4">
+          <section className={`${glassCard} p-4 space-y-4`}>
             <header className="flex items-baseline justify-between">
               <h2 className="font-semibold">Secret Finds</h2>
               <span className="text-xs text-white/60">
@@ -166,11 +183,11 @@ export default function ProfilePage() {
           </section>
         )}
 
-        <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white">
+        <div className={`${glassCard} px-4 py-3 text-sm font-medium text-white`}>
           Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
         </div>
 
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-3">
+        <section className={`${glassCard} px-4 py-3 space-y-3`}>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
               <p className="text-sm font-medium text-white">Dev Mode</p>
@@ -202,19 +219,19 @@ export default function ProfilePage() {
 
         <Link
           href="/credits"
-          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
+          className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
         >
           Credits
         </Link>
 
         <Link
           href="/privacy"
-          className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center"
+          className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
         >
           Privacy Policy
         </Link>
 
-        <DeleteAccountSection />
+        <DeleteAccountSection user={user ?? null} />
       </div>
 
       {selectedBadge && (
@@ -272,20 +289,17 @@ function ExportDataButton() {
       type="button"
       onClick={handleExport}
       disabled={busy}
-      className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50"
+      className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50`}
     >
       {busy ? "Preparing export…" : "Export my data"}
     </button>
   );
 }
 
-function DeleteAccountSection() {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
+function DeleteAccountSection({ user }: { user: User | null }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => onAuthStateChanged(firebaseAuth(), setUser), []);
 
   // Not signed in — nothing to delete.
   if (!user) return null;
@@ -318,7 +332,7 @@ function DeleteAccountSection() {
   }
 
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 flex flex-col gap-3">
+    <div className={`${glassCard} px-4 py-3 flex flex-col gap-3`}>
       {!confirming ? (
         <button
           type="button"
@@ -445,7 +459,7 @@ function LocationBackfillCard({
   if (candidates === 0 && !running) return null;
 
   return (
-    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+    <section className={`${glassCard} p-4 space-y-3`}>
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Location backfill</h2>
         <span className="text-xs text-white/60 shrink-0">
@@ -494,18 +508,7 @@ function LocationBackfillCard({
               <>Done — resolved {progress.done} of {progress.total}.</>
             )}
           </p>
-          <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-leaf transition-[width] duration-300"
-              style={{
-                width: `${
-                  progress.total > 0
-                    ? (progress.done / progress.total) * 100
-                    : 100
-                }%`,
-              }}
-            />
-          </div>
+          <ProgressBar value={progress.done} total={progress.total} />
         </>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}
@@ -528,29 +531,24 @@ type MigrationState =
   | { kind: "done"; message: string }
   | { kind: "error"; message: string };
 
-function CloudSyncCard() {
-  const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = loading
+function CloudSyncCard({ user }: { user: User | null | undefined }) {
   const [migration, setMigration] = useState<MigrationState>({ kind: "idle" });
 
-  // Track auth state — runs once on mount.
+  // Run migration check and profile sync whenever auth state settles.
   useEffect(() => {
-    const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
-      setUser(u);
-      if (u) {
-        checkMigration(u.uid);
-        // Write public profile so /users/{uid} exists for sharing.
-        Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
-          writeUserProfile(u.uid, {
-            displayName: u.displayName,
-            photoURL: u.photoURL,
-            totalSpecies,
-            totalSightings,
-          }).catch(() => {});
-        });
-      }
+    if (!user) return;
+    checkMigration(user.uid);
+    // Write public profile so /users/{uid} exists for sharing.
+    Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
+      writeUserProfile(user.uid, {
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        totalSpecies,
+        totalSightings,
+      }).catch(() => {});
     });
-    return unsub;
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
 
   async function checkMigration(uid: string) {
     // If the user dismissed the prompt on this device, don't re-show it.
@@ -636,7 +634,7 @@ function CloudSyncCard() {
   // ── Not signed in ──
   if (user === null) {
     return (
-      <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+      <section className={`${glassCard} p-4 space-y-3`}>
         <div>
           <h2 className="font-semibold">Create an account</h2>
           <p className="text-xs text-white/60 mt-0.5">
@@ -672,7 +670,7 @@ function CloudSyncCard() {
   const uid = user.uid;
 
   return (
-    <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+    <section className={`${glassCard} p-4 space-y-3`}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {user.photoURL ? (
@@ -797,16 +795,7 @@ function CloudSyncCard() {
               ? `${migration.progress.done} / ${migration.progress.total}`
               : "Preparing…"}
           </p>
-          <div className="h-1.5 bg-white/20 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-leaf transition-[width] duration-300"
-              style={{
-                width: migration.progress.total > 0
-                  ? `${(migration.progress.done / migration.progress.total) * 100}%`
-                  : "0%",
-              }}
-            />
-          </div>
+          <ProgressBar value={migration.progress.done} total={migration.progress.total} heightClass="h-1.5" />
         </div>
       )}
 
@@ -840,13 +829,8 @@ function CloudSyncCard() {
 
 // ─── Weekly Leaderboard ──────────────────────────────────────────────────────
 
-function WeeklyLeaderboardSection() {
-  const [user, setUser] = useState<import("firebase/auth").User | null | undefined>(undefined);
+function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
-
-  useEffect(() => {
-    return onAuthStateChanged(firebaseAuth(), setUser);
-  }, []);
 
   useEffect(() => {
     if (!user) { setEntries(null); return; }
@@ -870,7 +854,7 @@ function WeeklyLeaderboardSection() {
   return (
     <Link
       href="/ranking"
-      className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
+      className={`relative ${glassCard} p-3 text-center hover:bg-white/15 transition-colors`}
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
@@ -881,13 +865,8 @@ function WeeklyLeaderboardSection() {
 
 // ─── Friends ─────────────────────────────────────────────────────────────────
 
-function FriendsSection() {
-  const [user, setUser] = useState<import("firebase/auth").User | null | undefined>(undefined);
+function FriendsSection({ user }: { user: User | null | undefined }) {
   const [count, setCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    return onAuthStateChanged(firebaseAuth(), setUser);
-  }, []);
 
   useEffect(() => {
     if (!user) { setCount(null); return; }
@@ -901,7 +880,7 @@ function FriendsSection() {
   return (
     <Link
       href="/friends"
-      className="relative rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center hover:bg-white/15 transition-colors"
+      className={`relative ${glassCard} p-3 text-center hover:bg-white/15 transition-colors`}
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{count ?? 0}</div>
@@ -920,7 +899,7 @@ function Stat({
   suffix?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-3 text-center">
+    <div className={`${glassCard} p-3 text-center`}>
       <div className="text-2xl font-semibold tabular-nums">
         {value}
         {suffix}

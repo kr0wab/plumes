@@ -1,3 +1,5 @@
+import { glassCard } from "@/lib/ui";
+
 export const metadata = {
   title: "Privacy Policy — plumes",
 };
@@ -136,7 +138,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-full rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-3">
+    <div className={`w-full ${glassCard} p-5 space-y-3`}>
       <p className="text-xs uppercase tracking-widest text-white/50 font-medium">
         {title}
       </p>

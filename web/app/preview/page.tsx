@@ -6,6 +6,7 @@ import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { SECRET_BADGES } from "@/lib/nonBirds";
 import { BADGES, type BadgeDef } from "@/lib/badges";
 import { HexBadge } from "@/components/HexBadge";
+import { glassCard } from "@/lib/ui";
 import type { RarityTier } from "@/lib/db";
 
 // Fetch imageUrl via the app's own /api/species proxy (has proper Wikipedia headers)
@@ -123,7 +124,7 @@ export default function PreviewPage() {
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
       <h1 className="text-xl font-bold">Component preview</h1>
 
-      <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 p-4 space-y-3">
+      <section className={`${glassCard} p-4 space-y-3`}>
         <h2 className="font-semibold text-sm uppercase tracking-wide">Celebration modal</h2>
         <div className="flex flex-wrap gap-2">
           {scenarios.map((s) => (
@@ -141,7 +142,7 @@ export default function PreviewPage() {
         <p className="text-xs text-white/50">Images load after a moment — wait for buttons to become active.</p>
       </section>
 
-      <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 p-4 space-y-4">
+      <section className={`${glassCard} p-4 space-y-4`}>
         <h2 className="font-semibold text-sm uppercase tracking-wide">Secret badges</h2>
         <ul className="grid grid-cols-3 gap-5">
           {SECRET_BADGES.map((b) => (
@@ -150,11 +151,20 @@ export default function PreviewPage() {
         </ul>
       </section>
 
-      <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 p-4 space-y-4">
+      <section className={`${glassCard} p-4 space-y-4`}>
         <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
         <ul className="grid grid-cols-3 gap-5">
           {BADGES.filter((b) => !b.hidden).map((b) => (
             <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" onClick={() => setSelectedBadge(b)} />
+          ))}
+        </ul>
+      </section>
+
+      <section className={`${glassCard} p-4 space-y-4`}>
+        <h2 className="font-semibold text-sm uppercase tracking-wide">Hidden badges</h2>
+        <ul className="grid grid-cols-3 gap-5">
+          {BADGES.filter((b) => b.hidden).map((b) => (
+            <HexBadge key={b.id} badge={b} earned idPrefix="prev-hidden" onClick={() => setSelectedBadge(b)} />
           ))}
         </ul>
       </section>

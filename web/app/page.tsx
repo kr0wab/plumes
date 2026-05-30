@@ -15,9 +15,13 @@ import { postIdentify } from "@/lib/api";
 import { getFix } from "@/lib/geo";
 import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/recorder";
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
+import { getMeta, setMeta } from "@/lib/db";
+import { unlockSecretBadge } from "@/lib/badges";
+import { SECRET_BADGES } from "@/lib/nonBirds";
 import { useDevMode } from "@/lib/devMode";
 import { isConfident } from "@/lib/thresholds";
 import { usePageCanvas } from "@/lib/usePageCanvas";
+import { glassCard } from "@/lib/ui";
 
 type FlowState =
   | { kind: "idle" }
@@ -26,6 +30,65 @@ type FlowState =
   | { kind: "analyzing"; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null }
   | { kind: "matched"; matches: Match[]; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null; localSpecies: Set<string> }
   | { kind: "error"; message: string; title?: string };
+
+async function processSightings(
+  matches: Match[],
+  {
+    lat,
+    lon,
+    blob,
+    mimeType: _mimeType,
+    durationSec,
+    recordedAt,
+  }: {
+    lat: number | null;
+    lon: number | null;
+    blob: Blob;
+    mimeType: string;
+    durationSec: number;
+    recordedAt: string;
+  },
+  setGunAlert: (v: boolean) => void,
+): Promise<{ caught: CaughtBird[]; newBadges: CelebrationData["newBadges"]; gunAlert: boolean }> {
+  const caught: CaughtBird[] = [];
+  const badgeIds = new Set<string>();
+  const newBadges: CelebrationData["newBadges"] = [];
+  let gunAlert = false;
+
+  for (const match of matches) {
+    const res = await saveSighting({
+      scientificName: match.scientificName,
+      commonName: match.commonName,
+      confidence: match.confidence,
+      lat,
+      lon,
+      recordedAt,
+      audioBlob: blob,
+      durationSec,
+    });
+    caught.push({
+      scientificName: res.scientificName,
+      commonName: res.commonName,
+      imageUrl: res.imageUrl,
+      rarityTier: res.rarityTier,
+      isNewSpecies: res.isNewSpecies,
+      isNonBird: res.isNonBird,
+      confidence: match.confidence,
+    });
+    for (const b of res.newBadges) {
+      if (!badgeIds.has(b.id)) {
+        badgeIds.add(b.id);
+        newBadges.push(b);
+        if (b.id === "heads_up") {
+          gunAlert = true;
+          setGunAlert(true);
+        }
+      }
+    }
+  }
+
+  return { caught, newBadges, gunAlert };
+}
 
 export default function HomePage() {
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
@@ -47,13 +110,23 @@ export default function HomePage() {
     setOnboarded(true);
   }, []);
 
-  // Location consent — shown once before the first geolocation request.
-  // null = not yet checked, false = show prompt, true = already consented.
-  const [locationConsented, setLocationConsented] = useState<boolean | null>(null);
-  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+  // Alpha tester detection — on first launch during v1.0, stamp the version
+  // and immediately unlock the Acanthis cabaret secret badge.
   useEffect(() => {
-    setLocationConsented(localStorage.getItem("plumes_location_consent") === "1");
+    getMeta<string>("firstVersion").then(async (v) => {
+      if (!v) {
+        await setMeta("firstVersion", "1.0");
+        const isNew = await unlockSecretBadge("acanthis_cabaret");
+        if (isNew) {
+          const badge = SECRET_BADGES.find((b) => b.id === "acanthis_cabaret");
+          if (badge) setCelebration({ caught: [], newBadges: [badge] });
+        }
+      }
+    });
   }, []);
+
+  // Location consent — shown once before the first geolocation request.
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
 
   // Cleanup any in-flight recording / object URLs when unmounting
   useEffect(() => {
@@ -169,38 +242,12 @@ export default function HomePage() {
         if (confident.length > 0) {
           setBusy(true);
           try {
-            const caught: CaughtBird[] = [];
-            const badgeIds = new Set<string>();
-            const allBadges: CelebrationData["newBadges"] = [];
-            for (const match of confident) {
-              const res = await saveSighting({
-                scientificName: match.scientificName,
-                commonName: match.commonName,
-                confidence: match.confidence,
-                lat,
-                lon,
-                recordedAt,
-                audioBlob: result.blob,
-                durationSec: result.durationSec,
-              });
-              caught.push({
-                scientificName: res.scientificName,
-                commonName: res.commonName,
-                imageUrl: res.imageUrl,
-                rarityTier: res.rarityTier,
-                isNewSpecies: res.isNewSpecies,
-                isNonBird: res.isNonBird,
-                confidence: match.confidence,
-              });
-              for (const b of res.newBadges) {
-                if (!badgeIds.has(b.id)) {
-                  badgeIds.add(b.id);
-                  allBadges.push(b);
-                  if (b.id === "heads_up") setGunAlert(true);
-                }
-              }
-            }
-            setCelebration({ caught, newBadges: allBadges });
+            const { caught, newBadges } = await processSightings(
+              confident,
+              { lat, lon, blob: result.blob, mimeType: result.mimeType, durationSec: result.durationSec, recordedAt },
+              setGunAlert,
+            );
+            setCelebration({ caught, newBadges });
           } finally {
             setBusy(false);
             setFlow({ kind: "idle" });
@@ -250,11 +297,13 @@ export default function HomePage() {
 
   const acceptLocation = useCallback(() => {
     localStorage.setItem("plumes_location_consent", "1");
-    setLocationConsented(true);
     setShowLocationPrompt(false);
-    // Proceed with the recording that was originally requested.
-    // getFix() handles browser denial gracefully — no need to branch here.
-    setTimeout(() => handleStart(), 0);
+    handleStart();
+  }, [handleStart]);
+
+  const declineLocation = useCallback(() => {
+    setShowLocationPrompt(false);
+    handleStart();
   }, [handleStart]);
 
   const handleStopEarly = useCallback(() => {
@@ -266,41 +315,14 @@ export default function HomePage() {
       if (flow.kind !== "matched" || matches.length === 0) return;
       setBusy(true);
       try {
-        const caught: CaughtBird[] = [];
-        const badgeIds = new Set<string>();
-        const allBadges: CelebrationData["newBadges"] = [];
-
         // Save sequentially so streak/badge bookkeeping stays consistent.
-        for (const match of matches) {
-          const result = await saveSighting({
-            scientificName: match.scientificName,
-            commonName: match.commonName,
-            confidence: match.confidence,
-            lat: flow.lat,
-            lon: flow.lon,
-            recordedAt: flow.recordedAt,
-            audioBlob: flow.blob,
-            durationSec: flow.durationSec,
-          });
-          caught.push({
-            scientificName: result.scientificName,
-            commonName: result.commonName,
-            imageUrl: result.imageUrl,
-            rarityTier: result.rarityTier,
-            isNewSpecies: result.isNewSpecies,
-            isNonBird: result.isNonBird,
-            confidence: match.confidence,
-          });
-          for (const b of result.newBadges) {
-            if (!badgeIds.has(b.id)) {
-              badgeIds.add(b.id);
-              allBadges.push(b);
-              if (b.id === "heads_up") setGunAlert(true);
-            }
-          }
-        }
+        const { caught, newBadges } = await processSightings(
+          matches,
+          { lat: flow.lat, lon: flow.lon, blob: flow.blob, mimeType: flow.mimeType, durationSec: flow.durationSec, recordedAt: flow.recordedAt },
+          setGunAlert,
+        );
 
-        setCelebration({ caught, newBadges: allBadges });
+        setCelebration({ caught, newBadges });
         reset(flow.audioUrl);
       } catch (err) {
         setFlow({
@@ -324,15 +346,7 @@ export default function HomePage() {
   }, [flow, reset]);
 
   const recordingState =
-    flow.kind === "idle"
-      ? "idle"
-      : flow.kind === "requesting"
-        ? "requesting"
-        : flow.kind === "recording"
-          ? "recording"
-          : flow.kind === "analyzing"
-            ? "analyzing"
-            : "idle";
+    flow.kind === "matched" || flow.kind === "error" ? "idle" : flow.kind;
 
   const showingButton =
     flow.kind === "idle" ||
@@ -376,7 +390,7 @@ export default function HomePage() {
           )}
 
           {flow.kind === "error" && (
-            <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-5 space-y-3 w-full">
+            <div className={`${glassCard} p-5 space-y-3 w-full`}>
               <h2 className="font-semibold text-white">{flow.title ?? "Hmm, something went wrong"}</h2>
               <p className="text-sm text-white/70">{flow.message}</p>
               <button
@@ -415,7 +429,7 @@ export default function HomePage() {
               </button>
               <button
                 type="button"
-                onClick={() => acceptLocation()}
+                onClick={declineLocation}
                 className="w-full rounded-full bg-white/10 text-white/70 font-medium py-3 text-sm"
               >
                 Continue without location

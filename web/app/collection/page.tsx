@@ -16,6 +16,7 @@ import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
 import { getHomeLocation, haversineKm, countryFlag, type HomeLocation } from "@/lib/geo";
+import { glassCard } from "@/lib/ui";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
 
@@ -62,6 +63,7 @@ export default function CollectionPage() {
   const [findModalOrder, setFindModalOrder] = useState<string>("");
   const [findHotspots, setFindHotspots] = useState<OrderHotspot[] | null>(null);
   const [findLoading, setFindLoading] = useState(false);
+  const [localCoords, setLocalCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Load saved home location once.
@@ -127,6 +129,7 @@ export default function CollectionPage() {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude: lat, longitude: lng } = pos.coords;
+          setLocalCoords({ lat, lng });
           if (homeLocation && haversineKm(homeLocation.lat, homeLocation.lon, lat, lng) < 50) {
             // Same city as home — silently use home album, hide switcher.
             setLocalEqualsHome(true);
@@ -143,24 +146,34 @@ export default function CollectionPage() {
     }
   }, [albumEntries, albumSource, homeLocation]);
 
-  function handleFind(order?: string) {
-    const activeOrder = order ?? albumOrderFilter;
-    if (!activeOrder) return;
+  function handleFind() {
+    if (!albumOrderFilter) return;
+    const activeOrder: string = albumOrderFilter;
     setFindModalOrder(activeOrder);
     setFindModalOpen(true);
     setFindHotspots(null);
     setFindLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude: lat, longitude: lng } = pos.coords;
-        fetch(`/api/ebird/order-nearby?orders=${encodeURIComponent(activeOrder)}&lat=${lat}&lng=${lng}`)
-          .then((r) => r.json())
-          .then((data) => { setFindHotspots(Array.isArray(data) ? data : []); setFindLoading(false); })
-          .catch(() => { setFindHotspots([]); setFindLoading(false); });
-      },
-      () => { setFindHotspots([]); setFindLoading(false); },
-      { maximumAge: 300_000 },
-    );
+
+    function fetchHotspots(lat: number, lng: number) {
+      fetch(`/api/ebird/order-nearby?orders=${encodeURIComponent(activeOrder)}&lat=${lat}&lng=${lng}`)
+        .then((r) => r.json())
+        .then((data) => { setFindHotspots(Array.isArray(data) ? data : []); setFindLoading(false); })
+        .catch(() => { setFindHotspots([]); setFindLoading(false); });
+    }
+
+    if (localCoords) {
+      fetchHotspots(localCoords.lat, localCoords.lng);
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          setLocalCoords({ lat, lng });
+          fetchHotspots(lat, lng);
+        },
+        () => { setFindHotspots([]); setFindLoading(false); },
+        { maximumAge: 300_000 },
+      );
+    }
   }
 
   const caughtMap = useMemo(() => {
@@ -250,7 +263,7 @@ export default function CollectionPage() {
   // The "other" source and its cached location label.
   const otherSource = albumSource === "local" ? "home" : "local";
   const otherLoc = otherSource === "home"
-    ? (homeLocation ? { city: homeLocation.city, country: homeLocation.country, countryCode: null } : null)
+    ? (homeLocation ? { city: homeLocation.city, country: homeLocation.country, countryCode: homeLocation?.countryCode ?? null } : null)
     : localLocation;
   const otherLabel = sourceLabel(otherSource, otherLoc);
 
@@ -275,7 +288,7 @@ export default function CollectionPage() {
         <div aria-hidden className="h-[34vh] sm:h-64" />
 
         {/* ── Header ── */}
-        <header className="flex items-center justify-between rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-2">
+        <header className={`flex items-center justify-between ${glassCard} px-4 py-2`}>
           <h1 className="text-2xl font-semibold tracking-tight text-white">Collection</h1>
           <span className="text-sm text-white/60">
             {albumEntries ? `${caughtMap.size} / ${albumEntries.length}` : `${caughtMap.size}`}
@@ -284,7 +297,7 @@ export default function CollectionPage() {
 
         {/* ── No home set (only shown when source=home and nothing loaded) ── */}
         {albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
-          <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 px-4 py-3 space-y-2">
+          <div className={`${glassCard} px-4 py-3 space-y-2`}>
             <p className="text-sm font-semibold text-white">No home location set</p>
             <p className="text-xs text-white/60">Set your home location on the Profile page to see your home album.</p>
           </div>
@@ -292,7 +305,7 @@ export default function CollectionPage() {
 
         {/* ── Unified filter card ── */}
         {albumEntries && albumEntries.length > 0 && (
-          <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 overflow-hidden">
+          <div className={`${glassCard} overflow-hidden`}>
 
             {/* Row 1 — Album source */}
             <div className="px-4 pt-4 pb-3">
@@ -411,7 +424,7 @@ export default function CollectionPage() {
             {albumOrderFilter && filteredAlbumEntries && filteredAlbumEntries.length > 0 && (
               <button
                 type="button"
-                onClick={() => handleFind(albumOrderFilter)}
+                onClick={() => handleFind()}
                 className="w-full rounded-full bg-leaf text-gray-800 text-sm font-semibold py-3 px-6 shadow-lg shadow-black/20 active:scale-95 transition mb-4"
               >
                 Where to find {orderLabel(albumOrderFilter)}…
@@ -563,13 +576,14 @@ function CaughtAlbumCard({ species }: { species: Species }) {
 }
 
 function LockedAlbumCard({ entry }: { entry: AlbumEntry }) {
-  const tier = TIER_STYLES[tierFromProbability(entry.probability)];
+  const tier = tierFromProbability(entry.probability);
+  const tierStyle = TIER_STYLES[tier];
   return (
-    <a href={`/birds/${encodeURIComponent(entry.scientificName)}?from=album&tier=${tierFromProbability(entry.probability)}`} className="block rounded-2xl overflow-hidden bg-white/60 backdrop-blur-sm border border-white/80 active:scale-95 transition-transform">
+    <a href={`/birds/${encodeURIComponent(entry.scientificName)}?from=album&tier=${tier}`} className="block rounded-2xl overflow-hidden bg-white/60 backdrop-blur-sm border border-white/80 active:scale-95 transition-transform">
       <div className="aspect-square bg-black/8 relative flex items-center justify-center">
         <LockIcon className="w-8 h-8 text-gray-800/20" />
-        <span className={`absolute top-1.5 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ring-1 ${tier.bg} ${tier.ring} ${tier.text}`}>
-          ★ {tierLabel(tierFromProbability(entry.probability))}
+        <span className={`absolute top-1.5 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ring-1 ${tierStyle.bg} ${tierStyle.ring} ${tierStyle.text}`}>
+          ★ {tierLabel(tier)}
         </span>
       </div>
       <div className="px-2 py-1.5">
@@ -718,7 +732,7 @@ function RarityChip({
 
 function EmptyState() {
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-6 text-center space-y-3">
+    <div className={`${glassCard} p-6 text-center space-y-3`}>
       <p className="font-medium text-white">Your nest is empty</p>
       <p className="text-sm text-white/60">
         Head out, listen for a song, and tap the mic to add your first bird.

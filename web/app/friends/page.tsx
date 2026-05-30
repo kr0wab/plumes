@@ -13,6 +13,7 @@ import {
 } from "@/lib/cloudSync";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { usePageCanvas } from "@/lib/usePageCanvas";
+import { glassCard } from "@/lib/ui";
 
 export default function FriendsPage() {
   usePageCanvas("#72A1C0");
@@ -62,7 +63,7 @@ export default function FriendsPage() {
           Back
         </Link>
 
-        <section className="rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10 p-4 space-y-3">
+        <section className={`${glassCard} p-4 space-y-3`}>
           <header className="flex items-baseline justify-between gap-2">
             <h1 className="font-semibold text-lg">Friends</h1>
             {friends && <span className="text-xs text-white/50">{friends.length}</span>}

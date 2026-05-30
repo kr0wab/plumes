@@ -9,6 +9,7 @@ import {
   buildContext,
   reconcileBadges,
   badgeById,
+  unlockBadge,
   unlockSecretBadge,
   appendBadgeUnlockLog,
   type BadgeDef,
@@ -100,13 +101,14 @@ export async function saveSighting(args: {
   durationSec: number;
 }): Promise<SaveResult> {
   // Non-bird detection: fetch image for display but skip collection save.
-  const secretBadge = classifyNonBird(args.commonName, args.scientificName);
-  if (secretBadge) {
+  const nonBird = classifyNonBird(args.commonName, args.scientificName);
+  if (nonBird !== null) {
     const enrichment = await fetchSpeciesEnrichment(
       args.scientificName,
       args.commonName,
     );
-    const isNew = await unlockSecretBadge(secretBadge.id);
+    const { badge } = nonBird;
+    const isNew = badge ? await unlockSecretBadge(badge.id) : false;
     return {
       scientificName: args.scientificName,
       commonName: args.commonName,
@@ -114,7 +116,7 @@ export async function saveSighting(args: {
       rarityTier: "unknown",
       isNewSpecies: false,
       isNonBird: true,
-      newBadges: isNew ? [secretBadge] : [],
+      newBadges: isNew && badge ? [badge] : [],
     };
   }
 
@@ -200,8 +202,17 @@ export async function saveSighting(args: {
   }
 
   const streak = await recordSightingDay(args.recordedAt);
+
+  // Unlock tier-gated recording badges immediately, based on THIS sighting's
+  // rarity — not a full collection scan, so re-catching the same species
+  // at a different time never re-awards the badge.
+  const tierBadgeIds: string[] = [];
+  if (rarityTier === "rare")      { if (await unlockBadge("lucky_ear"))        tierBadgeIds.push("lucky_ear"); }
+  if (rarityTier === "epic")      { if (await unlockBadge("eagle_eye"))         tierBadgeIds.push("eagle_eye"); }
+  if (rarityTier === "legendary") { if (await unlockBadge("legend_whisperer"))  tierBadgeIds.push("legend_whisperer"); }
+
   const ctx = await buildContext(streak);
-  const newBadgeIds = await reconcileBadges(ctx);
+  const newBadgeIds = [...tierBadgeIds, ...await reconcileBadges(ctx)];
   const newBadges = newBadgeIds
     .map((id) => badgeById(id))
     .filter((b): b is BadgeDef => Boolean(b));
