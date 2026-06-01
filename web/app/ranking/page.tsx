@@ -21,8 +21,12 @@ export default function RankingPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) { setEntries(null); return; }
-    fetchWeeklyRareLeaderboard(user.uid).then(setEntries).catch(() => setEntries([]));
+    if (!user) return;
+    let cancelled = false;
+    fetchWeeklyRareLeaderboard(user.uid)
+      .then((rows) => { if (!cancelled) setEntries(rows); })
+      .catch(() => { if (!cancelled) setEntries([]); });
+    return () => { cancelled = true; };
   }, [user]);
 
   // English ordinal — 1st, 2nd, 3rd, 4th, … 21st, 22nd, …

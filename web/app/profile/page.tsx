@@ -265,7 +265,8 @@ function ExportDataButton() {
       // Strip audio blobs — they can't be JSON-serialised and are large.
       const exportData = {
         exportedAt: new Date().toISOString(),
-        sightings: sightings.map(({ audioBlob: _blob, ...rest }) => rest),
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        sightings: sightings.map(({ audioBlob, ...rest }) => rest),
         species,
         meta,
       };
@@ -534,22 +535,6 @@ type MigrationState =
 function CloudSyncCard({ user }: { user: User | null | undefined }) {
   const [migration, setMigration] = useState<MigrationState>({ kind: "idle" });
 
-  // Run migration check and profile sync whenever auth state settles.
-  useEffect(() => {
-    if (!user) return;
-    checkMigration(user.uid);
-    // Write public profile so /users/{uid} exists for sharing.
-    Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
-      writeUserProfile(user.uid, {
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-        totalSpecies,
-        totalSightings,
-      }).catch(() => {});
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
-
   async function checkMigration(uid: string) {
     // If the user dismissed the prompt on this device, don't re-show it.
     if (localStorage.getItem(`plumes-sync-dismissed:${uid}`)) {
@@ -586,6 +571,25 @@ function CloudSyncCard({ user }: { user: User | null | undefined }) {
       setMigration({ kind: "idle" }); // silently ignore — non-critical
     }
   }
+
+  // Run migration check and profile sync whenever auth state settles.
+  useEffect(() => {
+    if (!user) return;
+    // checkMigration sets an intentional "checking" loading state on mount;
+    // the synchronous set is the desired UX here, not a cascading-render bug.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    checkMigration(user.uid);
+    // Write public profile so /users/{uid} exists for sharing.
+    Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
+      writeUserProfile(user.uid, {
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        totalSpecies,
+        totalSightings,
+      }).catch(() => {});
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
 
   function dismiss(uid: string) {
     localStorage.setItem(`plumes-sync-dismissed:${uid}`, "1");
@@ -833,8 +837,12 @@ function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
 
   useEffect(() => {
-    if (!user) { setEntries(null); return; }
-    fetchWeeklyRareLeaderboard(user.uid).then(setEntries).catch(() => setEntries([]));
+    if (!user) return;
+    let cancelled = false;
+    fetchWeeklyRareLeaderboard(user.uid)
+      .then((rows) => { if (!cancelled) setEntries(rows); })
+      .catch(() => { if (!cancelled) setEntries([]); });
+    return () => { cancelled = true; };
   }, [user]);
 
   if (!user) return null;
@@ -869,10 +877,12 @@ function FriendsSection({ user }: { user: User | null | undefined }) {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!user) { setCount(null); return; }
+    if (!user) return;
+    let cancelled = false;
     getFollowing(user.uid)
-      .then((list) => setCount(list.length))
-      .catch(() => setCount(0));
+      .then((list) => { if (!cancelled) setCount(list.length); })
+      .catch(() => { if (!cancelled) setCount(0); });
+    return () => { cancelled = true; };
   }, [user]);
 
   if (!user) return null;

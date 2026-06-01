@@ -1,5 +1,7 @@
-import { db, getMeta, setMeta, type RarityTier, type Species } from "./db";
+import { db, getMeta, setMeta, type Species } from "./db";
 import { getHomeLocation, haversineKm } from "./geo";
+import { firebaseAuth } from "./firebase";
+import { getFollowing, syncMeta } from "./cloudSync";
 import type { StreakState } from "./streaks";
 
 export interface BadgeDef {
@@ -29,25 +31,26 @@ export interface BadgeContext {
   species: Species[];
   /** eBird exotic-category counts — distinct species caught per tag. */
   exoticCaught: { N: number; P: number; X: number };
-  // Phase 2 — not yet computed, always 0/false
-  wishlistCaught: number;
-  isTopCityThisMonth: boolean;
   speciesFarFromHome: number;
+  /** Max distinct species in a 1-hour window within 100m (computed from GPS). */
   bestStationarySession: number;
   passerineCount: number;
   raptorCount: number;
   shorebirdsCount: number;
   waterfowlCount: number;
   introducedSpeciesCount: number;
-  /** Number of friends the user follows (Phase 2 — Firestore). */
+  /** Number of users the current user follows (from Firestore). */
   friendCount: number;
-  /** True if user won the weekly species contest among friends (Phase 2). */
-  isTopWeeklyContest: boolean;
-  /** Sightings tagged as recorded during rain (Phase 2 — weather API). */
+  // ── Phase 2 — not yet computed, always 0/false (their badges are hidden) ──
+  /** True if a wishlisted species was caught (needs wishlist feature). */
+  wishlistCaught: number;
+  /** True if top of the city species leaderboard this month (needs leaderboard). */
+  isTopCityThisMonth: boolean;
+  /** Sightings tagged as recorded during rain (needs weather API). */
   rainySightings: number;
-  /** Sightings tagged as recorded in a dense urban area (Phase 2). */
+  /** Sightings tagged as recorded in a dense urban area (needs urban-density data). */
   urbanSightings: number;
-  /** Distinct species recorded on the same day as a followed friend (Phase 2). */
+  /** Distinct species recorded on the same day as a followed friend (needs Firestore cross-ref). */
   sharedSpeciesWithFriend: number;
 }
 
@@ -421,7 +424,10 @@ export const BADGES: BadgeDef[] = [
     emoji: "👑",
     description: "This week, the roost is yours.",
     condition: "Win the weekly species contest among friends.",
-    isEarned: (c) => c.isTopWeeklyContest,
+    hidden: true,
+    // TODO: Phase 2 — "winning" must be evaluated at week close (scheduled job),
+    // not by being the live leader at view time (too easy). Hidden until then.
+    isEarned: () => false,
   },
   {
     id: "great_minds",
@@ -429,6 +435,8 @@ export const BADGES: BadgeDef[] = [
     emoji: "🤝",
     description: "Same bird, same day, different ears.",
     condition: "Record the same species as a friend on the same day.",
+    hidden: true,
+    // TODO: Phase 2 — requires Firestore cross-referencing of friends' daily species
     isEarned: (c) => c.sharedSpeciesWithFriend >= 1,
   },
 
@@ -439,6 +447,8 @@ export const BADGES: BadgeDef[] = [
     emoji: "☔",
     description: "The birds don't mind the weather. Neither do you.",
     condition: "Identify a bird while it's raining.",
+    hidden: true,
+    // TODO: Phase 2 — requires a weather API to tag sightings as rainy
     isEarned: (c) => c.rainySightings >= 1,
   },
   {
@@ -447,6 +457,8 @@ export const BADGES: BadgeDef[] = [
     emoji: "🏙️",
     description: "Concrete jungle where dreams are made of — birds too.",
     condition: "Identify a bird in a dense urban area.",
+    hidden: true,
+    // TODO: Phase 2 — requires urban-density data for the sighting location
     isEarned: (c) => c.urbanSightings >= 1,
   },
 
@@ -495,6 +507,44 @@ async function computeSpeciesFarFromHome(
     }
   }
   return farSpecies.size;
+}
+
+/**
+ * Max distinct species recorded within a single "stationary session": any 1-hour
+ * window in which all recordings stayed within 100m of an anchor sighting.
+ * Powers the "Still as a Stone" badge. O(n²) but n is small (hobby scale).
+ */
+function computeBestStationarySession(
+  sightings: Array<{ scientificName: string; lat: number | null; lon: number | null; recordedAt: string }>,
+): number {
+  const located = sightings.filter(
+    (s): s is typeof s & { lat: number; lon: number } => s.lat != null && s.lon != null,
+  );
+  const HOUR_MS = 60 * 60 * 1000;
+  let best = 0;
+  for (const anchor of located) {
+    const t0 = new Date(anchor.recordedAt).getTime();
+    const nearby = new Set<string>();
+    for (const s of located) {
+      const dt = new Date(s.recordedAt).getTime() - t0;
+      if (dt >= 0 && dt <= HOUR_MS && haversineKm(anchor.lat, anchor.lon, s.lat, s.lon) <= 0.1) {
+        nearby.add(s.scientificName);
+      }
+    }
+    if (nearby.size > best) best = nearby.size;
+  }
+  return best;
+}
+
+/** Number of users the current user follows (0 if signed out or offline). */
+async function computeFriendCount(): Promise<number> {
+  const uid = firebaseAuth().currentUser?.uid;
+  if (!uid) return 0;
+  try {
+    return (await getFollowing(uid)).length;
+  } catch {
+    return 0;
+  }
 }
 
 export async function buildContext(streak: StreakState): Promise<BadgeContext> {
@@ -574,15 +624,14 @@ export async function buildContext(streak: StreakState): Promise<BadgeContext> {
       P: exoticPSpecies.size,
       X: exoticXSpecies.size,
     },
-    // Phase 2 — always 0/false until implemented
+    friendCount: await computeFriendCount(),
+    bestStationarySession: computeBestStationarySession(sightings),
+    // Phase 2 — always 0/false until implemented (their badges are hidden)
     wishlistCaught: 0,
     isTopCityThisMonth: false,
-    friendCount: 0,
-    isTopWeeklyContest: false,
     rainySightings: 0,
     urbanSightings: 0,
     sharedSpeciesWithFriend: 0,
-    bestStationarySession: 0,
     speciesFarFromHome: await computeSpeciesFarFromHome(sightings),
     passerineCount: species.filter((s) => s.order === "Passeriformes").length,
     raptorCount: species.filter((s) =>
@@ -636,6 +685,17 @@ export async function unlockBadge(id: string): Promise<boolean> {
   earned.add(id);
   await setEarned(earned);
   return true;
+}
+
+/**
+ * Mirror newly-earned badge IDs to Firestore: the earnedBadges set (for the
+ * public profile) and the timestamped unlock log (for friends' feeds).
+ */
+export async function syncEarnedBadges(badgeIds: string[], earnedAt: string): Promise<void> {
+  const earnedRow = await db().meta.get(EARNED_KEY);
+  if (earnedRow) syncMeta(EARNED_KEY, earnedRow.value);
+  const log = await appendBadgeUnlockLog(badgeIds, earnedAt);
+  syncMeta(RECENT_UNLOCKS_KEY, log);
 }
 
 /** Returns true if the badge was newly unlocked (false = already had it). */
