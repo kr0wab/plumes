@@ -53,6 +53,10 @@ export const BADGE_SVGS: Partial<Record<string, string>> = {
   "mockingbird":       "/badges/mockingbird.svg",
   "woody":             "/badges/woody-woodpecker.svg",
   "meep_meep":         "/badges/meep-meep.svg",
+  "trigger_happy":     "/badges/trigger-happy.svg",
+  "sound_hound":       "/badges/sound-hound.svg",
+  "the_archives":      "/badges/the-archives.svg",
+  "flock_together":    "/badges/flock-together.svg",
 };
 
 const ROOT_3 = Math.sqrt(3);
