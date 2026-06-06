@@ -36,6 +36,7 @@ app.add_middleware(
 )
 
 _analyzer: Optional[Analyzer] = None
+_warmed = False
 
 
 def get_analyzer() -> Analyzer:
@@ -45,6 +46,18 @@ def get_analyzer() -> Analyzer:
         _analyzer = Analyzer()
         log.info("analyzer ready")
     return _analyzer
+
+
+def _write_silent_wav(path: Path, seconds: float = 3.0) -> None:
+    """Write a short silent mono 48 kHz WAV used to warm the inference path."""
+    import wave
+
+    frames = int(TARGET_SR * seconds)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)  # 16-bit PCM
+        w.setframerate(TARGET_SR)
+        w.writeframes(b"\x00\x00" * frames)
 
 
 def _week_from_date(value: Optional[str]) -> Optional[int]:
@@ -86,16 +99,29 @@ def healthz() -> dict:
 
 @app.post("/identify/warm", status_code=204)
 def identify_warm() -> Response:
-    """Force the BirdNET analyzer (and meta model) to load.
+    """Fully warm the analyzer — including the first inference.
 
-    Called by the frontend the moment the user taps record so the 5–15 s
-    cold-start happens in parallel with the 10 s recording window. Returns
-    204 No Content; calling it once it's already warm is essentially free.
+    Loading the model object via get_analyzer() is NOT enough: BirdNET pays a
+    large one-time cost (~30 s) on the first actual analyze() — TFLite
+    interpreter tensor allocation — and the cost otherwise lands on the user's
+    first real recording. Running one dummy inference here (pinged every 10 min
+    by Cloud Scheduler) keeps the whole path hot, so /identify stays ~0.5 s.
+
+    Returns 204 No Content; once warmed, subsequent calls are essentially free.
     """
-    get_analyzer()
+    analyzer = get_analyzer()
     # Touch the species/meta model too so /species-list and rarity tier
     # lookups don't pay a separate cold start.
     SpeciesList()
+    global _warmed
+    if not _warmed:
+        with tempfile.TemporaryDirectory() as tmp:
+            wav = Path(tmp) / "warm.wav"
+            _write_silent_wav(wav)
+            # Same call shape as /identify (no lat/lon) so the warmed path matches.
+            Recording(analyzer, str(wav), min_conf=0.5).analyze()
+        _warmed = True
+        log.info("inference path warmed")
     return Response(status_code=204)
 
 
