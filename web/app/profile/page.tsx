@@ -38,7 +38,7 @@ import { ShareIcon, SignOutIcon } from "@/components/Icons";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
-import { getHomeLocation, setHomeLocation, countryFlag, type HomeLocation } from "@/lib/geo";
+import { getHomeLocation, setHomeLocation, countryFlag, geoErrorKind, GEO_HELP, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
 import { reverseGeocode } from "@/lib/reverseGeocode";
 import { glassCard } from "@/lib/ui";
 
@@ -376,30 +376,31 @@ function DeleteAccountSection({ user }: { user: User | null }) {
 function HomeLocationInline() {
   const [home, setHome] = useState<HomeLocation | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  const [geoError, setGeoError] = useState<GeoErrorKind | null>(null);
 
   useEffect(() => {
     getHomeLocation().then(setHome);
   }, []);
 
   const handleSet = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoError("unsupported");
+      return;
+    }
     setSaving(true);
+    setGeoError(null);
     try {
-      await new Promise<void>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const { latitude: lat, longitude: lon } = pos.coords;
-            const { city, country, countryCode } = await reverseGeocode(lat, lon);
-            const loc: HomeLocation = { lat, lon, city, country, countryCode: countryCode ?? null };
-            await setHomeLocation(loc);
-            setHome(loc);
-            resolve();
-          },
-          reject,
-          { maximumAge: 0, timeout: 10_000 },
-        );
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: 0, timeout: 10_000 });
       });
-    } catch {
-      // silently ignore — user denied or timed out
+      const { latitude: lat, longitude: lon } = pos.coords;
+      const { city, country, countryCode } = await reverseGeocode(lat, lon);
+      const loc: HomeLocation = { lat, lon, city, country, countryCode: countryCode ?? null };
+      await setHomeLocation(loc);
+      setHome(loc);
+    } catch (err) {
+      // Surface the reason (denied / OS location off / timeout) instead of failing silently.
+      setGeoError(geoErrorKind(err as GeolocationPositionError));
     } finally {
       setSaving(false);
     }
@@ -411,26 +412,31 @@ function HomeLocationInline() {
   const flag = countryFlag(home?.countryCode);
 
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <p className="text-sm font-medium text-white">Home location</p>
-        {place ? (
-          <p className="text-xs text-white/60 mt-0.5">
-            {place}
-            {flag && <span className="ml-1">{flag}</span>}
-          </p>
-        ) : (
-          <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
-        )}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-white">Home location</p>
+          {place ? (
+            <p className="text-xs text-white/60 mt-0.5">
+              {place}
+              {flag && <span className="ml-1">{flag}</span>}
+            </p>
+          ) : (
+            <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleSet}
+          disabled={saving}
+          className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
+        >
+          {saving ? "Locating…" : home ? "Update" : "Set"}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={handleSet}
-        disabled={saving}
-        className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
-      >
-        {saving ? "Locating…" : home ? "Update" : "Set"}
-      </button>
+      {geoError && (
+        <p className="text-xs text-amber-200/90 leading-snug">{GEO_HELP[geoError]}</p>
+      )}
     </div>
   );
 }

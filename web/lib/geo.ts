@@ -71,6 +71,28 @@ export async function getFix(timeoutMs = 6000): Promise<Fix | null> {
   });
 }
 
+export type GeoErrorKind = "denied" | "unavailable" | "timeout" | "unsupported";
+
+/** Map a GeolocationPositionError (or a missing API) to a coarse kind. */
+export function geoErrorKind(err?: { code?: number } | null): GeoErrorKind {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return "unsupported";
+  switch (err?.code) {
+    case 1: return "denied";      // PERMISSION_DENIED (incl. OS Location Services off)
+    case 2: return "unavailable"; // POSITION_UNAVAILABLE
+    case 3: return "timeout";     // TIMEOUT
+    default: return "unavailable";
+  }
+}
+
+/** User-facing guidance for each geolocation failure kind. */
+export const GEO_HELP: Record<GeoErrorKind, string> = {
+  denied:
+    "Location is turned off for your browser. On iPhone: Settings › Privacy & Security › Location Services (on), then Safari › While Using.",
+  unavailable: "Couldn’t determine your location. Try again outdoors or with a stronger signal.",
+  timeout: "Location took too long to respond. Tap to try again.",
+  unsupported: "This browser doesn’t support location.",
+};
+
 /** BirdNET expects week 1..48 (4 weeks per month). */
 export function week48(date: Date = new Date()): number {
   const month = date.getMonth() + 1;

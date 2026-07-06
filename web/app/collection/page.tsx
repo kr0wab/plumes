@@ -15,7 +15,7 @@ import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
-import { getHomeLocation, haversineKm, countryFlag, type HomeLocation } from "@/lib/geo";
+import { getHomeLocation, haversineKm, countryFlag, geoErrorKind, GEO_HELP, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
 import { glassCard } from "@/lib/ui";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -64,6 +64,7 @@ export default function CollectionPage() {
   const [findHotspots, setFindHotspots] = useState<OrderHotspot[] | null>(null);
   const [findLoading, setFindLoading] = useState(false);
   const [localCoords, setLocalCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [albumGeoError, setAlbumGeoError] = useState<GeoErrorKind | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Load saved home location once.
@@ -140,7 +141,7 @@ export default function CollectionPage() {
             fetchAlbum(lat, lng, true);
           }
         },
-        () => { setAlbumEntries([]); setAlbumLoading(false); },
+        (err) => { setAlbumGeoError(geoErrorKind(err)); setAlbumEntries([]); setAlbumLoading(false); },
         { maximumAge: 300_000 },
       );
     }
@@ -408,7 +409,18 @@ export default function CollectionPage() {
             ))}
           </div>
         ) : albumEntries && albumEntries.length === 0 && albumSource === "local" ? (
-          <p className="text-white/60 text-sm">Could not load regional species list. Make sure location access is enabled.</p>
+          <div className="text-center py-6 space-y-3">
+            <p className="text-white/70 text-sm leading-snug">
+              {albumGeoError ? GEO_HELP[albumGeoError] : "Couldn’t load the regional species list."}
+            </p>
+            <button
+              type="button"
+              onClick={() => { setAlbumGeoError(null); setAlbumEntries(null); }}
+              className="rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 px-4 active:scale-95 transition-transform"
+            >
+              Try again
+            </button>
+          </div>
         ) : albumEntries ? (
           <>
             {filteredAlbumEntries && filteredAlbumEntries.length === 0 && collectionOnly ? (
