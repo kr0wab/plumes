@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
 
@@ -35,11 +36,9 @@ async function fetchThumbnail(sciName: string, comName: string): Promise<string 
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const lat = searchParams.get("lat");
-  const lon = searchParams.get("lon");
-
-  if (!lat || !lon) {
-    return NextResponse.json({ error: "lat and lon required" }, { status: 400 });
+  const coords = parseLatLon(searchParams.get("lat"), searchParams.get("lon"));
+  if (!coords) {
+    return NextResponse.json({ error: "valid lat and lon required" }, { status: 400 });
   }
 
   const key = process.env.EBIRD_API_KEY;
@@ -47,7 +46,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "eBird API key not configured" }, { status: 500 });
   }
 
-  const url = `${EBIRD_BASE}/data/obs/geo/recent/notable?lat=${lat}&lng=${lon}&dist=25&back=7&detail=full&maxResults=50`;
+  const url = new URL(`${EBIRD_BASE}/data/obs/geo/recent/notable`);
+  url.searchParams.set("lat", String(coords.lat));
+  url.searchParams.set("lng", String(coords.lon));
+  url.searchParams.set("dist", "25");
+  url.searchParams.set("back", "7");
+  url.searchParams.set("detail", "full");
+  url.searchParams.set("maxResults", "50");
 
   const res = await fetch(url, {
     headers: { "X-eBirdApiToken": key },

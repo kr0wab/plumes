@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
 
@@ -20,11 +21,9 @@ export interface Hotspot {
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const lat = searchParams.get("lat");
-  const lon = searchParams.get("lon");
-
-  if (!lat || !lon) {
-    return NextResponse.json({ error: "lat and lon required" }, { status: 400 });
+  const coords = parseLatLon(searchParams.get("lat"), searchParams.get("lon"));
+  if (!coords) {
+    return NextResponse.json({ error: "valid lat and lon required" }, { status: 400 });
   }
 
   const key = process.env.EBIRD_API_KEY;
@@ -32,7 +31,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "eBird API key not configured" }, { status: 500 });
   }
 
-  const url = `${EBIRD_BASE}/ref/hotspot/geo?lat=${lat}&lng=${lon}&dist=50&fmt=json`;
+  const url = new URL(`${EBIRD_BASE}/ref/hotspot/geo`);
+  url.searchParams.set("lat", String(coords.lat));
+  url.searchParams.set("lng", String(coords.lon));
+  url.searchParams.set("dist", "50");
+  url.searchParams.set("fmt", "json");
 
   try {
     const res = await fetch(url, {

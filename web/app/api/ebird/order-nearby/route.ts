@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
 
@@ -40,11 +41,10 @@ export interface OrderHotspot {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const ordersParam = searchParams.get("orders");
-  const lat = searchParams.get("lat");
-  const lng = searchParams.get("lng");
+  const coords = parseLatLon(searchParams.get("lat"), searchParams.get("lng"));
 
-  if (!ordersParam || !lat || !lng) {
-    return NextResponse.json({ error: "orders, lat and lng required" }, { status: 400 });
+  if (!ordersParam || !coords) {
+    return NextResponse.json({ error: "orders and valid lat/lng required" }, { status: 400 });
   }
 
   const orders = new Set(ordersParam.split(",").map((s) => s.trim()));
@@ -63,7 +63,11 @@ export async function GET(request: Request) {
   const codeToName = new Map(taxonomy.map((t) => [t.speciesCode, t.comName]));
 
   // Fetch all recent nearby observations (all species)
-  const obsUrl = `${EBIRD_BASE}/data/obs/geo/recent?lat=${lat}&lng=${lng}&dist=50&back=30`;
+  const obsUrl = new URL(`${EBIRD_BASE}/data/obs/geo/recent`);
+  obsUrl.searchParams.set("lat", String(coords.lat));
+  obsUrl.searchParams.set("lng", String(coords.lon));
+  obsUrl.searchParams.set("dist", "50");
+  obsUrl.searchParams.set("back", "30");
   const obsRes = await fetch(obsUrl, {
     headers: { "X-eBirdApiToken": key },
     next: { revalidate: 3600 },

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
 
@@ -11,12 +12,11 @@ const EBIRD_BASE = "https://api.ebird.org/v2";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const speciesCode = searchParams.get("speciesCode");
-  const lat = searchParams.get("lat");
-  const lon = searchParams.get("lon");
+  const coords = parseLatLon(searchParams.get("lat"), searchParams.get("lon"));
 
-  if (!speciesCode || !lat || !lon) {
+  if (!speciesCode || !coords) {
     return NextResponse.json(
-      { error: "speciesCode, lat, and lon are required" },
+      { error: "speciesCode and valid lat/lon are required" },
       { status: 400 },
     );
   }
@@ -30,7 +30,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    const url = `${EBIRD_BASE}/data/obs/geo/recent/${encodeURIComponent(speciesCode)}?lat=${lat}&lng=${lon}&back=30&detail=full`;
+    const url = new URL(`${EBIRD_BASE}/data/obs/geo/recent/${encodeURIComponent(speciesCode)}`);
+    url.searchParams.set("lat", String(coords.lat));
+    url.searchParams.set("lng", String(coords.lon));
+    url.searchParams.set("back", "30");
+    url.searchParams.set("detail", "full");
     const res = await fetch(url, {
       headers: { "X-eBirdApiToken": key },
       next: { revalidate: 3600 },
