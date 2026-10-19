@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
+
 import { CreditBackdrop } from "./CreditBackdrop";
 import { OnboardingReset } from "./OnboardingReset";
 import { glassCard } from "@/lib/ui";
+
+export const metadata: Metadata = {
+  title: "Credits — plumes",
+  description: "The people, data sources and open projects behind plumes, the bird recognition game.",
+  alternates: { canonical: "/credits" },
+};
 
 const RELEASE_DATE = new Date("2026-05-20").toLocaleDateString("en-GB", {
   day: "2-digit",
@@ -15,6 +23,7 @@ export default function CreditsPage() {
       <div className="relative z-10 flex-1 flex flex-col items-center px-5 max-w-md mx-auto w-full gap-8 pt-4 pb-10 text-white">
 
         <div className="text-center">
+          <h1 className="sr-only">Credits</h1>
           <p className="text-sm text-white/60">Version 1.0 — <span className="italic">Acanthis cabaret</span></p>
           <p className="text-xs text-white/40">{RELEASE_DATE}</p>
         </div>

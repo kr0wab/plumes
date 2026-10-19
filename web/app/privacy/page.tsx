@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { glassCard } from "@/lib/ui";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Privacy Policy — plumes",
+  description: "How plumes handles your recordings, location and account data.",
+  alternates: { canonical: "/privacy" },
 };
 
 const EFFECTIVE_DATE = new Date("2026-05-20").toLocaleDateString("en-GB", {

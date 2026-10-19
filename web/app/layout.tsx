@@ -8,6 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AppMain } from "@/components/AppMain";
 import { BottomNav } from "@/components/BottomNav";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { BASE_OPEN_GRAPH, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const bungeeHairline = Bungee_Hairline({
@@ -27,9 +28,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "plumes — pocket birding",
   description:
     "A bird recognition game for curious ears. Step outside, listen, and build your personal atlas of every species you encounter.",
+  openGraph: { ...BASE_OPEN_GRAPH, title: "plumes — pocket birding" },
+  twitter: { card: "summary_large_image" },
+  verification: { google: "s6jOoUR52tMcqwtLzZ0QIafQEc8H2C6ggBl1F1EzNOU" },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

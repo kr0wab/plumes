@@ -1,0 +1,18 @@
+# plumes
+
+> plumes is a free, browser-based bird recognition game ("Pokémon Go for birds"). You record a bird's song with your phone, BirdNET (Cornell Lab of Ornithology) identifies the species, and the bird joins your personal collection with rarity tiers, badges, streaks and friends. It runs in any modern browser and can be installed as a PWA; no app store needed.
+
+Key facts:
+- Price: free.
+- Platform: web (mobile-first), installable as a progressive web app.
+- Identification: audio is sent to a BirdNET server only to identify the species; recordings stay on your device.
+- Optional Google sign-in syncs sighting metadata (species, date, location — not audio) across devices.
+- Species information comes from Wikipedia; nearby sightings come from eBird; reference calls from xeno-canto.
+- Made in Madrid by Marc Wabnitz.
+
+## Pages
+
+- [About plumes](https://plumesapp.vercel.app/landing): what the app is and how it works
+- [Species pages](https://plumesapp.vercel.app/birds/Turdus%20merula): one page per bird species at /birds/{scientific name}, e.g. the common blackbird
+- [Privacy policy](https://plumesapp.vercel.app/privacy): what data is collected and how it is used
+- [Credits](https://plumesapp.vercel.app/credits): people and data sources behind plumes

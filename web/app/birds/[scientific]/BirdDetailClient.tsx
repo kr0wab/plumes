@@ -25,8 +25,17 @@ const SightingsMap = dynamic(
   },
 );
 
+/** Wikipedia data fetched on the server so the first HTML has real content. */
+export interface InitialBird {
+  commonName: string;
+  imageUrl: string | null;
+  imageAttribution: string | null;
+  summary: string | null;
+}
+
 interface Props {
   params: Promise<{ scientific: string }>;
+  initial: InitialBird | null;
 }
 
 interface Enrichment {
@@ -37,7 +46,7 @@ interface Enrichment {
   sampleCallUrl: string | null;
 }
 
-export function BirdDetailClient({ params }: Props) {
+export function BirdDetailClient({ params, initial }: Props) {
   const { scientific } = use(params);
   const scientificName = decodeURIComponent(scientific);
   const router = useRouter();
@@ -123,24 +132,25 @@ export function BirdDetailClient({ params }: Props) {
       .catch(() => setEnrichment(undefined));
   }, [species, scientificName]);
 
-  const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? null;
-  const summary = species?.summary ?? enrichment?.summary ?? null;
-  const imageAttribution = species?.imageAttribution ?? enrichment?.imageAttribution ?? null;
+  const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? initial?.imageUrl ?? null;
+  const summary = species?.summary ?? enrichment?.summary ?? initial?.summary ?? null;
+  const imageAttribution = species?.imageAttribution ?? enrichment?.imageAttribution ?? initial?.imageAttribution ?? null;
   const sampleCallUrl = species?.sampleCallUrl ?? enrichment?.sampleCallUrl ?? null;
-  const commonName = species?.commonName ?? enrichment?.commonName ?? scientificName;
+  const commonName = species?.commonName ?? enrichment?.commonName ?? initial?.commonName ?? scientificName;
 
   // Rarity: use caught species tier, or fall back to the tier passed via URL (album locked cards).
   const rarityTier = species?.rarityTier ?? (nearbyParams?.get("tier") as import("@/lib/db").RarityTier | null) ?? null;
   const tier = rarityTier ? TIER_STYLES[rarityTier] : null;
   usePageCanvas(fromNearby ? "#BDD7EB" : "#5e9156");
 
-  // null = still loading
-  if (species === null || sightings === undefined) {
+  // With server-fetched data we render straight away (this is also what the
+  // server sends to crawlers); local-only sections fill in once IndexedDB loads.
+  // Without it, wait for the local DB and then the enrichment fetch.
+  if (!initial && (species === null || sightings === undefined)) {
     return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
   }
 
-  // No local data and enrichment fetch still in flight — wait for it to land.
-  if (species === undefined && enrichment === null) {
+  if (!initial && species === undefined && enrichment === null) {
     return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
   }
 

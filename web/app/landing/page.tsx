@@ -130,9 +130,11 @@ function Eyebrow({ children }: { children: ReactNode }) {
 function Headline({
   children,
   size = "xl",
+  as: Tag = "h2",
 }: {
   children: string;
   size?: "lg" | "xl" | "2xl";
+  as?: "h1" | "h2";
 }) {
   const sizes = {
     lg: "clamp(2.25rem, 8vw, 3rem)",
@@ -140,7 +142,7 @@ function Headline({
     "2xl": "clamp(3rem, 12vw, 4.5rem)",
   } as const;
   return (
-    <h2
+    <Tag
       className="text-white whitespace-pre-line"
       style={{
         fontFamily: "var(--font-bungee-hairline)",
@@ -153,7 +155,7 @@ function Headline({
       }}
     >
       {children}
-    </h2>
+    </Tag>
   );
 }
 
@@ -208,7 +210,7 @@ function Hero() {
 
       <div className="flex-1 flex flex-col justify-end px-7 pb-[14vh] max-w-xl">
         <Reveal>
-          <Headline size="2xl">{"A field guide\nto the air\naround you"}</Headline>
+          <Headline size="2xl" as="h1">{"A field guide\nto the air\naround you"}</Headline>
         </Reveal>
         <Reveal delay={0.15}>
           <p className="text-white/75 text-base leading-relaxed mt-6 max-w-sm">
