@@ -679,12 +679,22 @@ function Footer() {
       className="relative w-full bg-[#04101f] text-white/45 text-[10px] tracking-[0.24em] uppercase"
       style={{ scrollSnapAlign: "end" }}
     >
-      <div className="max-w-2xl mx-auto px-8 py-10 flex items-center justify-center gap-6">
+      <div className="max-w-2xl mx-auto px-8 py-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
         <span>Made in Madrid</span>
         <span className="text-white/15">·</span>
         <Link href="/credits" className="hover:text-white/70 transition-colors">
           Credits
         </Link>
+        <span className="text-white/15">·</span>
+        <a
+          href="https://tierrabooks.vercel.app/plumes-en"
+          hrefLang="en"
+          target="_blank"
+          rel="noopener"
+          className="hover:text-white/70 transition-colors"
+        >
+          Discover the book
+        </a>
       </div>
     </footer>
   );
