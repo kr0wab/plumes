@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
+import { CircleMarker, MapContainer, Tooltip } from "react-leaflet";
 
 import "leaflet/dist/leaflet.css";
+import { Basemap } from "@/components/Basemap";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
 
 /**
@@ -28,12 +29,7 @@ export function HotspotsMap({ hotspots }: { hotspots: Hotspot[] }) {
       scrollWheelZoom={false}
       attributionControl={false}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        subdomains={["a", "b", "c", "d"]}
-        attribution='&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap'
-        maxZoom={19}
-      />
+      <Basemap />
       {points.map((h, i) => {
         // Top hotspot gets radius 12, rest scale down to 5.
         const radius = Math.max(5, 12 - i * 0.25);

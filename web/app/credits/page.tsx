@@ -56,7 +56,9 @@ export default function CreditsPage() {
 
           <CreditSection title="Maps">
             <p>OpenStreetMap</p>
-            <p>CARTO</p>
+            <p>OpenFreeMap</p>
+            <p>OpenMapTiles</p>
+            <p>MapLibre</p>
           </CreditSection>
 
         </div>

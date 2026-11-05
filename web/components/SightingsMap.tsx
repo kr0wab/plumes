@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
+import { CircleMarker, MapContainer, Tooltip } from "react-leaflet";
 
 import "leaflet/dist/leaflet.css";
+import { Basemap } from "@/components/Basemap";
 
 /**
  * Loose point shape — Sighting is structurally compatible with this so the
@@ -51,7 +52,7 @@ function bucketKey(lat: number, lon: number): string {
 }
 
 /**
- * Tiny CARTO Positron map showing every place the user has heard a given
+ * Tiny Positron map showing every place the user has heard a given
  * species. Sightings within ~10 m of each other are merged into a single
  * marker, with the radius scaled by count — that way repeat catches at the
  * same spot don't stack invisibly. Optionally renders a single highlight
@@ -115,12 +116,7 @@ export function SightingsMap({ sightings = [], highlight, color = "green" }: Pro
       scrollWheelZoom={false}
       attributionControl={false}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        subdomains={["a", "b", "c", "d"]}
-        attribution='&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap'
-        maxZoom={19}
-      />
+      <Basemap />
       {clusters.map((c) => {
         // 6px base, +1.5px per extra sighting up to a 14px cap
         const radius = Math.min(6 + Math.min(c.count - 1, 5) * 1.5, 14);
