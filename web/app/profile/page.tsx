@@ -20,6 +20,8 @@ import { db } from "@/lib/db";
 import { tierLabel, TIER_STYLES, TIER_ORDER } from "@/lib/rarity";
 import Link from "next/link";
 import { firebaseAuth, googleProvider } from "@/lib/firebase";
+import { EmailSignIn } from "@/components/EmailSignIn";
+import { PROFILE_UPDATED_EVENT } from "@/lib/emailLink";
 import {
   uploadLocalData,
   restoreFromCloud,
@@ -85,6 +87,15 @@ export default function ProfilePage() {
   // Single auth subscription shared by all child sections.
   useEffect(() => onAuthStateChanged(firebaseAuth(), setUser), []);
 
+  // Bumped when the signed-in user's profile changes in place (e.g. the
+  // display name chosen at email sign-in), which onAuthStateChanged misses.
+  const [profileVersion, setProfileVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setProfileVersion((v) => v + 1);
+    window.addEventListener(PROFILE_UPDATED_EVENT, bump);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, bump);
+  }, []);
+
   useEffect(() => {
     let alive = true;
     Promise.all([getEarned(), getEarnedSecrets(), getStreak()]).then(([e, s, st]) => {
@@ -108,7 +119,7 @@ export default function ProfilePage() {
       <ProfileBackdrop />
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex-1 flex flex-col gap-4 text-white">
         <div aria-hidden className="h-[34vh] sm:h-64" />
-        <CloudSyncCard user={user} />
+        <CloudSyncCard user={user} profileVersion={profileVersion} />
 
         <section className="grid grid-cols-3 gap-3">
           <Stat label="Sightings" value={sightings?.length ?? 0} />
@@ -538,7 +549,13 @@ type MigrationState =
   | { kind: "done"; message: string }
   | { kind: "error"; message: string };
 
-function CloudSyncCard({ user }: { user: User | null | undefined }) {
+function CloudSyncCard({
+  user,
+  profileVersion,
+}: {
+  user: User | null | undefined;
+  profileVersion: number;
+}) {
   const [migration, setMigration] = useState<MigrationState>({ kind: "idle" });
 
   async function checkMigration(uid: string) {
@@ -578,14 +595,20 @@ function CloudSyncCard({ user }: { user: User | null | undefined }) {
     }
   }
 
-  // Run migration check and profile sync whenever auth state settles.
+  // Run migration check whenever auth state settles.
   useEffect(() => {
     if (!user) return;
     // checkMigration sets an intentional "checking" loading state on mount;
     // the synchronous set is the desired UX here, not a cascading-render bug.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     checkMigration(user.uid);
-    // Write public profile so /users/{uid} exists for sharing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
+
+  // Write public profile so /users/{uid} exists for sharing — on sign-in and
+  // again when the profile changes (e.g. the name set at email sign-in).
+  useEffect(() => {
+    if (!user) return;
     Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
       writeUserProfile(user.uid, {
         displayName: user.displayName,
@@ -595,7 +618,7 @@ function CloudSyncCard({ user }: { user: User | null | undefined }) {
       }).catch(() => {});
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
+  }, [user?.uid, profileVersion]);
 
   function dismiss(uid: string) {
     localStorage.setItem(`plumes-sync-dismissed:${uid}`, "1");
@@ -648,7 +671,7 @@ function CloudSyncCard({ user }: { user: User | null | undefined }) {
         <div>
           <h2 className="font-semibold">Create an account</h2>
           <p className="text-xs text-white/60 mt-0.5">
-            Sign in with Google to back up your collection and restore it on any device.
+            Sign in to back up your collection and restore it on any device.
           </p>
         </div>
         <button
@@ -665,6 +688,12 @@ function CloudSyncCard({ user }: { user: User | null | undefined }) {
           </svg>
           Sign in with Google
         </button>
+        <div className="flex items-center gap-3 text-xs text-white/50" aria-hidden>
+          <span className="h-px flex-1 bg-white/20" />
+          or
+          <span className="h-px flex-1 bg-white/20" />
+        </div>
+        <EmailSignIn />
         {migration.kind === "error" && (
           <p className="text-xs text-red-300">{migration.message}</p>
         )}

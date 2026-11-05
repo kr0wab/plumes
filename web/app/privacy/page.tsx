@@ -43,9 +43,11 @@ export default function PrivacyPage() {
             your device unless you choose to sign in.
           </P>
           <P>
-            If you sign in with Google, we also store your display name, email
-            address, and profile photo so other users you follow can see your
-            activity. Your sighting metadata (species, date, location — but{" "}
+            If you sign in — with Google or with a sign-in link sent to your
+            email — we also store your email address and your display name (and,
+            with Google, your profile photo) so other users you follow can see
+            your activity. With email sign-in, the display name is the one you
+            choose, and your email is used only to send you sign-in links. Your sighting metadata (species, date, location — but{" "}
             <strong>not</strong> audio) is then mirrored to our cloud database.
           </P>
         </Section>
