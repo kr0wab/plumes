@@ -1,0 +1,12 @@
+{
+  "ogLocale": "en_GB",
+  "rootTitle": "plumes — pocket birding",
+  "rootDescription": "A bird recognition game for curious ears. Step outside, listen, and build your personal atlas of every species you encounter.",
+  "landingTitle": "plumes — a field guide to the air around you",
+  "landingDescription": "plumes is a free bird recognition game in your browser. Record a bird's song, get the species identified with BirdNET, and build your personal atlas of every bird you encounter — with rarity tiers, badges and friends.",
+  "browserRequirements": "Requires a modern browser with microphone access",
+  "creditsTitle": "Credits — plumes",
+  "creditsDescription": "The people, data sources and open projects behind plumes, the bird recognition game.",
+  "privacyTitle": "Privacy Policy — plumes",
+  "privacyDescription": "How plumes handles your recordings, location and account data."
+}

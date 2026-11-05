@@ -1,0 +1,15 @@
+{
+  "noBird": {
+    "title": "No bird detected",
+    "body": "No species could be identified. Try recording closer to the bird, or in a quieter spot."
+  },
+  "tryAgain": "Try again",
+  "saving": "Saving…",
+  "pickAtLeastOne": "Pick at least one",
+  "addToCollection": "{count, plural, one {Add to collection} other {Add # birds to collection}}",
+  "birdsHeard": "{count, plural, one {# bird heard} other {# birds heard}}",
+  "weHeard": "We heard…",
+  "pickTitle": "Pick the ones you want to keep",
+  "lessCertain": "Less certain ({count})",
+  "discard": "Discard"
+}

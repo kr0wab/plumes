@@ -1,0 +1,15 @@
+{
+  "noBird": {
+    "title": "Ningún pájaro detectado",
+    "body": "No hemos podido identificar ninguna especie. Prueba a grabar más cerca del pájaro o en un sitio más tranquilo."
+  },
+  "tryAgain": "Reintentar",
+  "saving": "Guardando…",
+  "pickAtLeastOne": "Elige al menos uno",
+  "addToCollection": "{count, plural, one {Añadir a la colección} other {Añadir # aves a la colección}}",
+  "birdsHeard": "{count, plural, one {# ave oída} other {# aves oídas}}",
+  "weHeard": "Hemos oído…",
+  "pickTitle": "Elige los que quieres guardar",
+  "lessCertain": "Menos seguros ({count})",
+  "discard": "Descartar"
+}

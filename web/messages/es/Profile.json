@@ -1,0 +1,83 @@
+{
+  "language": "Idioma",
+  "stats": {
+    "sightings": "Avistamientos",
+    "species": "Especies",
+    "streak": "Racha",
+    "daySuffix": "d"
+  },
+  "byRarity": "Por rareza",
+  "badges": "Insignias",
+  "secretFinds": "Hallazgos secretos",
+  "longestStreak": "Racha más larga: <strong>{count, plural, one {# día} other {# días}}</strong>",
+  "devMode": {
+    "title": "Modo desarrollador",
+    "description": "Muestra el panel de identificación y la página de vista previa",
+    "openPreview": "Abrir vista previa →"
+  },
+  "credits": "Créditos",
+  "privacyPolicy": "Política de privacidad",
+  "export": {
+    "button": "Exportar mis datos",
+    "preparing": "Preparando exportación…"
+  },
+  "deleteAccount": {
+    "button": "Eliminar cuenta",
+    "confirm": "Se eliminarán para siempre tu cuenta y todos los datos locales. No se puede deshacer.",
+    "cancel": "Cancelar",
+    "yes": "Sí, eliminar",
+    "deleting": "Eliminando…",
+    "recentLogin": "Por seguridad, cierra sesión y vuelve a entrar antes de eliminar tu cuenta.",
+    "failed": "Algo ha fallado. Inténtalo de nuevo."
+  },
+  "home": {
+    "title": "Ubicación de casa",
+    "hint": "Define tu álbum por defecto",
+    "locating": "Localizando…",
+    "update": "Actualizar",
+    "set": "Fijar"
+  },
+  "geoHelp": {
+    "denied": "La ubicación está desactivada para tu navegador. En iPhone: Ajustes › Privacidad y seguridad › Localización (activada) y luego Safari › Cuando se use la app.",
+    "unavailable": "No hemos podido determinar tu ubicación. Prueba al aire libre o con mejor señal.",
+    "timeout": "La ubicación ha tardado demasiado. Toca para volver a intentarlo.",
+    "unsupported": "Este navegador no admite la ubicación."
+  },
+  "backfill": {
+    "title": "Completar ubicaciones",
+    "missing": "Faltan {count}",
+    "intro": "Tus avistamientos antiguos solo tienen coordenadas. ¿Buscamos ahora su ciudad y país? Usa <link>OpenStreetMap Nominatim</link>.",
+    "button": "Buscar ciudad y país",
+    "progress": "Buscando <num>{done}</num> / <num>{total}</num>",
+    "last": "último: {place}",
+    "done": "Listo: {done} de {total} resueltos.",
+    "failed": "No se han podido completar. Inténtalo de nuevo."
+  },
+  "share": {
+    "label": "Compartir mi perfil",
+    "title": "Mi perfil de plumes",
+    "text": "¡Hola! Estoy en plumes, un juego para cazar pájaros por su canto. Echa un vistazo a mi colección y únete."
+  },
+  "signOut": "Cerrar sesión",
+  "sync": {
+    "checking": "Comprobando la nube…",
+    "promptUpload": "¿Guardar en la nube tus <strong>{count, plural, one {# especie} other {# especies}}</strong>?",
+    "promptRestore": "¿Restaurar tus <strong>{count, plural, one {# especie} other {# especies}}</strong> desde la nube?",
+    "promptConflict": "Este dispositivo tiene <strong>{local}</strong> especies; la nube tiene <strong>{cloud}</strong>.",
+    "backUpNow": "Guardar ahora",
+    "restoreNow": "Restaurar ahora",
+    "dismiss": "Descartar",
+    "uploadLocal": "Subir local → nube",
+    "restoreCloud": "Nube → dispositivo",
+    "preparing": "Preparando…",
+    "auto": "Se sincroniza solo tras cada grabación.",
+    "backedUp": "Colección guardada en la nube ✓",
+    "restored": "Colección restaurada desde la nube ✓",
+    "signInFailed": "No se ha podido iniciar sesión. Inténtalo de nuevo.",
+    "uploadFailed": "No se ha podido subir. Inténtalo de nuevo.",
+    "restoreFailed": "No se ha podido restaurar. Inténtalo de nuevo."
+  },
+  "rankOf": "{position}.º/{total}",
+  "weeklyRanking": "Ranking semanal",
+  "friends": "Amigos"
+}

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
+import { useLocale, useTranslations } from "next-intl";
 
+import { bookLocale, bookUrl } from "@/lib/book";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 
 /**
@@ -191,6 +193,7 @@ function ArrowLink({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function Hero() {
+  const t = useTranslations("Landing");
   return (
     <Section bg="/backgrounds/record-bg-10.svg" contentAnchor="bottom-left">
       <div className="absolute top-[calc(env(safe-area-inset-top)+1.25rem)] left-6 z-10">
@@ -210,22 +213,21 @@ function Hero() {
 
       <div className="flex-1 flex flex-col justify-end px-7 pb-[14vh] max-w-xl">
         <Reveal>
-          <Headline size="2xl" as="h1">{"A field guide\nto the air\naround you"}</Headline>
+          <Headline size="2xl" as="h1">{t("heroTitle")}</Headline>
         </Reveal>
         <Reveal delay={0.15}>
           <p className="text-white/75 text-base leading-relaxed mt-6 max-w-sm">
-            A pocket atlas of birdsong. Step outside, listen, and begin recording
-            the travelers who pass through your world.
+            {t("heroBody")}
           </p>
         </Reveal>
         <Reveal delay={0.3}>
           <div className="mt-9">
-            <ArrowLink href="/" width={48}>Step into the field</ArrowLink>
+            <ArrowLink href="/" width={48}>{t("heroCta")}</ArrowLink>
           </div>
         </Reveal>
         <Reveal delay={0.45}>
           <p className="text-[10px] tracking-[0.22em] uppercase text-white/40 mt-7">
-            Free · in your browser · no install
+            {t("heroFootnote")}
           </p>
         </Reveal>
       </div>
@@ -234,6 +236,7 @@ function Hero() {
 }
 
 function Premise() {
+  const t = useTranslations("Landing");
   return (
     <Section
       bg="/backgrounds/record-bg-11.svg"
@@ -253,7 +256,7 @@ function Premise() {
               textShadow: "0 0 0.5px currentColor",
             }}
           >
-            The sky above you is busy with strangers.
+            {t("premise")}
           </p>
         </Reveal>
       </div>
@@ -262,17 +265,18 @@ function Premise() {
 }
 
 function ThreeMovements() {
+  const t = useTranslations("Landing");
   const movements = [
-    { numeral: "I", title: "Listen.", body: "The world is full of small announcements. Most go unheard." },
-    { numeral: "II", title: "Record.", body: "Raise your device. Press a button. Let the moment in." },
-    { numeral: "III", title: "Discover.", body: "A name returns — common, uncommon, rare. The encounter is yours." },
+    { numeral: "I", title: t("listenTitle"), body: t("listenBody") },
+    { numeral: "II", title: t("recordTitle"), body: t("recordBody") },
+    { numeral: "III", title: t("discoverTitle"), body: t("discoverBody") },
   ];
 
   return (
     <Section bg="/backgrounds/record-bg-night-2.svg" contentAnchor="left">
       <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
         <Reveal>
-          <Eyebrow>Three movements</Eyebrow>
+          <Eyebrow>{t("movementsEyebrow")}</Eyebrow>
         </Reveal>
 
         <div className="mt-10 space-y-10">
@@ -318,21 +322,21 @@ function ThreeMovements() {
 }
 
 function Atlas() {
+  const t = useTranslations("Landing");
   return (
     <Section bg="/backgrounds/record-bg-7.svg" contentAnchor="left">
       <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
         <Reveal>
-          <Eyebrow>The collection</Eyebrow>
+          <Eyebrow>{t("atlasEyebrow")}</Eyebrow>
         </Reveal>
         <Reveal delay={0.1}>
           <div className="mt-5">
-            <Headline size="lg">{"An atlas\nof small encounters"}</Headline>
+            <Headline size="lg">{t("atlasTitle")}</Headline>
           </div>
         </Reveal>
         <Reveal delay={0.22}>
           <p className="text-white/75 text-base leading-relaxed mt-6 max-w-md">
-            Every confirmed sighting joins your collection — mapped, dated, and
-            yours. Watch your survey grow with each outing into the field.
+            {t("atlasBody")}
           </p>
         </Reveal>
         <Reveal delay={0.34}>
@@ -349,11 +353,12 @@ function Atlas() {
  * so the trio breathes without ever feeling synchronized.
  */
 function FloatingCollectionCards() {
+  const t = useTranslations("Landing");
   const cards = [
     {
-      common: "European Robin",
+      common: t("robin"),
       sci: "Erithacus rubecula",
-      tier: "Common",
+      tier: t("tierCommon"),
       tierClass: "bg-sky-400/30 text-sky-50 ring-sky-200/40",
       gradient: "linear-gradient(140deg, #b9d0e6 0%, #4f6b8a 55%, #1f3550 100%)",
       image:
@@ -367,9 +372,9 @@ function FloatingCollectionCards() {
       top: "12%",
     },
     {
-      common: "Pileated Woodpecker",
+      common: t("woodpecker"),
       sci: "Dryocopus pileatus",
-      tier: "Rare",
+      tier: t("tierRare"),
       tierClass: "bg-emerald-400/30 text-emerald-50 ring-emerald-200/40",
       gradient: "linear-gradient(140deg, #f3cf90 0%, #b67d3f 55%, #4d2b16 100%)",
       image:
@@ -383,9 +388,9 @@ function FloatingCollectionCards() {
       top: "0%",
     },
     {
-      common: "Eurasian Hoopoe",
+      common: t("hoopoe"),
       sci: "Upupa epops",
-      tier: "Legendary",
+      tier: t("tierLegendary"),
       tierClass: "bg-amber-300/30 text-amber-50 ring-amber-200/45",
       gradient: "linear-gradient(140deg, #f5d8a4 0%, #c98a3f 50%, #3a2316 100%)",
       image:
@@ -435,7 +440,7 @@ function FloatingCollectionCards() {
             },
           }}
           style={{ left: c.left, top: c.top }}
-          className="absolute w-[42%] rounded-2xl bg-white/12 backdrop-blur-2xl border border-white/25 shadow-2xl shadow-black/40 overflow-hidden"
+          className="absolute w-[42%] rounded-2xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40 overflow-hidden"
         >
           <div className="aspect-square relative" style={{ background: c.gradient }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -465,24 +470,23 @@ function FloatingCollectionCards() {
 }
 
 function FellowTravelers() {
+  const t = useTranslations("Landing");
   return (
     <Section bg="/backgrounds/record-bg-1.svg" contentAnchor="left">
       <div className="flex-1 flex flex-col px-8 max-w-2xl pb-[4vh]">
         {/* push everything to the bottom third of the section */}
         <div className="flex-1" />
         <Reveal>
-          <Eyebrow>Fellow travelers</Eyebrow>
+          <Eyebrow>{t("travelersEyebrow")}</Eyebrow>
         </Reveal>
         <Reveal delay={0.1}>
           <div className="mt-5">
-            <Headline size="lg">{"You are not alone\nin the field"}</Headline>
+            <Headline size="lg">{t("travelersTitle")}</Headline>
           </div>
         </Reveal>
         <Reveal delay={0.22}>
           <p className="text-white/75 text-base leading-relaxed mt-6 max-w-md">
-            Earn marks of distinction along the way and share your survey with
-            friends. Compare findings each week — a quiet contest of patience,
-            distance, and luck.
+            {t("travelersBody")}
           </p>
         </Reveal>
         <Reveal delay={0.36}>
@@ -653,6 +657,7 @@ function FloatingBadges() {
 }
 
 function Closing() {
+  const t = useTranslations("Landing");
   return (
     <Section
       bg="/backgrounds/record-bg-8.svg"
@@ -661,11 +666,11 @@ function Closing() {
     >
       <div className="flex-1 flex flex-col items-center justify-center text-center px-8">
         <Reveal>
-          <Headline size="xl">{"The first encounter\nis the hardest\nto forget"}</Headline>
+          <Headline size="xl">{t("closingTitle")}</Headline>
         </Reveal>
         <Reveal delay={0.25}>
           <div className="mt-12">
-            <ArrowLink href="/" width={56}>Begin</ArrowLink>
+            <ArrowLink href="/" width={56}>{t("closingCta")}</ArrowLink>
           </div>
         </Reveal>
       </div>
@@ -674,26 +679,28 @@ function Closing() {
 }
 
 function Footer() {
+  const t = useTranslations("Landing");
+  const locale = useLocale();
   return (
     <footer
       className="relative w-full bg-[#04101f] text-white/45 text-[10px] tracking-[0.24em] uppercase"
       style={{ scrollSnapAlign: "end" }}
     >
       <div className="max-w-2xl mx-auto px-8 py-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-        <span>Made in Madrid</span>
+        <span>{t("madeIn")}</span>
         <span className="text-white/15">·</span>
         <Link href="/credits" className="hover:text-white/70 transition-colors">
-          Credits
+          {t("credits")}
         </Link>
         <span className="text-white/15">·</span>
         <a
-          href="https://tierrabooks.vercel.app/plumes-en"
-          hrefLang="en"
+          href={bookUrl(locale)}
+          hrefLang={bookLocale(locale)}
           target="_blank"
           rel="noopener"
           className="hover:text-white/70 transition-colors"
         >
-          Discover the book
+          {t("book")}
         </a>
       </div>
     </footer>

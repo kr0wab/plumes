@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import type { Match } from "@/lib/api";
 import { isConfident } from "@/lib/thresholds";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 import { glassCard } from "@/lib/ui";
 
 interface MatchPanelProps {
@@ -28,6 +30,7 @@ export function MatchPanel({
   busy,
   localSpecies,
 }: MatchPanelProps) {
+  const t = useTranslations("Match");
   const { confident, weak } = useMemo(() => {
     const confident: Match[] = [];
     const weak: Match[] = [];
@@ -52,18 +55,15 @@ export function MatchPanel({
   if (matches.length === 0) {
     return (
       <div className={`${glassCard} p-5 space-y-4 text-center`}>
-        <h2 className="text-lg font-semibold text-white">No bird detected</h2>
-        <p className="text-sm text-white/70">
-          No species could be identified. Try recording closer to the bird,
-          or in a quieter spot.
-        </p>
+        <h2 className="text-lg font-semibold text-white">{t("noBird.title")}</h2>
+        <p className="text-sm text-white/70">{t("noBird.body")}</p>
         <audio src={audioUrl} controls className="w-full" />
         <button
           type="button"
           onClick={onDiscard}
           className="w-full rounded-full bg-leaf text-white font-medium py-3"
         >
-          Try again
+          {t("tryAgain")}
         </button>
       </div>
     );
@@ -79,23 +79,21 @@ export function MatchPanel({
 
   const selected = matches.filter((m) => checked.has(m.scientificName));
   const buttonLabel = busy
-    ? "Saving…"
+    ? t("saving")
     : selected.length === 0
-      ? "Pick at least one"
-      : selected.length === 1
-        ? "Add to collection"
-        : `Add ${selected.length} birds to collection`;
+      ? t("pickAtLeastOne")
+      : t("addToCollection", { count: selected.length });
 
   return (
     <div className={`${glassCard} p-5 space-y-4`}>
       <div>
         <p className="text-xs uppercase tracking-wide text-white/60">
           {confident.length > 1
-            ? `${confident.length} birds heard`
-            : "We heard…"}
+            ? t("birdsHeard", { count: confident.length })
+            : t("weHeard")}
         </p>
         <h2 className="text-lg font-semibold leading-tight text-white">
-          Pick the ones you want to keep
+          {t("pickTitle")}
         </h2>
       </div>
 
@@ -115,7 +113,7 @@ export function MatchPanel({
       {weak.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer text-white/60 select-none">
-            Less certain ({weak.length})
+            {t("lessCertain", { count: weak.length })}
           </summary>
           <ul className="mt-2 space-y-2">
             {weak.map((m) => (
@@ -146,7 +144,7 @@ export function MatchPanel({
           disabled={busy}
           className="rounded-full bg-white/15 text-white font-medium px-4"
         >
-          Discard
+          {t("discard")}
         </button>
       </div>
     </div>
@@ -164,6 +162,8 @@ function MatchRow({
   onToggle: () => void;
   muted?: boolean;
 }) {
+  const format = useFormatter();
+  const speciesName = useSpeciesName();
   return (
     <li>
       <label
@@ -181,14 +181,14 @@ function MatchRow({
         />
         <div className="flex-1 min-w-0">
           <p className="font-medium leading-tight truncate text-white">
-            {match.commonName}
+            {speciesName(match.scientificName, match.commonName)}
           </p>
           <p className="italic text-xs text-white/55 truncate">
             {match.scientificName}
           </p>
         </div>
         <span className="font-mono text-sm tabular-nums text-white/70">
-          {(match.confidence * 100).toFixed(0)}%
+          {format.number(match.confidence, { style: "percent", maximumFractionDigits: 0 })}
         </span>
       </label>
     </li>

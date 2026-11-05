@@ -1,0 +1,17 @@
+{
+  "srTitle": "Enregistrer un oiseau",
+  "back": "Retour",
+  "dismiss": "Fermer",
+  "location": {
+    "title": "Accès à la position",
+    "body": "plumes utilise ta position pour savoir quels oiseaux sont attendus dans ta zone et pour placer tes observations sur une carte. Tes coordonnées restent uniquement sur ton appareil.",
+    "allow": "Autoriser la position",
+    "skip": "Continuer sans position",
+    "under16": "Moins de 16 ans ? Demande l’accord d’un parent ou d’un tuteur avant de continuer. <link>Politique de confidentialité</link>."
+  },
+  "gun": {
+    "title": "Coup de feu détecté à proximité",
+    "body": "Des chasseurs sont peut-être dans le coin.",
+    "action": "Signale ta présence"
+  }
+}

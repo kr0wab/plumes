@@ -4,14 +4,17 @@ import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { db } from "@/lib/db";
 import { ChevronLeftIcon, PinIcon, ShareIcon } from "@/components/Icons";
-import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { TIER_STYLES } from "@/lib/rarity";
+import { useTierLabel } from "@/lib/i18nText";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { FeedBackdrop } from "@/components/FeedBackdrop";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 import { glassCard } from "@/lib/ui";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 
 // Leaflet touches `window` on import — load only on the client and only when
 // this page actually mounts so the rest of the app doesn't pay for it.
@@ -31,6 +34,8 @@ export interface InitialBird {
   imageUrl: string | null;
   imageAttribution: string | null;
   summary: string | null;
+  /** Language of `summary`/`commonName`: the UI language, or "en" as fallback. */
+  lang: string;
 }
 
 interface Props {
@@ -50,6 +55,11 @@ export function BirdDetailClient({ params, initial }: Props) {
   const { scientific } = use(params);
   const scientificName = decodeURIComponent(scientific);
   const router = useRouter();
+  const t = useTranslations("Bird");
+  const locale = useLocale();
+  const speciesName = useSpeciesName();
+  const format = useFormatter();
+  const tierLabel = useTierLabel();
   const [nearbyParams, setNearbyParams] = useState<URLSearchParams | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [nearbyHotspots, setNearbyHotspots] = useState<NearbyHotspot[]>([]);
@@ -126,17 +136,27 @@ export function BirdDetailClient({ params, initial }: Props) {
     if (species === null) return;       // local DB still loading
     if (species !== undefined) return;  // we have it locally, no fetch needed
     setEnrichment(null);                // mark as loading
-    fetch(`/api/species?scientific=${encodeURIComponent(scientificName)}`)
+    fetch(`/api/species?scientific=${encodeURIComponent(scientificName)}&locale=${locale}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => setEnrichment(data ?? undefined))
       .catch(() => setEnrichment(undefined));
-  }, [species, scientificName]);
+  }, [species, scientificName, locale]);
 
   const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? initial?.imageUrl ?? null;
-  const summary = species?.summary ?? enrichment?.summary ?? initial?.summary ?? null;
-  const imageAttribution = species?.imageAttribution ?? enrichment?.imageAttribution ?? initial?.imageAttribution ?? null;
+  // A caught species stores its Wikipedia text in English; when the server
+  // fetched it in the UI language, show that version instead.
+  const localizedInitial = locale !== "en" && initial?.lang === locale ? initial : null;
+  const summary = localizedInitial?.summary ?? species?.summary ?? enrichment?.summary ?? initial?.summary ?? null;
+  const imageAttribution = localizedInitial?.summary
+    ? localizedInitial.imageAttribution
+    : species?.imageAttribution ?? enrichment?.imageAttribution ?? initial?.imageAttribution ?? null;
   const sampleCallUrl = species?.sampleCallUrl ?? enrichment?.sampleCallUrl ?? null;
-  const commonName = species?.commonName ?? enrichment?.commonName ?? initial?.commonName ?? scientificName;
+  const englishName = species?.commonName ?? enrichment?.commonName ?? initial?.commonName ?? scientificName;
+  // The server already resolved the localized name (eBird), so SSR shows it.
+  const commonName = speciesName(
+    scientificName,
+    locale !== "en" && initial ? initial.commonName : englishName,
+  );
 
   // Rarity: use caught species tier, or fall back to the tier passed via URL (album locked cards).
   const rarityTier = species?.rarityTier ?? (nearbyParams?.get("tier") as import("@/lib/db").RarityTier | null) ?? null;
@@ -147,11 +167,11 @@ export function BirdDetailClient({ params, initial }: Props) {
   // server sends to crawlers); local-only sections fill in once IndexedDB loads.
   // Without it, wait for the local DB and then the enrichment fetch.
   if (!initial && (species === null || sightings === undefined)) {
-    return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
+    return <div className="px-5 max-w-md mx-auto w-full">{t("loading")}</div>;
   }
 
   if (!initial && species === undefined && enrichment === null) {
-    return <div className="px-5 max-w-md mx-auto w-full">Loading…</div>;
+    return <div className="px-5 max-w-md mx-auto w-full">{t("loading")}</div>;
   }
 
   return (
@@ -175,10 +195,10 @@ export function BirdDetailClient({ params, initial }: Props) {
           className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors py-1 -ml-1"
         >
           <ChevronLeftIcon className="w-4 h-4" />
-          Back
+          {t("back")}
         </button>
       </div>
-      <div className="rounded-3xl overflow-hidden bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10">
+      <div className="rounded-3xl overflow-hidden bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-xl shadow-black/10">
         <div className="aspect-square bg-surface-muted relative">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -202,12 +222,12 @@ export function BirdDetailClient({ params, initial }: Props) {
                 if (!navigator.share) return;
                 navigator.share({
                   title: `${commonName} — plumes`,
-                  text: `I just caught a ${commonName} on plumes 🐦`,
+                  text: t("shareText", { name: commonName }),
                   url: window.location.href,
                 }).catch(() => {});
               }}
               className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-black/30 border border-white/30 shadow-lg text-white hover:bg-black/50 transition-colors"
-              aria-label="Share"
+              aria-label={t("share")}
             >
               <ShareIcon className="w-4 h-4" />
             </button>
@@ -218,12 +238,14 @@ export function BirdDetailClient({ params, initial }: Props) {
           <p className="italic text-sm text-white/60">{scientificName}</p>
           {species ? (
             <p className="text-sm text-white/60">
-              Caught {species.totalCaught}× · first on{" "}
-              {new Date(species.firstCaughtAt).toLocaleDateString()}
+              {t("caughtSummary", {
+                count: species.totalCaught,
+                date: format.dateTime(new Date(species.firstCaughtAt), { year: "numeric", month: "numeric", day: "numeric" }),
+              })}
             </p>
           ) : fromAlbum && (
             <p className="text-sm font-medium text-white pt-0.5">
-              Not in your collection yet — go find it!
+              {t("notCollected")}
             </p>
           )}
         </div>
@@ -231,15 +253,15 @@ export function BirdDetailClient({ params, initial }: Props) {
 
       {fromNearby && nearbyLocName && nearbyObsDt && (
         <section className={`${glassCard} p-4 space-y-3`}>
-          <h2 className="font-semibold">Recently spotted nearby</h2>
+          <h2 className="font-semibold">{t("recentlyNearby")}</h2>
           <p className="text-sm text-white/60 flex items-center gap-1">
             <PinIcon className="w-3.5 h-3.5 shrink-0" />{nearbyLocName}
           </p>
           <p className="text-sm text-white/60">
-            🗓 {new Date(nearbyObsDt.replace(" ", "T")).toLocaleDateString(undefined, {
+            🗓 {format.dateTime(new Date(nearbyObsDt.replace(" ", "T")), {
               day: "numeric", month: "long", year: "numeric",
             })}
-            {nearbyHowMany ? ` · ${nearbyHowMany} individual${Number(nearbyHowMany) > 1 ? "s" : ""}` : ""}
+            {nearbyHowMany ? ` · ${t("individuals", { count: Number(nearbyHowMany) })}` : ""}
           </p>
           {nearbyHasCoords && (
             <SightingsMap
@@ -256,12 +278,12 @@ export function BirdDetailClient({ params, initial }: Props) {
 
       {summary && (
         <section className={`${glassCard} p-4 space-y-2`}>
-          <h2 className="font-semibold">About</h2>
+          <h2 className="font-semibold">{t("about")}</h2>
           <p className="text-sm leading-relaxed">{summary}</p>
           {imageAttribution && (
             <p className="text-xs text-white/50">
               <a href={imageAttribution} target="_blank" rel="noopener noreferrer" className="underline">
-                Source: Wikipedia
+                {t("sourceWikipedia")}
               </a>
             </p>
           )}
@@ -271,8 +293,8 @@ export function BirdDetailClient({ params, initial }: Props) {
       {(nearbyLoading || nearbyHotspots.length > 0) && (
         <section className={`${glassCard} p-4 space-y-3`}>
           <div>
-            <h2 className="font-semibold">Spotted nearby</h2>
-            <p className="text-xs text-white/60">eBird sightings within 50 km · last 30 days</p>
+            <h2 className="font-semibold">{t("spottedNearby")}</h2>
+            <p className="text-xs text-white/60">{t("ebirdRange")}</p>
           </div>
           {nearbyLoading ? (
             <div className="h-48 w-full rounded-2xl bg-white/10 flex items-center justify-center">
@@ -298,12 +320,15 @@ export function BirdDetailClient({ params, initial }: Props) {
 
       {sampleCallUrl && (
         <section className={`${glassCard} p-4 space-y-2`}>
-          <h2 className="font-semibold">Reference call</h2>
+          <h2 className="font-semibold">{t("referenceCall")}</h2>
           <p className="text-xs text-white/60">
-            From{" "}
-            <a href="https://xeno-canto.org/" target="_blank" rel="noopener noreferrer" className="underline">
-              xeno-canto
-            </a>
+            {t.rich("fromXenoCanto", {
+              link: (chunks) => (
+                <a href="https://xeno-canto.org/" target="_blank" rel="noopener noreferrer" className="underline">
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
           <audio src={sampleCallUrl} controls className="w-full" />
         </section>
@@ -311,14 +336,14 @@ export function BirdDetailClient({ params, initial }: Props) {
 
       {sightings && sightings.some((s) => s.lat != null && s.lon != null) && (
         <section className={`${glassCard} p-4 space-y-3`}>
-          <h2 className="font-semibold">Where you heard it</h2>
+          <h2 className="font-semibold">{t("whereHeard")}</h2>
           <SightingsMap sightings={sightings} />
         </section>
       )}
 
       {sightings && sightings.length > 0 && (
         <section className={`${glassCard} p-4 space-y-3`}>
-          <h2 className="font-semibold">Your recordings ({sightings.length})</h2>
+          <h2 className="font-semibold">{t("yourRecordings", { count: sightings.length })}</h2>
           <ul className="space-y-3">
             {sightings.map((s) => (
               <SightingRow key={s.id} sighting={s} />
@@ -335,25 +360,25 @@ export function BirdDetailClient({ params, initial }: Props) {
               onClick={() => setConfirmDelete(true)}
               className="w-full text-center text-xs text-white/30 hover:text-red-400 transition-colors py-2"
             >
-              Remove from collection
+              {t("remove")}
             </button>
           ) : (
             <div className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 space-y-3 text-center">
-              <p className="text-sm font-medium">Delete {commonName} and all its recordings?</p>
+              <p className="text-sm font-medium">{t("confirmDelete", { name: commonName })}</p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={handleDelete}
                   className="flex-1 rounded-full bg-red-500 text-white text-sm font-medium py-2"
                 >
-                  Yes, delete
+                  {t("yesDelete")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
                   className="flex-1 rounded-full bg-white/20 text-sm font-medium py-2"
                 >
-                  Cancel
+                  {t("cancel")}
                 </button>
               </div>
             </div>
@@ -366,6 +391,8 @@ export function BirdDetailClient({ params, initial }: Props) {
 }
 
 function SightingRow({ sighting }: { sighting: import("@/lib/db").Sighting }) {
+  const t = useTranslations("Bird");
+  const format = useFormatter();
   const url = useMemo(
     () => (sighting.audioBlob ? URL.createObjectURL(sighting.audioBlob) : null),
     [sighting.audioBlob],
@@ -375,7 +402,7 @@ function SightingRow({ sighting }: { sighting: import("@/lib/db").Sighting }) {
     <li className="space-y-1">
       <div className="flex justify-between text-sm">
         <span className="font-medium">
-          {new Date(sighting.recordedAt).toLocaleString()}
+          {format.dateTime(new Date(sighting.recordedAt), { dateStyle: "short", timeStyle: "short" })}
         </span>
         <span className="font-mono text-white/60">
           {(sighting.confidence * 100).toFixed(0)}%
@@ -385,7 +412,7 @@ function SightingRow({ sighting }: { sighting: import("@/lib/db").Sighting }) {
       {url ? (
         <audio src={url} controls className="w-full" />
       ) : (
-        <p className="text-xs text-white/40 italic">Audio not available on this device</p>
+        <p className="text-xs text-white/40 italic">{t("audioUnavailable")}</p>
       )}
     </li>
   );

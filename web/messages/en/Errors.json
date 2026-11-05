@@ -1,0 +1,19 @@
+{
+  "genericTitle": "Hmm, something went wrong",
+  "micDeniedTitle": "Microphone access needed",
+  "micDenied": "To identify birds, plumes needs access to your microphone. Please allow it in your browser settings and try again.",
+  "micAccess": "Could not access the microphone.",
+  "micUnsupported": "Microphone not supported in this browser.",
+  "recordingCancelled": "Recording cancelled.",
+  "recordingFailed": "Recording failed.",
+  "identifyBusy": "The identification service is busy — wait a moment and try again.",
+  "identifyFailed": "Couldn’t identify the recording (error {status}). Please try again.",
+  "identifyGeneric": "Failed to identify recording.",
+  "saveFailed": "Failed to save sighting.",
+  "geo": {
+    "denied": "Location is turned off for your browser. On iPhone: Settings › Privacy & Security › Location Services (on), then Safari › While Using.",
+    "unavailable": "Couldn’t determine your location. Try again outdoors or with a stronger signal.",
+    "timeout": "Location took too long to respond. Tap to try again.",
+    "unsupported": "This browser doesn’t support location."
+  }
+}

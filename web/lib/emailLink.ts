@@ -50,7 +50,11 @@ function clearPendingSignIn() {
 }
 
 export async function sendEmailSignInLink(email: string, name: string | null): Promise<void> {
-  await sendSignInLinkToEmail(firebaseAuth(), email, {
+  const auth = firebaseAuth();
+  // Firebase writes the email in this language; follow the app's UI language
+  // (set on <html lang> by the server from the user's choice / browser).
+  auth.languageCode = document.documentElement.lang || "en";
+  await sendSignInLinkToEmail(auth, email, {
     url: `${window.location.origin}/profile`,
     handleCodeInApp: true,
   });
@@ -94,23 +98,32 @@ export function isDeadLinkError(e: unknown): boolean {
   );
 }
 
-/** Human-readable message for the Firebase errors this flow can hit. */
-export function emailLinkErrorMessage(e: unknown): string {
+/** Translation key (in the "Auth" namespace, under "errors") for an error this flow can hit. */
+export type EmailLinkErrorCode =
+  | "invalidEmail"
+  | "deadLink"
+  | "tooManyRequests"
+  | "network"
+  | "notEnabled"
+  | "generic";
+
+/** Maps the Firebase errors this flow can hit to a translatable code. */
+export function emailLinkErrorCode(e: unknown): EmailLinkErrorCode {
   if (e instanceof FirebaseError) {
     switch (e.code) {
       case "auth/invalid-email":
-        return "That email doesn't look right — or it isn't the one the link was sent to.";
+        return "invalidEmail";
       case "auth/invalid-action-code":
       case "auth/expired-action-code":
-        return "This sign-in link has expired or was already used. Request a new one.";
+        return "deadLink";
       case "auth/too-many-requests":
       case "auth/quota-exceeded":
-        return "Too many attempts. Please wait a few minutes and try again.";
+        return "tooManyRequests";
       case "auth/network-request-failed":
-        return "No connection. Check your internet and try again.";
+        return "network";
       case "auth/operation-not-allowed":
-        return "Email sign-in isn't enabled yet.";
+        return "notEnabled";
     }
   }
-  return e instanceof Error ? e.message : "Something went wrong. Please try again.";
+  return "generic";
 }

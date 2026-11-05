@@ -1,0 +1,14 @@
+{
+  "back": "Retour",
+  "notFound": "Ce profil n’existe pas ou n’est pas encore configuré.",
+  "birder": "Ornitho",
+  "species": "{count, plural, one {espèce} other {espèces}}",
+  "sightings": "{count, plural, one {observation} other {observations}}",
+  "follow": "Suivre",
+  "following": "Abonné ✓",
+  "signInToFollow": "Connecte-toi pour suivre",
+  "isSelf": "C’est ton profil",
+  "badges": "Badges",
+  "noBirds": "Aucun oiseau attrapé pour l’instant.",
+  "collection": "Collection · {count}"
+}

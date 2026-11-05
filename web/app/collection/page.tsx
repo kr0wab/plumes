@@ -5,17 +5,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useCallback } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useTranslations } from "next-intl";
 
 import { db, type Species } from "@/lib/db";
 import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
-import { TIER_STYLES, TIER_ORDER, tierLabel, tierFromProbability } from "@/lib/rarity";
-import { orderLabel } from "@/lib/taxonomy";
+import { TIER_STYLES, TIER_ORDER, tierFromProbability } from "@/lib/rarity";
+import { useOrderLabel, useTierLabel } from "@/lib/i18nText";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import type { RarityTier } from "@/lib/db";
 import type { OrderHotspot } from "@/app/api/ebird/order-nearby/route";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
-import { getHomeLocation, haversineKm, countryFlag, geoErrorKind, GEO_HELP, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
+import { getHomeLocation, haversineKm, countryFlag, geoErrorKind, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 import { glassCard } from "@/lib/ui";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -40,8 +42,18 @@ const SightingsMap = dynamic(
   { ssr: false, loading: () => <div className="h-64 w-full rounded-2xl bg-black/10 animate-pulse" /> },
 );
 
+const GEO_HELP_KEYS = {
+  denied: "geoDenied",
+  unavailable: "geoUnavailable",
+  timeout: "geoTimeout",
+  unsupported: "geoUnsupported",
+} as const satisfies Record<GeoErrorKind, string>;
+
 export default function CollectionPage() {
   usePageCanvas("#5e9156");
+  const t = useTranslations("Collection");
+  const tierLabel = useTierLabel();
+  const orderLabel = useOrderLabel();
 
   type ResolvedLocation = { city: string | null; country: string | null; countryCode: string | null };
 
@@ -187,7 +199,7 @@ export default function CollectionPage() {
     if (!albumEntries) return [];
     const set = new Set(albumEntries.map((e) => e.order).filter(Boolean) as string[]);
     return Array.from(set).sort((a, b) => orderLabel(a).localeCompare(orderLabel(b)));
-  }, [albumEntries]);
+  }, [albumEntries, orderLabel]);
 
   // Orders present only in caught species — used when collectionOnly is active.
   const collectionOrders = useMemo(() => {
@@ -195,7 +207,7 @@ export default function CollectionPage() {
       Array.from(caughtMap.values()).map((s) => s.order).filter(Boolean) as string[],
     );
     return Array.from(set).sort((a, b) => orderLabel(a).localeCompare(orderLabel(b)));
-  }, [caughtMap]);
+  }, [caughtMap, orderLabel]);
 
   const visibleOrders = collectionOnly ? collectionOrders : albumOrders;
 
@@ -252,11 +264,11 @@ export default function CollectionPage() {
 
   // Build "Local Album : City, Country 🏴" style labels.
   function sourceLabel(src: "local" | "home", loc: { city: string | null; country: string | null; countryCode: string | null } | null): string {
-    const prefix = src === "local" ? "Local Album" : "Home Album";
+    const prefix = src === "local" ? t("localAlbum") : t("homeAlbum");
     const place = loc?.city && loc?.country
       ? `${loc.city}, ${loc.country} ${countryFlag(loc.countryCode ?? null)}`
       : null;
-    return place ? `${prefix} : ${place}` : prefix;
+    return place ? t("albumWithPlace", { album: prefix, place }) : prefix;
   }
 
   const currentLabel = sourceLabel(albumSource, albumLocation);
@@ -270,6 +282,7 @@ export default function CollectionPage() {
 
   // Show the source switcher chevron only when home is saved AND local ≠ home.
   const canSwitchSource = localEqualsHome === false;
+  const noHomeSet = albumSource === "home" && homeLocation === null && !albumLoading;
 
   return (
     <div className="relative flex-1 overflow-hidden">
@@ -290,17 +303,17 @@ export default function CollectionPage() {
 
         {/* ── Header ── */}
         <header className={`flex items-center justify-between ${glassCard} px-4 py-2`}>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Collection</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">{t("title")}</h1>
           <span className="text-sm text-white/60">
             {albumEntries ? `${caughtMap.size} / ${albumEntries.length}` : `${caughtMap.size}`}
           </span>
         </header>
 
-        {/* ── No home set (only shown when source=home and nothing loaded) ── */}
-        {albumSource === "home" && !albumLoading && albumEntries?.length === 0 && (
+        {/* ── No home set (an empty list for a saved home is a load error, shown below) ── */}
+        {noHomeSet && (
           <div className={`${glassCard} px-4 py-3 space-y-2`}>
-            <p className="text-sm font-semibold text-white">No home location set</p>
-            <p className="text-xs text-white/60">Set your home location on the Profile page to see your home album.</p>
+            <p className="text-sm font-semibold text-white">{t("noHomeTitle")}</p>
+            <p className="text-xs text-white/60">{t("noHomeBody")}</p>
           </div>
         )}
 
@@ -336,7 +349,7 @@ export default function CollectionPage() {
                 <button
                   type="button"
                   onClick={() => setAlbumInfoOpen(true)}
-                  aria-label="About this album"
+                  aria-label={t("aboutAlbum")}
                   className="shrink-0 w-5 h-5 rounded-full border border-white/40 text-white/50 hover:text-white hover:border-white/70 transition-colors flex items-center justify-center text-[11px] font-semibold leading-none relative after:absolute after:inset-[-12px] after:content-['']"
                 >
                   i
@@ -359,7 +372,7 @@ export default function CollectionPage() {
 
             {/* Row 2 — Rarity chips */}
             <div className="flex gap-2 overflow-x-auto px-4 py-3">
-              <RarityChip label="All" active={albumRarityFilter === null} onClick={() => startTransition(() => setAlbumRarityFilter(null))} />
+              <RarityChip label={t("all")} active={albumRarityFilter === null} onClick={() => startTransition(() => setAlbumRarityFilter(null))} />
               {albumRarities.map((tier) => (
                 <RarityChip
                   key={tier}
@@ -376,7 +389,7 @@ export default function CollectionPage() {
             <div className="flex gap-2 items-center px-4 py-3">
               {visibleOrders.length > 1 && (
                 <SelectFilter value={albumOrderFilter ?? ""} onChange={(v) => startTransition(() => setAlbumOrderFilter(v || null))} className="flex-1">
-                  <option value="">All orders</option>
+                  <option value="">{t("allOrders")}</option>
                   {visibleOrders.map((o) => <option key={o} value={o}>{orderLabel(o)}</option>)}
                 </SelectFilter>
               )}
@@ -395,7 +408,7 @@ export default function CollectionPage() {
                 }}
                 className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-medium bg-white/10 border border-white/30 text-white/70 hover:text-white transition-colors"
               >
-                {collectionOnly ? "Show full album" : "Show captured"}
+                {collectionOnly ? t("showFullAlbum") : t("showCaptured")}
               </button>
             </div>
           </div>
@@ -408,17 +421,17 @@ export default function CollectionPage() {
               <div key={i} className="rounded-2xl aspect-[3/4] bg-foreground/10 animate-pulse" />
             ))}
           </div>
-        ) : albumEntries && albumEntries.length === 0 && albumSource === "local" ? (
+        ) : albumEntries && albumEntries.length === 0 && !noHomeSet ? (
           <div className="text-center py-6 space-y-3">
             <p className="text-white/70 text-sm leading-snug">
-              {albumGeoError ? GEO_HELP[albumGeoError] : "Couldn’t load the regional species list."}
+              {albumGeoError ? t(GEO_HELP_KEYS[albumGeoError]) : t("loadError")}
             </p>
             <button
               type="button"
               onClick={() => { setAlbumGeoError(null); setAlbumEntries(null); }}
               className="rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 px-4 active:scale-95 transition-transform"
             >
-              Try again
+              {t("tryAgain")}
             </button>
           </div>
         ) : albumEntries ? (
@@ -439,7 +452,7 @@ export default function CollectionPage() {
                 onClick={() => handleFind()}
                 className="w-full rounded-full bg-leaf text-gray-800 text-sm font-semibold py-3 px-6 shadow-lg shadow-black/20 active:scale-95 transition mb-4"
               >
-                Where to find {orderLabel(albumOrderFilter)}…
+                {t("whereToFind", { order: orderLabel(albumOrderFilter) })}
               </button>
             )}
           </>
@@ -455,19 +468,19 @@ export default function CollectionPage() {
           onClick={() => setAlbumInfoOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-3xl bg-white/20 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-6 space-y-3"
+            className="w-full max-w-sm rounded-3xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 p-6 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="album-info-title" className="font-semibold text-white">About this album</h2>
+            <h2 id="album-info-title" className="font-semibold text-white">{t("aboutAlbum")}</h2>
             <p className="text-sm text-white/80 leading-relaxed">
-              This list shows all bird species that are expected to occur in your area this week, based on your location and the time of year.
+              {t("aboutAlbumBody")}
             </p>
             <button
               type="button"
               onClick={() => setAlbumInfoOpen(false)}
               className="w-full rounded-full bg-white/20 text-white text-sm font-medium py-2"
             >
-              Got it
+              {t("gotIt")}
             </button>
           </div>
         </div>
@@ -566,13 +579,15 @@ function VirtualAlbumGrid({
 // ─── Album cards ─────────────────────────────────────────────────────────────
 
 function CaughtAlbumCard({ species }: { species: Species }) {
+  const tierLabel = useTierLabel();
+  const speciesName = useSpeciesName();
   const tier = TIER_STYLES[species.rarityTier];
   return (
-    <a href={`/birds/${encodeURIComponent(species.scientificName)}`} className="block rounded-2xl overflow-hidden bg-white/10 backdrop-blur-sm border border-white/30 shadow-md active:scale-95 transition-transform">
+    <a href={`/birds/${encodeURIComponent(species.scientificName)}`} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md active:scale-95 transition-transform">
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={species.imageUrl} alt={species.commonName} className="w-full h-full object-cover" />
+          <img src={species.imageUrl} alt={speciesName(species.scientificName, species.commonName)} className="w-full h-full object-cover" />
         ) : (
           <div className="flex items-center justify-center h-full text-3xl">🐦</div>
         )}
@@ -581,13 +596,15 @@ function CaughtAlbumCard({ species }: { species: Species }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-[11px] font-medium leading-tight line-clamp-2 text-gray-800">{species.commonName}</p>
+        <p className="text-[11px] font-medium leading-tight line-clamp-2 text-white">{speciesName(species.scientificName, species.commonName)}</p>
       </div>
     </a>
   );
 }
 
 function LockedAlbumCard({ entry }: { entry: AlbumEntry }) {
+  const tierLabel = useTierLabel();
+  const speciesName = useSpeciesName();
   const tier = tierFromProbability(entry.probability);
   const tierStyle = TIER_STYLES[tier];
   return (
@@ -599,7 +616,7 @@ function LockedAlbumCard({ entry }: { entry: AlbumEntry }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-[11px] font-medium leading-tight line-clamp-2 text-gray-800/70">{entry.commonName}</p>
+        <p className="text-[11px] font-medium leading-tight line-clamp-2 text-gray-800/70">{speciesName(entry.scientificName, entry.commonName)}</p>
       </div>
     </a>
   );
@@ -616,6 +633,7 @@ function FindOrderModal({
   loading: boolean;
   onClose: () => void;
 }) {
+  const t = useTranslations("Collection");
   return (
     <div
       role="dialog"
@@ -625,32 +643,32 @@ function FindOrderModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white/20 backdrop-blur-2xl border border-white/40 shadow-2xl shadow-black/30 p-5 space-y-4"
+        className="w-full max-w-md rounded-3xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 p-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div>
-            <h2 id="find-order-title" className="font-semibold text-white">Find {orderName} nearby</h2>
-            <p className="text-xs text-white/60">eBird sightings within 50 km · last 30 days</p>
+            <h2 id="find-order-title" className="font-semibold text-white">{t("findNearbyTitle", { order: orderName })}</h2>
+            <p className="text-xs text-white/60">{t("ebirdRange")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-full bg-white/20 text-white text-sm font-medium py-1.5 px-4"
           >
-            Close
+            {t("close")}
           </button>
         </div>
 
         {loading && (
           <div className="h-64 w-full rounded-2xl bg-white/10 animate-pulse flex items-center justify-center">
-            <p className="text-sm text-white/50">Searching nearby…</p>
+            <p className="text-sm text-white/50">{t("searching")}</p>
           </div>
         )}
 
         {!loading && hotspots && hotspots.length === 0 && (
           <p className="text-sm text-white/60 text-center py-8">
-            No recent sightings found in your area.
+            {t("noRecent")}
           </p>
         )}
 
@@ -673,7 +691,7 @@ function FindOrderModal({
                     <p className="text-sm font-medium text-white truncate">{h.locName}</p>
                     <p className="text-xs text-white/50 truncate">
                       {h.speciesSeen.slice(0, 3).join(", ")}
-                      {h.speciesSeen.length > 3 ? ` +${h.speciesSeen.length - 3} more` : ""}
+                      {h.speciesSeen.length > 3 ? ` ${t("moreSpecies", { count: h.speciesSeen.length - 3 })}` : ""}
                     </p>
                   </div>
                   <span className="shrink-0 text-xs font-mono text-white/60">{h.count}×</span>
@@ -743,14 +761,15 @@ function RarityChip({
 }
 
 function EmptyState() {
+  const t = useTranslations("Collection");
   return (
     <div className={`${glassCard} p-6 text-center space-y-3`}>
-      <p className="font-medium text-white">Your nest is empty</p>
+      <p className="font-medium text-white">{t("emptyTitle")}</p>
       <p className="text-sm text-white/60">
-        Head out, listen for a song, and tap the mic to add your first bird.
+        {t("emptyBody")}
       </p>
       <Link href="/" className="inline-block rounded-full bg-leaf text-gray-800 font-medium py-2 px-5">
-        Start recording
+        {t("startRecording")}
       </Link>
     </div>
   );

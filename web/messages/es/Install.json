@@ -1,0 +1,9 @@
+{
+  "title": "Instala plumes",
+  "native": "Añade la app a tu dispositivo para abrirla más rápido y usarla sin conexión.",
+  "iosSafari": "Toca el icono <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.",
+  "iosOther": "Abre esta página en Safari para añadirla a tu pantalla de inicio.",
+  "desktopSafari": "En Safari, elige <b>Archivo → Añadir al Dock</b>.",
+  "install": "Instalar",
+  "dismiss": "Cerrar aviso de instalación"
+}

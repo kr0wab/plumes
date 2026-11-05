@@ -89,6 +89,16 @@ export function syncMeta(key: string, value: unknown): void {
   setDoc(ref, { key, value }).catch((e) => console.warn("[cloudSync] meta write failed", e));
 }
 
+/** Read one synced meta value straight from Firestore (e.g. on a new device). */
+export async function getCloudMeta<T>(uid: string, key: string): Promise<T | undefined> {
+  try {
+    const snap = await getDoc(doc(firebaseDB(), "users", uid, "meta", metaDocId(key)));
+    return snap.exists() ? (snap.data().value as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // ─── Bulk operations ─────────────────────────────────────────────────────────
 
 const BATCH_SIZE = 400; // Firestore limit is 500; stay well under it

@@ -1,0 +1,12 @@
+{
+  "ogLocale": "es_ES",
+  "rootTitle": "plumes — pajareo de bolsillo",
+  "rootDescription": "Un juego de reconocimiento de aves para oídos curiosos. Sal fuera, escucha y crea tu atlas personal de cada especie que encuentres.",
+  "landingTitle": "plumes — una guía de campo del aire que te rodea",
+  "landingDescription": "plumes es un juego gratuito de reconocimiento de aves en tu navegador. Graba el canto de un ave, identifica la especie con BirdNET y crea tu atlas personal de cada pájaro que encuentres, con niveles de rareza, insignias y amigos.",
+  "browserRequirements": "Requiere un navegador moderno con acceso al micrófono",
+  "creditsTitle": "Créditos — plumes",
+  "creditsDescription": "Las personas, fuentes de datos y proyectos abiertos que hay detrás de plumes, el juego de reconocimiento de aves.",
+  "privacyTitle": "Política de privacidad — plumes",
+  "privacyDescription": "Cómo trata plumes tus grabaciones, tu ubicación y los datos de tu cuenta."
+}

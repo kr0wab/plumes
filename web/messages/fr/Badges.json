@@ -1,0 +1,312 @@
+{
+  "first_feathers": {
+    "title": "Premières plumes",
+    "description": "Ta toute première prise. Tout commence.",
+    "condition": "Enregistre ta première observation."
+  },
+  "apprentice": {
+    "title": "Ornitho en herbe",
+    "description": "5 espèces au compteur. L'oreille s'éveille.",
+    "condition": "Identifie 5 espèces différentes."
+  },
+  "field_naturalist": {
+    "title": "Naturaliste de terrain",
+    "description": "25 espèces. Tu sais ce que tu écoutes.",
+    "condition": "Identifie 25 espèces différentes."
+  },
+  "half_the_sky": {
+    "title": "La moitié du ciel",
+    "description": "50 espèces. Ça fait un moment que tu n'es plus débutant.",
+    "condition": "Identifie 50 espèces différentes."
+  },
+  "centurion": {
+    "title": "Centurion",
+    "description": "100 espèces. La plupart des gens n'arrivent jamais jusqu'ici.",
+    "condition": "Identifie 100 espèces différentes."
+  },
+  "world_lister": {
+    "title": "Cocheur du monde",
+    "description": "250 espèces. Ce n'est plus un passe-temps.",
+    "condition": "Identifie 250 espèces différentes."
+  },
+  "john_james_audubon": {
+    "title": "John James Audubon",
+    "description": "500 espèces. La référence, maintenant, c'est toi.",
+    "condition": "Identifie 500 espèces différentes."
+  },
+  "lucky_ear": {
+    "title": "Oreille veinarde",
+    "description": "Un oiseau rare t'a confié son chant.",
+    "condition": "Enregistre une espèce strictement rare."
+  },
+  "eagle_eye": {
+    "title": "Œil de lynx",
+    "description": "Épique. Tout le monde ne s'approche pas autant.",
+    "condition": "Enregistre une espèce strictement épique."
+  },
+  "legend_whisperer": {
+    "title": "Murmureur de légendes",
+    "description": "Légendaire. Certains ornithos n'en entendent jamais.",
+    "condition": "Enregistre une espèce légendaire."
+  },
+  "double_rare": {
+    "title": "D'une pierre deux coups",
+    "description": "Deux oiseaux rares en une session. La forêt t'aime bien.",
+    "condition": "Accumule 2 espèces rares dans ta collection."
+  },
+  "on_the_radar": {
+    "title": "Dans le radar",
+    "description": "Tu l'as souhaité. Il est venu.",
+    "condition": "Attrape une espèce de ta liste de souhaits."
+  },
+  "crystal_clear": {
+    "title": "Cristallin",
+    "description": "95 % de confiance. Conditions parfaites, prise parfaite.",
+    "condition": "Obtiens une détection avec ≥ 95 % de confiance."
+  },
+  "on_a_roll": {
+    "title": "Sur ta lancée",
+    "description": "3 jours d'affilée. L'habitude s'installe.",
+    "condition": "Enregistre une observation 3 jours de suite."
+  },
+  "weekly_wing": {
+    "title": "Semaine ailée",
+    "description": "7 jours sans en rater un seul.",
+    "condition": "Maintiens une série de 7 jours d'observations."
+  },
+  "month_of_birds": {
+    "title": "Un mois à plumes",
+    "description": "30 jours. C'est qui tu es, désormais.",
+    "condition": "Maintiens une série de 30 jours d'observations."
+  },
+  "early_bird": {
+    "title": "Lève-tôt",
+    "description": "Avant 7 h. Les plus beaux chants sont pour ceux qui se lèvent tôt.",
+    "condition": "Enregistre une observation avant 7 h."
+  },
+  "night_owl": {
+    "title": "Oiseau de nuit",
+    "description": "Passé minuit. Presque tout le monde dort. Pas toi.",
+    "condition": "Enregistre une observation entre 23 h et 4 h."
+  },
+  "dawn_chorus": {
+    "title": "Chœur de l'aube",
+    "description": "3 espèces avant le lever du soleil. Le monde était à toi.",
+    "condition": "Identifie au moins 3 espèces dans une journée avec un enregistrement avant 6 h."
+  },
+  "birding_abroad": {
+    "title": "Ornitho voyageur",
+    "description": "Un nouveau pays, une nouvelle bande-son.",
+    "condition": "Enregistre des observations dans au moins 2 pays différents."
+  },
+  "continental_drift": {
+    "title": "Dérive des continents",
+    "description": "3 pays. Ta liste n'a pas de frontières.",
+    "condition": "Enregistre des observations dans au moins 3 pays différents."
+  },
+  "local_legend": {
+    "title": "Légende locale",
+    "description": "Plus d'espèces que n'importe qui dans ta ville ce mois-ci.",
+    "condition": "Prends la tête du classement des espèces de ta ville ce mois-ci."
+  },
+  "field_trip": {
+    "title": "Sortie de terrain",
+    "description": "10 espèces loin de chez toi. Ça valait le trajet.",
+    "condition": "Identifie 10 espèces à plus de 50 km de chez toi."
+  },
+  "still_as_stone": {
+    "title": "Immobile comme un roc",
+    "description": "Un endroit. Une heure. Cinq espèces. Patience pure.",
+    "condition": "Identifie 5 espèces sans te déplacer de plus de 100 m."
+  },
+  "passive_listener": {
+    "title": "Écoute passive",
+    "description": "2 heures d'écoute en arrière-plan. Tu as fait confiance à l'appli.",
+    "condition": "Cumule 2 heures d'enregistrement au total."
+  },
+  "species_completed": {
+    "title": "Et c'est reparti",
+    "description": "Platine sur une espèce. Tu connais cet oiseau par cœur.",
+    "condition": "Attrape la même espèce 10 fois."
+  },
+  "raptor_club": {
+    "title": "Club des rapaces",
+    "description": "5 rapaces. Ils ne viennent pas à toi — c'est toi qui vas à eux.",
+    "condition": "Identifie 5 espèces de rapaces (buses, aigles, faucons ou chouettes et hiboux)."
+  },
+  "songbird_savant": {
+    "title": "Virtuose des passereaux",
+    "description": "20 passereaux. L'oreille à passereaux, c'est rare.",
+    "condition": "Identifie 20 espèces de passereaux (Passériformes)."
+  },
+  "shore_patrol": {
+    "title": "Les pieds dans la vase",
+    "description": "5 limicoles ou goélands. Tu as appris à aimer les vasières.",
+    "condition": "Identifie 5 espèces de limicoles ou de goélands (Charadriiformes)."
+  },
+  "pond_watcher": {
+    "title": "Patrouille de la mare",
+    "description": "Aucun canard n'est trop gros, aucune mare n'est trop petite !",
+    "condition": "Identifie 5 espèces d'anatidés (Ansériformes)."
+  },
+  "me_at_the_zoo": {
+    "title": "Moi au zoo",
+    "description": "Un oiseau captif loin de son aire de répartition — impossible à trouver ici à l'état sauvage.",
+    "condition": "Identifie une espèce sans présence sauvage connue à ton emplacement."
+  },
+  "adopted_local": {
+    "title": "Résident d'adoption",
+    "description": "Une espèce naturalisée — introduite il y a longtemps, aujourd'hui parfaitement chez elle ici.",
+    "condition": "Identifie une espèce marquée Naturalisée (N) sur eBird."
+  },
+  "under_review": {
+    "title": "À l'étude",
+    "description": "Statut provisoire — la science n'a pas encore tranché sur celle-ci.",
+    "condition": "Identifie une espèce marquée Provisoire (P) sur eBird."
+  },
+  "jailbreak": {
+    "title": "La Grande Évasion",
+    "description": "Un évadé qui profite de la vie hors de sa cage.",
+    "condition": "Identifie une espèce marquée Échappée (X) sur eBird."
+  },
+  "nevermore": {
+    "title": "Jamais plus",
+    "description": "Lénore ? Non, juste un Corbeau majestueux des saints jours d'antan.",
+    "condition": "Identifie un Grand Corbeau (Corvus corax)."
+  },
+  "mockingbird": {
+    "title": "Oh, c'est un moqueur ?",
+    "description": "Oh, c'EsT uN mOqUeUr ?",
+    "condition": "Identifie un moqueur (genre Mimus)."
+  },
+  "woody": {
+    "title": "Woody",
+    "description": "Plus bruyant que les travaux de ton voisin.",
+    "condition": "Identifie un Grand Pic (Dryocopus pileatus)."
+  },
+  "meep_meep": {
+    "title": "Bip bip",
+    "description": "Même Vil Coyote ne l'a pas attrapé !",
+    "condition": "Identifie un géocoucou (genre Geococcyx)."
+  },
+  "trigger_happy": {
+    "title": "La gâchette facile",
+    "description": "Le bouton d'enregistrement est pratiquement ton meilleur ami.",
+    "condition": "Enregistre 100 observations."
+  },
+  "sound_hound": {
+    "title": "Limier du son",
+    "description": "Tu as entendu des choses dont la plupart des ornithos ne font que rêver.",
+    "condition": "Enregistre 500 observations."
+  },
+  "the_archives": {
+    "title": "Les Archives",
+    "description": "À ce stade, l'enregistrement de terrain, C'EST toi.",
+    "condition": "Enregistre 1 000 observations."
+  },
+  "flock_together": {
+    "title": "Qui se ressemble…",
+    "description": "Oiseaux d'un même plumage. Tu connais la suite.",
+    "condition": "Suis au moins 3 amis."
+  },
+  "top_of_the_pecking_order": {
+    "title": "Coq de la basse-cour",
+    "description": "Cette semaine, le perchoir est à toi.",
+    "condition": "Remporte le concours hebdomadaire d'espèces entre amis."
+  },
+  "great_minds": {
+    "title": "Les grands esprits…",
+    "description": "Même oiseau, même jour, oreilles différentes.",
+    "condition": "Enregistre la même espèce qu'un ami le même jour."
+  },
+  "singing_in_the_rain": {
+    "title": "Chantons sous la pluie",
+    "description": "Les oiseaux se fichent de la météo. Toi aussi.",
+    "condition": "Identifie un oiseau pendant qu'il pleut."
+  },
+  "city_slicker": {
+    "title": "Rat des villes",
+    "description": "Jungle urbaine, oui, mais aussi jungle à oiseaux.",
+    "condition": "Identifie un oiseau dans une zone urbaine dense."
+  },
+  "good_boy": {
+    "title": "Bon chien !",
+    "description": "On dirait que ton meilleur ami essayait de te dire quelque chose.",
+    "condition": "Enregistre un chien qui aboie."
+  },
+  "wrong_app": {
+    "title": "Mauvaise appli",
+    "description": "Ici, ce n'est pas WhatsApp. Mais ton vocal ne risque rien.",
+    "condition": "Enregistre des sons vocaux humains."
+  },
+  "gesundheit": {
+    "title": "À tes souhaits !",
+    "description": "Un éternuement, une toux, un soupir. Toujours pas un oiseau.",
+    "condition": "Enregistre des sons humains non vocaux."
+  },
+  "impostor": {
+    "title": "Imposteur",
+    "description": "Bien essayé. Les oiseaux ne s'y sont pas laissé prendre.",
+    "condition": "Enregistre une personne qui siffle."
+  },
+  "iron_eagle": {
+    "title": "Aigle de fer",
+    "description": "Un spécimen magnifique. De 0 à 100 en 3 secondes.",
+    "condition": "Enregistre le bruit d'un moteur."
+  },
+  "scared_them_away": {
+    "title": "Épouvantail",
+    "description": "Tous les oiseaux à 2 km à la ronde viennent de partir.",
+    "condition": "Enregistre des feux d'artifice."
+  },
+  "heads_up": {
+    "title": "Attention !",
+    "description": "Coup de feu détecté à proximité. Des chasseurs sont peut-être dans le secteur. Signale ta présence.",
+    "condition": "Enregistre un coup de feu."
+  },
+  "mechanical_wp": {
+    "title": "Pic mécanique",
+    "description": "Implacable. Percussif. Sans plumes.",
+    "condition": "Enregistre des outils électriques en marche."
+  },
+  "false_alarm": {
+    "title": "Fausse alerte",
+    "description": "Presque. Mais te voilà le bec dans l'eau.",
+    "condition": "Enregistre une sirène."
+  },
+  "canis_lupus": {
+    "title": "Canis lupus",
+    "description": "Pensez-vous que l'hiver sera rude ?",
+    "condition": "Enregistre un loup."
+  },
+  "will_e": {
+    "title": "Will E.",
+    "description": "Sponsorisé par ACME.",
+    "condition": "Enregistre un coyote."
+  },
+  "forest_deer": {
+    "title": "Fantôme des bois",
+    "description": "Queue blanche, et il juge ta technique en silence.",
+    "condition": "Enregistre un cerf."
+  },
+  "squirrel_alarm": {
+    "title": "Alerte écureuil",
+    "description": "Il t'a vu en premier. Il te voit toujours en premier.",
+    "condition": "Enregistre un écureuil ou un tamia."
+  },
+  "kermit": {
+    "title": "Kermit",
+    "description": "Tu as enregistré une grenouille, mais ça ne me regarde pas.",
+    "condition": "Enregistre une grenouille ou un crapaud."
+  },
+  "food": {
+    "title": "À table !",
+    "description": "Miam ! De quoi nourrir les oiseaux !",
+    "condition": "Enregistre un insecte."
+  },
+  "acanthis_cabaret": {
+    "title": "Acanthis cabaret",
+    "description": "Merci d'être là depuis le tout début.",
+    "condition": "Utilise l'appli lors de sa première version (v1.0)."
+  }
+}

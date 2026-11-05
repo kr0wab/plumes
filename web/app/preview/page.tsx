@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CelebrationModal, type CaughtBird, type CelebrationData } from "@/components/CelebrationModal";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
@@ -32,19 +33,24 @@ const BASE_EXOTIC_BIRDS: Array<{ scientificName: string; commonName: string; rar
   { scientificName: "Alopochen aegyptiaca", commonName: "Egyptian Goose", rarityTier: "rare", isNewSpecies: true, confidence: 0.83 },
 ];
 
-const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeIdx: number }> = [
-  { scientificName: "Dog", commonName: "Dog", badgeIdx: 0 },
-  { scientificName: "Human vocal", commonName: "Human vocal", badgeIdx: 1 },
-  { scientificName: "Human non-vocal", commonName: "Human non-vocal", badgeIdx: 2 },
-  { scientificName: "Human whistle", commonName: "Human whistle", badgeIdx: 3 },
-  { scientificName: "Engine", commonName: "Engine", badgeIdx: 4 },
-  { scientificName: "Fireworks", commonName: "Fireworks", badgeIdx: 5 },
-  { scientificName: "Gun", commonName: "Gun", badgeIdx: 6 },
-  { scientificName: "Power tools", commonName: "Power tools", badgeIdx: 7 },
-  { scientificName: "Siren", commonName: "Siren", badgeIdx: 8 },
+type NonBirdLabel =
+  | "dog" | "humanVocal" | "humanNonVocal" | "humanWhistle" | "engine"
+  | "fireworks" | "gun" | "powerTools" | "siren";
+
+const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeIdx: number; label: NonBirdLabel }> = [
+  { scientificName: "Dog", commonName: "Dog", badgeIdx: 0, label: "dog" },
+  { scientificName: "Human vocal", commonName: "Human vocal", badgeIdx: 1, label: "humanVocal" },
+  { scientificName: "Human non-vocal", commonName: "Human non-vocal", badgeIdx: 2, label: "humanNonVocal" },
+  { scientificName: "Human whistle", commonName: "Human whistle", badgeIdx: 3, label: "humanWhistle" },
+  { scientificName: "Engine", commonName: "Engine", badgeIdx: 4, label: "engine" },
+  { scientificName: "Fireworks", commonName: "Fireworks", badgeIdx: 5, label: "fireworks" },
+  { scientificName: "Gun", commonName: "Gun", badgeIdx: 6, label: "gun" },
+  { scientificName: "Power tools", commonName: "Power tools", badgeIdx: 7, label: "powerTools" },
+  { scientificName: "Siren", commonName: "Siren", badgeIdx: 8, label: "siren" },
 ];
 
 export default function PreviewPage() {
+  const t = useTranslations("Preview");
   const [active, setActive] = useState<CelebrationData | null>(null);
   const [birds, setBirds] = useState<CaughtBird[]>([]);
   const [exoticBirds, setExoticBirds] = useState<CaughtBird[]>([]);
@@ -80,28 +86,42 @@ export default function PreviewPage() {
     ).then(setNonBirds);
   }, []);
 
-  const scenarios: Array<{ label: string; data: CelebrationData }> = [
+  // `ready` gates scenarios whose bird images are still loading.
+  const scenarios: Array<{ label: string; data: CelebrationData; ready: boolean }> = [
     {
-      label: "2 new birds",
+      label: t("twoNewBirds"),
       data: { caught: birds, newBadges: [] },
+      ready: birds.length > 0,
     },
     {
-      label: "Exotic (naturalized)",
+      label: t("exotic"),
       data: { caught: exoticBirds, newBadges: [] },
+      ready: exoticBirds.length > 0,
     },
     ...BASE_NON_BIRDS.map((b, i) => ({
-      label: b.commonName,
+      label: t(b.label),
       data: {
         caught: nonBirds[i] ? [nonBirds[i]] : [],
         newBadges: [SECRET_BADGES[b.badgeIdx]],
       },
+      ready: !!nonBirds[i],
     })),
     {
-      label: "Badge unlock",
+      label: t("badgeUnlock"),
       data: {
         caught: birds.slice(0, 1),
         newBadges: [BADGES[0], BADGES[1]],
       },
+      ready: birds.length > 0,
+    },
+    {
+      // Mirrors the alpha-tester unlock on the home page: badges, no birds.
+      label: t("badgeOnly"),
+      data: {
+        caught: [],
+        newBadges: SECRET_BADGES.filter((b) => b.id === "acanthis_cabaret"),
+      },
+      ready: true,
     },
   ];
 
@@ -122,28 +142,28 @@ export default function PreviewPage() {
       </div>
 
       <div className="relative z-10 px-5 max-w-md mx-auto w-full flex flex-col gap-4 py-6 text-white">
-      <h1 className="text-xl font-bold">Component preview</h1>
+      <h1 className="text-xl font-bold">{t("title")}</h1>
 
       <section className={`${glassCard} p-4 space-y-3`}>
-        <h2 className="font-semibold text-sm uppercase tracking-wide">Celebration modal</h2>
+        <h2 className="font-semibold text-sm uppercase tracking-wide">{t("celebration")}</h2>
         <div className="flex flex-wrap gap-2">
           {scenarios.map((s) => (
             <button
               key={s.label}
               type="button"
               onClick={() => setActive(s.data)}
-              disabled={s.data.caught.length === 0}
+              disabled={!s.ready}
               className="rounded-full bg-leaf text-white text-sm font-medium py-2 px-4 disabled:opacity-40"
             >
               {s.label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-white/50">Images load after a moment — wait for buttons to become active.</p>
+        <p className="text-xs text-white/50">{t("imagesHint")}</p>
       </section>
 
       <section className={`${glassCard} p-4 space-y-4`}>
-        <h2 className="font-semibold text-sm uppercase tracking-wide">Secret badges</h2>
+        <h2 className="font-semibold text-sm uppercase tracking-wide">{t("secretBadges")}</h2>
         <ul className="grid grid-cols-3 gap-5">
           {SECRET_BADGES.map((b) => (
             <HexBadge key={b.id} badge={b} earned idPrefix="prev-secret" onClick={() => setSelectedBadge(b)} />
@@ -152,7 +172,7 @@ export default function PreviewPage() {
       </section>
 
       <section className={`${glassCard} p-4 space-y-4`}>
-        <h2 className="font-semibold text-sm uppercase tracking-wide">Regular badges</h2>
+        <h2 className="font-semibold text-sm uppercase tracking-wide">{t("regularBadges")}</h2>
         <ul className="grid grid-cols-3 gap-5">
           {BADGES.filter((b) => !b.hidden).map((b) => (
             <HexBadge key={b.id} badge={b} earned idPrefix="prev-badge" onClick={() => setSelectedBadge(b)} />
@@ -161,7 +181,7 @@ export default function PreviewPage() {
       </section>
 
       <section className={`${glassCard} p-4 space-y-4`}>
-        <h2 className="font-semibold text-sm uppercase tracking-wide">Hidden badges</h2>
+        <h2 className="font-semibold text-sm uppercase tracking-wide">{t("hiddenBadges")}</h2>
         <ul className="grid grid-cols-3 gap-5">
           {BADGES.filter((b) => b.hidden).map((b) => (
             <HexBadge key={b.id} badge={b} earned idPrefix="prev-hidden" onClick={() => setSelectedBadge(b)} />

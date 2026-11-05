@@ -1,5 +1,8 @@
 import type { NextRequest } from "next/server";
 
+import { isLocale } from "@/i18n/config";
+import { getSpeciesName } from "@/lib/speciesNames";
+
 export const runtime = "nodejs";
 export const revalidate = 3600;
 
@@ -22,8 +25,8 @@ interface XenoCantoResponse {
   recordings?: XenoCantoRecording[];
 }
 
-async function fetchWikipedia(query: string): Promise<WikipediaSummary | null> {
-  const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+async function fetchWikipedia(query: string, lang = "en"): Promise<WikipediaSummary | null> {
+  const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
   const res = await fetch(url, {
     headers: {
       "user-agent": "plumes/0.1 (local dev)",
@@ -65,9 +68,19 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: "scientific is required" }, { status: 400 });
   }
 
+  // Optional UI language: Wikipedia text from that edition when it has an
+  // article (by scientific name), and the official eBird common name.
+  const localeParam = params.get("locale");
+  const locale = isLocale(localeParam) ? localeParam : "en";
+  const [localWiki, localName] =
+    locale === "en"
+      ? [null, null]
+      : await Promise.all([fetchWikipedia(scientific, locale), getSpeciesName(scientific, locale)]);
+
   // Try scientific name first (unambiguous), fall back to common name.
   // Common names can be ambiguous (e.g. "Cricket" matches the sport, not the insect).
   const wiki =
+    localWiki ||
     (await fetchWikipedia(scientific)) ||
     (common && (await fetchWikipedia(common))) ||
     null;
@@ -77,7 +90,7 @@ export async function GET(request: NextRequest) {
   return Response.json(
     {
       scientificName: scientific,
-      commonName: wiki?.title ?? common,
+      commonName: localName ?? (localWiki ? common : wiki?.title ?? common),
       imageUrl:
         wiki?.originalimage?.source ?? wiki?.thumbnail?.source ?? null,
       imageAttribution: wiki?.content_urls?.desktop?.page ?? null,

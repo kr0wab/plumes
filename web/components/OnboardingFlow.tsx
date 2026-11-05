@@ -2,28 +2,27 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 
+import type { RarityTier } from "@/lib/db";
+import { useTierLabel } from "@/lib/i18nText";
+
+// Text for each screen lives in the "Onboarding" namespace: screen0..screen2.
 const SCREENS = [
   {
     index: 0,
     bg: "/backgrounds/record-bg-10.svg",
-    headline: "Every sound\nis a clue",
-    body: "The air around you is alive with movement you have never noticed. Birds are constant travelers — passing through, nesting, vanishing. This is where you start paying attention.",
-    cta: "Step outside",
+    key: "screen0",
   },
   {
     index: 1,
     bg: "/backgrounds/record-bg-7.svg",
-    headline: "Raise your\ndevice. Listen.",
-    body: "Plumes reads the soundscape around you and names what it finds. Each encounter is dated, placed on the map, and added to your field log — a record of where you were and what was there.",
-    cta: "Continue",
+    key: "screen1",
   },
   {
     index: 2,
     bg: "/backgrounds/record-bg-8.svg",
-    headline: "Build your atlas,\none song at a time",
-    body: "Rare finds earn marks of distinction. Each week, your survey is measured against fellow travelers — a quiet contest of patience, distance, and luck.",
-    cta: "Enter the field",
+    key: "screen2",
   },
 ] as const;
 
@@ -33,6 +32,7 @@ export interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
+  const t = useTranslations("Onboarding");
   const [current, setCurrent] = useState(0);
   const [exiting, setExiting] = useState(false);
   const [direction, setDirection] = useState<"forward" | "back">("forward");
@@ -121,7 +121,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           onClick={onComplete}
           className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-5 z-20 text-xs tracking-[0.18em] uppercase text-white/40 hover:text-white/70 transition-colors"
         >
-          Skip
+          {t("skip")}
         </button>
       )}
 
@@ -141,7 +141,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <button
               key={s.index}
               type="button"
-              aria-label={`Screen ${s.index + 1}`}
+              aria-label={t("screenLabel", { n: s.index + 1 })}
               onClick={() => {
                 if (s.index < current) back();
                 else if (s.index > current) advance();
@@ -167,11 +167,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             fontWeight: 400,
           }}
         >
-          {screen.headline}
+          {t(`${screen.key}.headline`)}
         </h1>
 
         <p className="text-white/65 text-sm leading-relaxed tracking-wide mb-8 max-w-xs">
-          {screen.body}
+          {t(`${screen.key}.body`)}
         </p>
 
         {/* Floating visuals — below body text */}
@@ -192,7 +192,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           className="self-start flex items-center gap-4 group"
         >
           <span className="text-xs tracking-[0.22em] uppercase text-white/90 group-hover:text-white transition-colors">
-            {screen.cta}
+            {t(`${screen.key}.cta`)}
           </span>
           <span aria-hidden className="flex items-center gap-1">
             <span
@@ -226,11 +226,26 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function FloatingCollectionCards() {
-  const cards = [
+  const tierLabel = useTierLabel();
+  const cards: Array<{
+    common: string;
+    sci: string;
+    tier: RarityTier;
+    tierClass: string;
+    gradient: string;
+    image: string;
+    baseRotate: number;
+    wobble: number;
+    yAmp: number;
+    duration: number;
+    delay: number;
+    left: string;
+    top: string;
+  }> = [
     {
       common: "European Robin",
       sci: "Erithacus rubecula",
-      tier: "Common",
+      tier: "common",
       tierClass: "bg-sky-400/30 text-sky-50 ring-sky-200/40",
       gradient: "linear-gradient(140deg, #b9d0e6 0%, #4f6b8a 55%, #1f3550 100%)",
       image:
@@ -246,7 +261,7 @@ function FloatingCollectionCards() {
     {
       common: "Pileated Woodpecker",
       sci: "Dryocopus pileatus",
-      tier: "Rare",
+      tier: "rare",
       tierClass: "bg-emerald-400/30 text-emerald-50 ring-emerald-200/40",
       gradient: "linear-gradient(140deg, #f3cf90 0%, #b67d3f 55%, #4d2b16 100%)",
       image:
@@ -262,7 +277,7 @@ function FloatingCollectionCards() {
     {
       common: "Eurasian Hoopoe",
       sci: "Upupa epops",
-      tier: "Legendary",
+      tier: "legendary",
       tierClass: "bg-amber-300/30 text-amber-50 ring-amber-200/45",
       gradient: "linear-gradient(140deg, #f5d8a4 0%, #c98a3f 50%, #3a2316 100%)",
       image:
@@ -311,7 +326,7 @@ function FloatingCollectionCards() {
             },
           }}
           style={{ left: c.left, top: c.top }}
-          className="absolute w-[42%] rounded-2xl bg-white/12 backdrop-blur-2xl border border-white/25 shadow-2xl shadow-black/40 overflow-hidden"
+          className="absolute w-[42%] rounded-2xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40 overflow-hidden"
         >
           <div className="aspect-square relative" style={{ background: c.gradient }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -325,7 +340,7 @@ function FloatingCollectionCards() {
             <span
               className={`absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[8px] font-medium ring-1 tracking-wide ${c.tierClass}`}
             >
-              ★ {c.tier}
+              ★ {tierLabel(c.tier)}
             </span>
           </div>
           <div className="p-2 bg-gray-900/40">

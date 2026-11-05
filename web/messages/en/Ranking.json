@@ -1,0 +1,13 @@
+{
+  "back": "Back",
+  "title": "Weekly ranking",
+  "resets": "Resets Monday",
+  "scoring": "1 · 2 · 3 · 5 · 10 pts per sighting — ×2 for first-ever catches",
+  "loading": "Loading…",
+  "signedOut": "Sign in on your profile to see the leaderboard.",
+  "empty": "Follow some birders to start a ranking.",
+  "ordinal": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+  "you": "You",
+  "birder": "Birder",
+  "pts": "pts"
+}

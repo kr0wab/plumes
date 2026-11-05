@@ -3,7 +3,9 @@
 import Link from "next/link";
 
 import type { Species } from "@/lib/db";
-import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { TIER_STYLES } from "@/lib/rarity";
+import { useTierLabel } from "@/lib/i18nText";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 import { glassCard } from "@/lib/ui";
 
 export function SpeciesCard({
@@ -13,18 +15,20 @@ export function SpeciesCard({
   species: Species;
   count: number;
 }) {
+  const tierLabel = useTierLabel();
+  const speciesName = useSpeciesName();
   const tier = TIER_STYLES[species.rarityTier];
   return (
     <Link
       href={`/birds/${encodeURIComponent(species.scientificName)}`}
-      className={`group block ${glassCard} overflow-hidden hover:bg-white/35 active:scale-[0.99] transition`}
+      className={`group block ${glassCard} overflow-hidden hover:bg-neutral-950/60 active:scale-[0.99] transition`}
     >
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={species.imageUrl}
-            alt={species.commonName}
+            alt={speciesName(species.scientificName, species.commonName)}
             loading="lazy"
             className="w-full h-full object-cover"
           />
@@ -45,10 +49,10 @@ export function SpeciesCard({
         )}
       </div>
       <div className="p-3">
-        <p className="font-medium leading-tight line-clamp-2">
-          {species.commonName}
+        <p className="font-medium leading-tight line-clamp-2 text-white">
+          {speciesName(species.scientificName, species.commonName)}
         </p>
-        <p className="italic text-xs text-foreground/50 line-clamp-1">
+        <p className="italic text-xs text-white/60 line-clamp-1">
           {species.scientificName}
         </p>
       </div>

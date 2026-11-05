@@ -1,0 +1,83 @@
+{
+  "language": "Language",
+  "stats": {
+    "sightings": "Sightings",
+    "species": "Species",
+    "streak": "Streak",
+    "daySuffix": "d"
+  },
+  "byRarity": "By rarity",
+  "badges": "Badges",
+  "secretFinds": "Secret Finds",
+  "longestStreak": "Longest streak: <strong>{count, plural, one {# day} other {# days}}</strong>",
+  "devMode": {
+    "title": "Dev Mode",
+    "description": "Shows identification panel and preview page",
+    "openPreview": "Open Preview Page →"
+  },
+  "credits": "Credits",
+  "privacyPolicy": "Privacy Policy",
+  "export": {
+    "button": "Export my data",
+    "preparing": "Preparing export…"
+  },
+  "deleteAccount": {
+    "button": "Delete account",
+    "confirm": "This will permanently delete your account and all local data. This cannot be undone.",
+    "cancel": "Cancel",
+    "yes": "Yes, delete",
+    "deleting": "Deleting…",
+    "recentLogin": "For security, please sign out and sign back in before deleting your account.",
+    "failed": "Something went wrong. Please try again."
+  },
+  "home": {
+    "title": "Home location",
+    "hint": "Defines your default album",
+    "locating": "Locating…",
+    "update": "Update",
+    "set": "Set"
+  },
+  "geoHelp": {
+    "denied": "Location is turned off for your browser. On iPhone: Settings › Privacy & Security › Location Services (on), then Safari › While Using.",
+    "unavailable": "Couldn’t determine your location. Try again outdoors or with a stronger signal.",
+    "timeout": "Location took too long to respond. Tap to try again.",
+    "unsupported": "This browser doesn’t support location."
+  },
+  "backfill": {
+    "title": "Location backfill",
+    "missing": "{count} missing",
+    "intro": "Older sightings only have raw coordinates. Look up city & country for them now? Uses <link>OpenStreetMap Nominatim</link>.",
+    "button": "Look up city & country",
+    "progress": "Looking up <num>{done}</num> / <num>{total}</num>",
+    "last": "last: {place}",
+    "done": "Done — resolved {done} of {total}.",
+    "failed": "Backfill failed. Please try again."
+  },
+  "share": {
+    "label": "Share my profile",
+    "title": "My plumes profile",
+    "text": "Hey! I'm on plumes, a bird catching game. Check out my collection and join me."
+  },
+  "signOut": "Sign out",
+  "sync": {
+    "checking": "Checking cloud…",
+    "promptUpload": "Back up your <strong>{count, plural, one {# species} other {# species}}</strong> to the cloud?",
+    "promptRestore": "Restore your <strong>{count, plural, one {# species} other {# species}}</strong> from the cloud?",
+    "promptConflict": "This device has <strong>{local}</strong> species locally; cloud has <strong>{cloud}</strong>.",
+    "backUpNow": "Back up now",
+    "restoreNow": "Restore now",
+    "dismiss": "Dismiss",
+    "uploadLocal": "Upload local → cloud",
+    "restoreCloud": "Restore cloud → device",
+    "preparing": "Preparing…",
+    "auto": "Syncing automatically after each recording.",
+    "backedUp": "Collection backed up to cloud ✓",
+    "restored": "Collection restored from cloud ✓",
+    "signInFailed": "Sign-in failed. Please try again.",
+    "uploadFailed": "Upload failed. Please try again.",
+    "restoreFailed": "Restore failed. Please try again."
+  },
+  "rankOf": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}/{total}",
+  "weeklyRanking": "Weekly ranking",
+  "friends": "Friends"
+}

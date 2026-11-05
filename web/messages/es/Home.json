@@ -1,0 +1,17 @@
+{
+  "srTitle": "Graba un pájaro",
+  "back": "Volver",
+  "dismiss": "Cerrar",
+  "location": {
+    "title": "Acceso a la ubicación",
+    "body": "plumes usa tu ubicación para saber qué aves son esperables en tu zona y para situar tus avistamientos en el mapa. Tus coordenadas solo se guardan en tu dispositivo.",
+    "allow": "Permitir ubicación",
+    "skip": "Seguir sin ubicación",
+    "under16": "¿Tienes menos de 16 años? Pide permiso a tu padre, madre o tutor antes de continuar. <link>Política de privacidad</link>."
+  },
+  "gun": {
+    "title": "Disparo detectado cerca",
+    "body": "Puede haber cazadores en la zona.",
+    "action": "Hazte notar"
+  }
+}

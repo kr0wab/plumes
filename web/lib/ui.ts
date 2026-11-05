@@ -1,1 +1,5 @@
-export const glassCard = "rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-xl shadow-black/10";
+/**
+ * The app's card surface ("carbon"): frosted blur over a translucent
+ * near-black fill so white text stays readable over light backdrops.
+ */
+export const glassCard = "rounded-2xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-xl shadow-black/25";

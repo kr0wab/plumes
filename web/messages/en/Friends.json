@@ -1,0 +1,10 @@
+{
+  "back": "Back",
+  "title": "Friends",
+  "loading": "Loading…",
+  "signedOut": "Sign in on your profile to see your friends.",
+  "empty": "No friends yet. Share your profile link to invite some.",
+  "birder": "Birder",
+  "stats": "{species, plural, one {# species} other {# species}} · {sightings, plural, one {# sighting} other {# sightings}}",
+  "unfollow": "Unfollow"
+}

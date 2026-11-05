@@ -1,0 +1,12 @@
+{
+  "ogLocale": "fr_FR",
+  "rootTitle": "plumes — l’ornithologie de poche",
+  "rootDescription": "Un jeu de reconnaissance des oiseaux pour oreilles curieuses. Sors, écoute, et constitue ton atlas personnel de chaque espèce rencontrée.",
+  "landingTitle": "plumes — un guide de terrain de l’air qui t’entoure",
+  "landingDescription": "plumes est un jeu gratuit de reconnaissance des oiseaux dans ton navigateur. Enregistre le chant d’un oiseau, fais identifier l’espèce par BirdNET et constitue ton atlas personnel de chaque oiseau rencontré — avec niveaux de rareté, badges et amis.",
+  "browserRequirements": "Nécessite un navigateur récent avec accès au micro",
+  "creditsTitle": "Crédits — plumes",
+  "creditsDescription": "Les personnes, sources de données et projets libres derrière plumes, le jeu de reconnaissance des oiseaux.",
+  "privacyTitle": "Politique de confidentialité — plumes",
+  "privacyDescription": "Comment plumes traite vos enregistrements, votre position et les données de votre compte."
+}

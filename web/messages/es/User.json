@@ -1,0 +1,14 @@
+{
+  "back": "Volver",
+  "notFound": "Este perfil no existe o aún no está configurado.",
+  "birder": "Pajarero",
+  "species": "{count, plural, one {especie} other {especies}}",
+  "sightings": "{count, plural, one {avistamiento} other {avistamientos}}",
+  "follow": "Seguir",
+  "following": "Siguiendo ✓",
+  "signInToFollow": "Inicia sesión para seguir",
+  "isSelf": "Este es tu perfil",
+  "badges": "Insignias",
+  "noBirds": "Aún no ha cazado ningún pájaro.",
+  "collection": "Colección · {count}"
+}

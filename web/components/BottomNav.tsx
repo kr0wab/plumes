@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BadgeIcon, BinocularsIcon, BirdIcon, MicIcon } from "@/components/Icons";
@@ -24,12 +25,14 @@ function useIsNight() {
 export function BottomNav() {
   const isNight = useIsNight();
   const pathname = usePathname();
+  const t = useTranslations("Nav");
 
   // Hide on the public landing page — it owns the whole viewport.
   if (pathname === "/landing") return null;
 
   return (
     <nav
+      aria-label={t("main")}
       className={`fixed bottom-0 inset-x-0 z-30 backdrop-blur supports-[backdrop-filter]:bg-opacity-80 transition-colors duration-500 ${
         isNight
           ? "border-t border-white/10 bg-zinc-950/90"
@@ -37,10 +40,10 @@ export function BottomNav() {
       }`}
     >
       <div className="max-w-md mx-auto flex justify-around pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-        <NavLink href="/" label="Record" icon={<MicIcon className="w-6 h-6" />} isNight={isNight} />
-        <NavLink href="/collection" label="Collection" icon={<BirdIcon className="w-6 h-6" />} isNight={isNight} />
-        <NavLink href="/profile" label="Badges" icon={<BadgeIcon className="w-6 h-6" />} isNight={isNight} />
-        <NavLink href="/feed" label="Feed" icon={<BinocularsIcon className="w-6 h-6" />} isNight={isNight} />
+        <NavLink href="/" label={t("record")} icon={<MicIcon className="w-6 h-6" />} isNight={isNight} />
+        <NavLink href="/collection" label={t("collection")} icon={<BirdIcon className="w-6 h-6" />} isNight={isNight} />
+        <NavLink href="/profile" label={t("badges")} icon={<BadgeIcon className="w-6 h-6" />} isNight={isNight} />
+        <NavLink href="/feed" label={t("feed")} icon={<BinocularsIcon className="w-6 h-6" />} isNight={isNight} />
       </div>
     </nav>
   );

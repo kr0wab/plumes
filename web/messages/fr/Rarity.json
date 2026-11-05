@@ -1,0 +1,9 @@
+{
+  "common": "Commune",
+  "uncommon": "Peu commune",
+  "rare": "Rare",
+  "epic": "Épique",
+  "legendary": "Légendaire",
+  "captive": "En captivité",
+  "unknown": "Inconnue"
+}

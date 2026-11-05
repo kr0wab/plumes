@@ -1,0 +1,15 @@
+{
+  "noBird": {
+    "title": "Aucun oiseau détecté",
+    "body": "Aucune espèce n’a pu être identifiée. Essaie d’enregistrer plus près de l’oiseau, ou dans un coin plus calme."
+  },
+  "tryAgain": "Réessayer",
+  "saving": "Enregistrement…",
+  "pickAtLeastOne": "Choisis-en au moins un",
+  "addToCollection": "{count, plural, one {Ajouter à la collection} other {Ajouter # oiseaux à la collection}}",
+  "birdsHeard": "{count, plural, one {# oiseau entendu} other {# oiseaux entendus}}",
+  "weHeard": "On a entendu…",
+  "pickTitle": "Choisis ceux que tu veux garder",
+  "lessCertain": "Moins sûrs ({count})",
+  "discard": "Ignorer"
+}

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { CircleMarker, MapContainer, Tooltip } from "react-leaflet";
+import { useTranslations } from "next-intl";
 
 import "leaflet/dist/leaflet.css";
 import { Basemap } from "@/components/Basemap";
@@ -12,6 +13,7 @@ import type { Hotspot } from "@/app/api/ebird/hotspots/route";
  * ranked by all-time species count. Marker radius scales with rank.
  */
 export function HotspotsMap({ hotspots }: { hotspots: Hotspot[] }) {
+  const t = useTranslations("Maps");
   const points = useMemo(
     () => hotspots.filter((h) => h.lat != null && h.lng != null),
     [hotspots],
@@ -49,7 +51,7 @@ export function HotspotsMap({ hotspots }: { hotspots: Hotspot[] }) {
             <Tooltip direction="top" offset={[0, -radius]}>
               <span className="text-xs font-medium">{h.locName}</span>
               <br />
-              <span className="text-xs text-gray-500">{h.numSpeciesAllTime} species</span>
+              <span className="text-xs text-gray-500">{t("speciesCount", { count: h.numSpeciesAllTime })}</span>
             </Tooltip>
           </CircleMarker>
         );

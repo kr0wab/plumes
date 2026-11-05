@@ -1,0 +1,9 @@
+{
+  "common": "Common",
+  "uncommon": "Uncommon",
+  "rare": "Rare",
+  "epic": "Epic",
+  "legendary": "Legendary",
+  "captive": "In Captivity",
+  "unknown": "Unknown"
+}

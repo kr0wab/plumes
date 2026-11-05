@@ -1,0 +1,10 @@
+{
+  "back": "Volver",
+  "title": "Amigos",
+  "loading": "Cargando…",
+  "signedOut": "Inicia sesión en tu perfil para ver a tus amigos.",
+  "empty": "Aún no tienes amigos. Comparte el enlace de tu perfil para invitarlos.",
+  "birder": "Pajarero",
+  "stats": "{species, plural, one {# especie} other {# especies}} · {sightings, plural, one {# avistamiento} other {# avistamientos}}",
+  "unfollow": "Dejar de seguir"
+}

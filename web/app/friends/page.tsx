@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { glassCard } from "@/lib/ui";
 
 export default function FriendsPage() {
   usePageCanvas("#72A1C0");
+  const t = useTranslations("Friends");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [friends, setFriends] = useState<FollowEntry[] | null>(null);
@@ -60,24 +62,24 @@ export default function FriendsPage() {
           className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors py-1 -ml-1 self-start"
         >
           <ChevronLeftIcon className="w-4 h-4" />
-          Back
+          {t("back")}
         </Link>
 
         <section className={`${glassCard} p-4 space-y-3`}>
           <header className="flex items-baseline justify-between gap-2">
-            <h1 className="font-semibold text-lg">Friends</h1>
+            <h1 className="font-semibold text-lg">{t("title")}</h1>
             {friends && <span className="text-xs text-white/50">{friends.length}</span>}
           </header>
 
           {user === undefined || friends === null ? (
-            <p className="text-sm text-white/50 py-4 text-center">Loading…</p>
+            <p className="text-sm text-white/50 py-4 text-center">{t("loading")}</p>
           ) : user === null ? (
             <p className="text-sm text-white/60 py-4 text-center">
-              Sign in on your profile to see your friends.
+              {t("signedOut")}
             </p>
           ) : friends.length === 0 ? (
             <p className="text-sm text-white/60 py-4 text-center">
-              No friends yet. Share your profile link to invite some.
+              {t("empty")}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -93,9 +95,9 @@ export default function FriendsPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white truncate">{f.displayName ?? "Birder"}</p>
+                      <p className="text-sm font-medium text-white truncate">{f.displayName ?? t("birder")}</p>
                       <p className="text-xs text-white/50">
-                        {f.totalSpecies} species · {f.totalSightings} sightings
+                        {t("stats", { species: f.totalSpecies, sightings: f.totalSightings })}
                       </p>
                     </div>
                   </a>
@@ -104,7 +106,7 @@ export default function FriendsPage() {
                     onClick={() => handleUnfollow(f.uid)}
                     className="shrink-0 text-xs text-white/40 hover:text-red-300 transition-colors"
                   >
-                    Unfollow
+                    {t("unfollow")}
                   </button>
                 </li>
               ))}

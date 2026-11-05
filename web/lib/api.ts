@@ -1,6 +1,6 @@
 "use client";
 
-import { extensionFor } from "./recorder";
+import { AppError, extensionFor } from "./recorder";
 
 export interface Match {
   scientificName: string;
@@ -45,10 +45,10 @@ export async function postIdentify(
   const res = await fetch("/api/identify", { method: "POST", body: fd });
   if (!res.ok) {
     if (res.status === 429) {
-      throw new Error("The identification service is busy — wait a moment and try again.");
+      throw new AppError("identifyBusy", "The identification service is busy — wait a moment and try again.", 429);
     }
     const text = await res.text();
-    throw new Error(`Identify failed (${res.status}): ${text}`);
+    throw new AppError("identifyFailed", `Identify failed (${res.status}): ${text}`, res.status);
   }
   return (await res.json()) as IdentifyResponse;
 }

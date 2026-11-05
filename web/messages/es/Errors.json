@@ -1,0 +1,19 @@
+{
+  "genericTitle": "Vaya, algo ha fallado",
+  "micDeniedTitle": "Necesitamos el micrófono",
+  "micDenied": "Para identificar pájaros, plumes necesita acceso a tu micrófono. Permítelo en los ajustes del navegador y vuelve a intentarlo.",
+  "micAccess": "No se ha podido acceder al micrófono.",
+  "micUnsupported": "Este navegador no es compatible con el micrófono.",
+  "recordingCancelled": "Grabación cancelada.",
+  "recordingFailed": "La grabación ha fallado.",
+  "identifyBusy": "El servicio de identificación está saturado: espera un momento y vuelve a intentarlo.",
+  "identifyFailed": "No se ha podido identificar la grabación (error {status}). Vuelve a intentarlo.",
+  "identifyGeneric": "No se ha podido identificar la grabación.",
+  "saveFailed": "No se ha podido guardar el avistamiento.",
+  "geo": {
+    "denied": "La ubicación está desactivada para tu navegador. En iPhone: Ajustes › Privacidad y seguridad › Localización (activada) y luego Safari › Cuando se use la app.",
+    "unavailable": "No hemos podido determinar tu ubicación. Prueba al aire libre o con mejor cobertura.",
+    "timeout": "La ubicación ha tardado demasiado. Toca para reintentarlo.",
+    "unsupported": "Este navegador no es compatible con la ubicación."
+  }
+}

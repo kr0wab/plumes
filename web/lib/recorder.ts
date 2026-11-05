@@ -14,6 +14,29 @@ export interface RecorderHandle {
 
 export const MAX_DURATION_SEC = 10;
 
+/**
+ * Stable codes for user-facing failures in the recording/identify flow. Each
+ * one is a key in the "Errors" message namespace; the UI translates it.
+ */
+export type AppErrorCode =
+  | "micUnsupported"
+  | "recordingCancelled"
+  | "recordingFailed"
+  | "identifyBusy"
+  | "identifyFailed";
+
+/** An Error carrying a translatable code. `message` stays English for logs. */
+export class AppError extends Error {
+  readonly code: AppErrorCode;
+  readonly status?: number;
+  constructor(code: AppErrorCode, message: string, status?: number) {
+    super(message);
+    this.name = "AppError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
 const PREFERRED_MIME_TYPES = [
   "audio/webm;codecs=opus",
   "audio/webm",
@@ -36,7 +59,7 @@ function pickMimeType(): string | undefined {
 
 export async function startRecording(): Promise<RecorderHandle> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    throw new Error("Microphone not supported in this browser.");
+    throw new AppError("micUnsupported", "Microphone not supported in this browser.");
   }
 
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -66,7 +89,7 @@ export async function startRecording(): Promise<RecorderHandle> {
     recorder.addEventListener("stop", () => {
       stream.getTracks().forEach((t) => t.stop());
       if (cancelled) {
-        reject(new Error("Recording cancelled"));
+        reject(new AppError("recordingCancelled", "Recording cancelled"));
         return;
       }
       const durationSec = (performance.now() - startedAt) / 1000;
@@ -76,7 +99,7 @@ export async function startRecording(): Promise<RecorderHandle> {
     });
     recorder.addEventListener("error", () => {
       stream.getTracks().forEach((t) => t.stop());
-      reject(new Error("Recording failed"));
+      reject(new AppError("recordingFailed", "Recording failed"));
     });
   });
 

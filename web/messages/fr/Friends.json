@@ -1,0 +1,10 @@
+{
+  "back": "Retour",
+  "title": "Amis",
+  "loading": "Chargement…",
+  "signedOut": "Connecte-toi sur ton profil pour voir tes amis.",
+  "empty": "Pas encore d’amis. Partage le lien de ton profil pour en inviter.",
+  "birder": "Ornitho",
+  "stats": "{species, plural, one {# espèce} other {# espèces}} · {sightings, plural, one {# observation} other {# observations}}",
+  "unfollow": "Ne plus suivre"
+}

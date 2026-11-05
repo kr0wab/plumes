@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import {
   deleteUser,
@@ -17,10 +18,14 @@ import {
 import { BADGES, getEarned, getEarnedSecrets, type BadgeDef } from "@/lib/badges";
 import { SECRET_BADGES } from "@/lib/nonBirds";
 import { db } from "@/lib/db";
-import { tierLabel, TIER_STYLES, TIER_ORDER } from "@/lib/rarity";
+import { TIER_STYLES, TIER_ORDER } from "@/lib/rarity";
+import { useTierLabel } from "@/lib/i18nText";
 import Link from "next/link";
 import { firebaseAuth, googleProvider } from "@/lib/firebase";
 import { EmailSignIn } from "@/components/EmailSignIn";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { reconcileLocaleOnSignIn } from "@/lib/locale";
+import { useRouter } from "next/navigation";
 import { PROFILE_UPDATED_EVENT } from "@/lib/emailLink";
 import {
   uploadLocalData,
@@ -40,7 +45,7 @@ import { ShareIcon, SignOutIcon } from "@/components/Icons";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { useDevMode } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
-import { getHomeLocation, setHomeLocation, countryFlag, geoErrorKind, GEO_HELP, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
+import { getHomeLocation, setHomeLocation, countryFlag, geoErrorKind, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
 import { reverseGeocode } from "@/lib/reverseGeocode";
 import { glassCard } from "@/lib/ui";
 
@@ -75,6 +80,8 @@ function ProfileBackdrop() {
 }
 
 export default function ProfilePage() {
+  const t = useTranslations("Profile");
+  const tierLabel = useTierLabel();
   const sightings = useLiveQuery(() => db().sightings.toArray(), []);
   const species = useLiveQuery(() => db().species.toArray(), []);
   const [earned, setEarned] = useState<Set<string>>(new Set());
@@ -122,9 +129,9 @@ export default function ProfilePage() {
         <CloudSyncCard user={user} profileVersion={profileVersion} />
 
         <section className="grid grid-cols-3 gap-3">
-          <Stat label="Sightings" value={sightings?.length ?? 0} />
-          <Stat label="Species" value={species?.length ?? 0} />
-          <Stat label="Streak" value={streak?.current ?? 0} suffix="d" />
+          <Stat label={t("stats.sightings")} value={sightings?.length ?? 0} />
+          <Stat label={t("stats.species")} value={species?.length ?? 0} />
+          <Stat label={t("stats.streak")} value={streak?.current ?? 0} suffix={t("stats.daySuffix")} />
         </section>
 
         <section className="grid grid-cols-2 gap-3">
@@ -134,7 +141,7 @@ export default function ProfilePage() {
 
         {tierCounts.length > 0 && (
           <section className={`${glassCard} p-4 space-y-2`}>
-            <h2 className="font-semibold">By rarity</h2>
+            <h2 className="font-semibold">{t("byRarity")}</h2>
             <ul className="flex flex-wrap gap-2">
               {tierCounts.map(({ tier, count }) => {
                 const styles = TIER_STYLES[tier];
@@ -155,7 +162,7 @@ export default function ProfilePage() {
 
         <section className={`${glassCard} p-4 space-y-4`}>
           <header className="flex items-baseline justify-between">
-            <h2 className="font-semibold">Badges</h2>
+            <h2 className="font-semibold">{t("badges")}</h2>
             <span className="text-xs text-white/60">
               {earned.size} / {BADGES.filter((b) => !b.hidden).length}
             </span>
@@ -175,7 +182,7 @@ export default function ProfilePage() {
         {earnedSecrets.size > 0 && (
           <section className={`${glassCard} p-4 space-y-4`}>
             <header className="flex items-baseline justify-between">
-              <h2 className="font-semibold">Secret Finds</h2>
+              <h2 className="font-semibold">{t("secretFinds")}</h2>
               <span className="text-xs text-white/60">
                 {earnedSecrets.size} / {SECRET_BADGES.length}
               </span>
@@ -195,14 +202,19 @@ export default function ProfilePage() {
         )}
 
         <div className={`${glassCard} px-4 py-3 text-sm font-medium text-white`}>
-          Longest streak: <span className="font-semibold">{streak?.longest ?? 0} day{(streak?.longest ?? 0) !== 1 ? "s" : ""}</span>
+          {t.rich("longestStreak", {
+            count: streak?.longest ?? 0,
+            strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+          })}
         </div>
+
+        <LanguagePicker />
 
         <section className={`${glassCard} px-4 py-3 space-y-3`}>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <p className="text-sm font-medium text-white">Dev Mode</p>
-              <p className="text-xs text-white/50">Shows identification panel and preview page</p>
+              <p className="text-sm font-medium text-white">{t("devMode.title")}</p>
+              <p className="text-xs text-white/50">{t("devMode.description")}</p>
             </div>
             <button
               type="button"
@@ -221,7 +233,7 @@ export default function ProfilePage() {
               href="/preview"
               className="block text-center text-sm text-white/70 underline underline-offset-2"
             >
-              Open Preview Page →
+              {t("devMode.openPreview")}
             </Link>
           )}
         </section>
@@ -232,14 +244,14 @@ export default function ProfilePage() {
           href="/credits"
           className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
         >
-          Credits
+          {t("credits")}
         </Link>
 
         <Link
           href="/privacy"
           className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
         >
-          Privacy Policy
+          {t("privacyPolicy")}
         </Link>
 
         <DeleteAccountSection user={user ?? null} />
@@ -262,6 +274,7 @@ export default function ProfilePage() {
 // ─── Export data ──────────────────────────────────────────────────────────────
 
 function ExportDataButton() {
+  const t = useTranslations("Profile");
   const [busy, setBusy] = useState(false);
 
   async function handleExport() {
@@ -303,12 +316,13 @@ function ExportDataButton() {
       disabled={busy}
       className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50`}
     >
-      {busy ? "Preparing export…" : "Export my data"}
+      {busy ? t("export.preparing") : t("export.button")}
     </button>
   );
 }
 
 function DeleteAccountSection({ user }: { user: User | null }) {
+  const t = useTranslations("Profile");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -334,9 +348,9 @@ function DeleteAccountSection({ user }: { user: User | null }) {
     } catch (err: unknown) {
       const code = (err as { code?: string }).code;
       if (code === "auth/requires-recent-login") {
-        setError("For security, please sign out and sign back in before deleting your account.");
+        setError(t("deleteAccount.recentLogin"));
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(t("deleteAccount.failed"));
       }
       setBusy(false);
       setConfirming(false);
@@ -351,12 +365,12 @@ function DeleteAccountSection({ user }: { user: User | null }) {
           onClick={() => setConfirming(true)}
           className="text-sm font-medium text-red-400 text-center w-full"
         >
-          Delete account
+          {t("deleteAccount.button")}
         </button>
       ) : (
         <>
           <p className="text-sm text-white text-center">
-            This will permanently delete your account and all local data. This cannot be undone.
+            {t("deleteAccount.confirm")}
           </p>
           {error && <p className="text-xs text-red-400 text-center">{error}</p>}
           <div className="flex gap-2">
@@ -366,7 +380,7 @@ function DeleteAccountSection({ user }: { user: User | null }) {
               disabled={busy}
               className="flex-1 rounded-full bg-white/20 text-white text-sm font-medium py-2.5 disabled:opacity-50"
             >
-              Cancel
+              {t("deleteAccount.cancel")}
             </button>
             <button
               type="button"
@@ -374,7 +388,7 @@ function DeleteAccountSection({ user }: { user: User | null }) {
               disabled={busy}
               className="flex-1 rounded-full bg-red-500 text-white text-sm font-semibold py-2.5 disabled:opacity-50"
             >
-              {busy ? "Deleting…" : "Yes, delete"}
+              {busy ? t("deleteAccount.deleting") : t("deleteAccount.yes")}
             </button>
           </div>
         </>
@@ -385,6 +399,7 @@ function DeleteAccountSection({ user }: { user: User | null }) {
 
 /** Home location row — rendered inside the CloudSyncCard when signed in. */
 function HomeLocationInline() {
+  const t = useTranslations("Profile");
   const [home, setHome] = useState<HomeLocation | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [geoError, setGeoError] = useState<GeoErrorKind | null>(null);
@@ -426,14 +441,14 @@ function HomeLocationInline() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-white">Home location</p>
+          <p className="text-sm font-medium text-white">{t("home.title")}</p>
           {place ? (
             <p className="text-xs text-white/60 mt-0.5">
               {place}
               {flag && <span className="ml-1">{flag}</span>}
             </p>
           ) : (
-            <p className="text-xs text-white/40 mt-0.5">Defines your default album</p>
+            <p className="text-xs text-white/40 mt-0.5">{t("home.hint")}</p>
           )}
         </div>
         <button
@@ -442,11 +457,11 @@ function HomeLocationInline() {
           disabled={saving}
           className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
         >
-          {saving ? "Locating…" : home ? "Update" : "Set"}
+          {saving ? t("home.locating") : home ? t("home.update") : t("home.set")}
         </button>
       </div>
       {geoError && (
-        <p className="text-xs text-amber-200/90 leading-snug">{GEO_HELP[geoError]}</p>
+        <p className="text-xs text-amber-200/90 leading-snug">{t(`geoHelp.${geoError}`)}</p>
       )}
     </div>
   );
@@ -461,6 +476,7 @@ function LocationBackfillCard({
     (s) => s.lat != null && s.lon != null && !s.city && !s.country,
   ).length;
 
+  const t = useTranslations("Profile");
   const [progress, setProgress] = useState<BackfillProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const running = progress !== null && progress.done < progress.total;
@@ -470,41 +486,43 @@ function LocationBackfillCard({
     try {
       await backfillLocations(setProgress);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Backfill failed");
+      console.error("Location backfill failed", err);
+      setError(t("backfill.failed"));
     }
-  }, []);
+  }, [t]);
 
   if (candidates === 0 && !running) return null;
 
   return (
     <section className={`${glassCard} p-4 space-y-3`}>
       <header className="flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold">Location backfill</h2>
+        <h2 className="font-semibold">{t("backfill.title")}</h2>
         <span className="text-xs text-white/60 shrink-0">
-          {candidates} missing
+          {t("backfill.missing", { count: candidates })}
         </span>
       </header>
       {!progress && !running && (
         <>
           <p className="text-sm text-white/70">
-            Older sightings only have raw coordinates. Look up city &amp;
-            country for them now? Uses{" "}
-            <a
-              href="https://nominatim.openstreetmap.org/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              OpenStreetMap Nominatim
-            </a>
-            .
+            {t.rich("backfill.intro", {
+              link: (chunks) => (
+                <a
+                  href="https://nominatim.openstreetmap.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
           <button
             type="button"
             onClick={start}
             className="rounded-full bg-leaf text-gray-800 font-medium py-2 px-5"
           >
-            Look up city &amp; country
+            {t("backfill.button")}
           </button>
         </>
       )}
@@ -513,17 +531,20 @@ function LocationBackfillCard({
           <p className="text-sm">
             {running ? (
               <>
-                Looking up <span className="font-mono">{progress.done}</span> /{" "}
-                <span className="font-mono">{progress.total}</span>
+                {t.rich("backfill.progress", {
+                  done: progress.done,
+                  total: progress.total,
+                  num: (chunks) => <span className="font-mono">{chunks}</span>,
+                })}
                 {progress.lastResolved && (
                   <span className="text-white/60">
                     {" "}
-                    · last: {progress.lastResolved}
+                    · {t("backfill.last", { place: progress.lastResolved })}
                   </span>
                 )}
               </>
             ) : (
-              <>Done — resolved {progress.done} of {progress.total}.</>
+              <>{t("backfill.done", { done: progress.done, total: progress.total })}</>
             )}
           </p>
           <ProgressBar value={progress.done} total={progress.total} />
@@ -546,8 +567,11 @@ type MigrationState =
   /** Both sides have data → ask which to keep */
   | { kind: "prompt-conflict"; localCount: number; cloudCount: number }
   | { kind: "syncing"; progress: SyncProgress }
-  | { kind: "done"; message: string }
-  | { kind: "error"; message: string };
+  | { kind: "done"; message: SyncMessage }
+  | { kind: "error"; message: SyncMessage };
+
+/** Keys under "Profile.sync" for the card's result messages. */
+type SyncMessage = "backedUp" | "restored" | "signInFailed" | "uploadFailed" | "restoreFailed";
 
 function CloudSyncCard({
   user,
@@ -556,7 +580,10 @@ function CloudSyncCard({
   user: User | null | undefined;
   profileVersion: number;
 }) {
+  const t = useTranslations("Profile");
+  const tAuth = useTranslations("Auth");
   const [migration, setMigration] = useState<MigrationState>({ kind: "idle" });
+  const router = useRouter();
 
   async function checkMigration(uid: string) {
     // If the user dismissed the prompt on this device, don't re-show it.
@@ -602,6 +629,10 @@ function CloudSyncCard({
     // the synchronous set is the desired UX here, not a cascading-render bug.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     checkMigration(user.uid);
+    // A new device adopts the language saved on the account.
+    reconcileLocaleOnSignIn(user.uid).then((changed) => {
+      if (changed) router.refresh();
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
@@ -630,7 +661,8 @@ function CloudSyncCard({
       await signInWithPopup(firebaseAuth(), googleProvider);
       // onAuthStateChanged fires and calls checkMigration.
     } catch (e) {
-      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Sign-in failed" });
+      console.error("Google sign-in failed", e);
+      setMigration({ kind: "error", message: "signInFailed" });
     }
   }
 
@@ -645,9 +677,10 @@ function CloudSyncCard({
     setMigration({ kind: "syncing", progress: { done: 0, total: 0 } });
     try {
       await uploadLocalData(uid, (p) => setMigration({ kind: "syncing", progress: p }));
-      setMigration({ kind: "done", message: "Collection backed up to cloud ✓" });
+      setMigration({ kind: "done", message: "backedUp" });
     } catch (e) {
-      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Upload failed" });
+      console.error("Cloud upload failed", e);
+      setMigration({ kind: "error", message: "uploadFailed" });
     }
   }
 
@@ -655,9 +688,10 @@ function CloudSyncCard({
     setMigration({ kind: "syncing", progress: { done: 0, total: 0 } });
     try {
       await restoreFromCloud(uid, (p) => setMigration({ kind: "syncing", progress: p }));
-      setMigration({ kind: "done", message: "Collection restored from cloud ✓" });
+      setMigration({ kind: "done", message: "restored" });
     } catch (e) {
-      setMigration({ kind: "error", message: e instanceof Error ? e.message : "Restore failed" });
+      console.error("Cloud restore failed", e);
+      setMigration({ kind: "error", message: "restoreFailed" });
     }
   }
 
@@ -669,9 +703,9 @@ function CloudSyncCard({
     return (
       <section className={`${glassCard} p-4 space-y-3`}>
         <div>
-          <h2 className="font-semibold">Create an account</h2>
+          <h2 className="font-semibold">{tAuth("createAccount")}</h2>
           <p className="text-xs text-white/60 mt-0.5">
-            Sign in to back up your collection and restore it on any device.
+            {tAuth("createAccountHint")}
           </p>
         </div>
         <button
@@ -686,20 +720,23 @@ function CloudSyncCard({
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
           </svg>
-          Sign in with Google
+          {tAuth("signInWithGoogle")}
         </button>
         <div className="flex items-center gap-3 text-xs text-white/50" aria-hidden>
           <span className="h-px flex-1 bg-white/20" />
-          or
+          {tAuth("or")}
           <span className="h-px flex-1 bg-white/20" />
         </div>
         <EmailSignIn />
         {migration.kind === "error" && (
-          <p className="text-xs text-red-300">{migration.message}</p>
+          <p className="text-xs text-red-300">{t(`sync.${migration.message}`)}</p>
         )}
         <p className="text-xs text-white/40 text-center">
-          By signing in you agree to your collection being stored in the cloud.{" "}
-          <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+          {tAuth.rich("consent", {
+            link: (chunks) => (
+              <Link href="/privacy" className="underline underline-offset-2">{chunks}</Link>
+            ),
+          })}
         </p>
       </section>
     );
@@ -735,11 +772,11 @@ function CloudSyncCard({
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            aria-label="Share my profile"
+            aria-label={t("share.label")}
             onClick={() => {
               const url = `${window.location.origin}/users/${uid}`;
               if (navigator.share) {
-                navigator.share({ title: "My plumes profile", text: "Hey! I'm on plumes, a bird catching game. Check out my collection and join me.", url }).catch(() => {});
+                navigator.share({ title: t("share.title"), text: t("share.text"), url }).catch(() => {});
               } else {
                 navigator.clipboard.writeText(url).catch(() => {});
               }
@@ -750,7 +787,7 @@ function CloudSyncCard({
           </button>
           <button
             type="button"
-            aria-label="Sign out"
+            aria-label={t("signOut")}
             onClick={handleSignOut}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
           >
@@ -761,23 +798,26 @@ function CloudSyncCard({
 
       {/* Migration prompts */}
       {migration.kind === "checking" && (
-        <p className="text-xs text-white/50 animate-pulse">Checking cloud…</p>
+        <p className="text-xs text-white/50 animate-pulse">{t("sync.checking")}</p>
       )}
 
       {migration.kind === "prompt-upload" && (
         <div className="space-y-2">
           <p className="text-sm text-white/80">
-            Back up your <span className="font-semibold">{migration.localCount} species</span> to the cloud?
+            {t.rich("sync.promptUpload", {
+              count: migration.localCount,
+              strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+            })}
           </p>
           <button
             type="button"
             onClick={() => runUpload(uid)}
             className="w-full rounded-full bg-leaf text-gray-800 text-sm font-medium py-2 active:scale-95 transition-transform"
           >
-            Back up now
+            {t("sync.backUpNow")}
           </button>
           <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
-            Dismiss
+            {t("sync.dismiss")}
           </button>
         </div>
       )}
@@ -785,17 +825,20 @@ function CloudSyncCard({
       {migration.kind === "prompt-restore" && (
         <div className="space-y-2">
           <p className="text-sm text-white/80">
-            Restore your <span className="font-semibold">{migration.cloudCount} species</span> from the cloud?
+            {t.rich("sync.promptRestore", {
+              count: migration.cloudCount,
+              strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+            })}
           </p>
           <button
             type="button"
             onClick={() => runRestore(uid)}
             className="w-full rounded-full bg-leaf text-gray-800 text-sm font-medium py-2 active:scale-95 transition-transform"
           >
-            Restore now
+            {t("sync.restoreNow")}
           </button>
           <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
-            Dismiss
+            {t("sync.dismiss")}
           </button>
         </div>
       )}
@@ -803,7 +846,11 @@ function CloudSyncCard({
       {migration.kind === "prompt-conflict" && (
         <div className="space-y-2">
           <p className="text-sm text-white/80">
-            This device has <span className="font-semibold">{migration.localCount}</span> species locally; cloud has <span className="font-semibold">{migration.cloudCount}</span>.
+            {t.rich("sync.promptConflict", {
+              local: migration.localCount,
+              cloud: migration.cloudCount,
+              strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+            })}
           </p>
           <div className="flex gap-2">
             <button
@@ -811,18 +858,18 @@ function CloudSyncCard({
               onClick={() => runUpload(uid)}
               className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 active:scale-95 transition-transform"
             >
-              Upload local → cloud
+              {t("sync.uploadLocal")}
             </button>
             <button
               type="button"
               onClick={() => runRestore(uid)}
               className="flex-1 rounded-full bg-leaf text-gray-800 text-xs font-medium py-2 active:scale-95 transition-transform"
             >
-              Restore cloud → device
+              {t("sync.restoreCloud")}
             </button>
           </div>
           <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
-            Dismiss
+            {t("sync.dismiss")}
           </button>
         </div>
       )}
@@ -832,29 +879,29 @@ function CloudSyncCard({
           <p className="text-xs text-white/60">
             {migration.progress.total > 0
               ? `${migration.progress.done} / ${migration.progress.total}`
-              : "Preparing…"}
+              : t("sync.preparing")}
           </p>
           <ProgressBar value={migration.progress.done} total={migration.progress.total} heightClass="h-1.5" />
         </div>
       )}
 
       {migration.kind === "done" && (
-        <p className="text-xs text-emerald-300">{migration.message}</p>
+        <p className="text-xs text-emerald-300">{t(`sync.${migration.message}`)}</p>
       )}
 
       {migration.kind === "error" && (
-        <p className="text-xs text-red-300">{migration.message}</p>
+        <p className="text-xs text-red-300">{t(`sync.${migration.message}`)}</p>
       )}
 
       {migration.kind === "idle" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-white/40">Syncing automatically after each recording.</p>
+          <p className="text-xs text-white/40">{t("sync.auto")}</p>
           <button
             type="button"
             onClick={() => runUpload(uid)}
             className="shrink-0 text-xs text-white/60 hover:text-white underline underline-offset-2 transition-colors"
           >
-            Back up now
+            {t("sync.backUpNow")}
           </button>
         </div>
       )}
@@ -869,6 +916,7 @@ function CloudSyncCard({
 // ─── Weekly Leaderboard ──────────────────────────────────────────────────────
 
 function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
+  const t = useTranslations("Profile");
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
 
   useEffect(() => {
@@ -886,22 +934,16 @@ function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
   const myPosition = myIndex >= 0 ? myIndex + 1 : null;
   const total = entries?.length ?? 0;
 
-  const ordinal = (n: number) => {
-    const s = ["th", "st", "nd", "rd"];
-    const v = n % 100;
-    return n + (s[(v - 20) % 10] || s[v] || s[0]);
-  };
-
-  const value = myPosition && total > 1 ? `${ordinal(myPosition)}/${total}` : "—";
+  const value = myPosition && total > 1 ? t("rankOf", { position: myPosition, total }) : "—";
 
   return (
     <Link
       href="/ranking"
-      className={`relative ${glassCard} p-3 text-center hover:bg-white/15 transition-colors`}
+      className={`relative ${glassCard} p-3 text-center hover:bg-neutral-950/60 transition-colors`}
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="text-xs uppercase tracking-wide text-white/60">Weekly ranking</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">{t("weeklyRanking")}</div>
     </Link>
   );
 }
@@ -909,6 +951,7 @@ function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
 // ─── Friends ─────────────────────────────────────────────────────────────────
 
 function FriendsSection({ user }: { user: User | null | undefined }) {
+  const t = useTranslations("Profile");
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -925,11 +968,11 @@ function FriendsSection({ user }: { user: User | null | undefined }) {
   return (
     <Link
       href="/friends"
-      className={`relative ${glassCard} p-3 text-center hover:bg-white/15 transition-colors`}
+      className={`relative ${glassCard} p-3 text-center hover:bg-neutral-950/60 transition-colors`}
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{count ?? 0}</div>
-      <div className="text-xs uppercase tracking-wide text-white/60">Friends</div>
+      <div className="text-xs uppercase tracking-wide text-white/60">{t("friends")}</div>
     </Link>
   );
 }

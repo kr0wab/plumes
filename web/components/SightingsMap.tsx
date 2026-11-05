@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { CircleMarker, MapContainer, Tooltip } from "react-leaflet";
+import { useFormatter, useTranslations } from "next-intl";
 
 import "leaflet/dist/leaflet.css";
 import { Basemap } from "@/components/Basemap";
@@ -65,6 +66,10 @@ const MARKER_COLORS = {
 
 export function SightingsMap({ sightings = [], highlight, color = "green" }: Props) {
   const { stroke, fill } = MARKER_COLORS[color];
+  const t = useTranslations("Maps");
+  const format = useFormatter();
+  const formatDate = (iso: string) =>
+    format.dateTime(new Date(iso), { year: "numeric", month: "numeric", day: "numeric" });
   const clusters = useMemo<Cluster[]>(() => {
     const buckets = new Map<string, Cluster>();
     for (const s of sightings) {
@@ -121,11 +126,11 @@ export function SightingsMap({ sightings = [], highlight, color = "green" }: Pro
         // 6px base, +1.5px per extra sighting up to a 14px cap
         const radius = Math.min(6 + Math.min(c.count - 1, 5) * 1.5, 14);
         const place = [c.city, c.country].filter(Boolean).join(", ");
-        const dateLabel = new Date(c.latestAt).toLocaleDateString();
+        const dateLabel = formatDate(c.latestAt);
         const tooltip =
           c.count === 1
             ? [dateLabel, place].filter(Boolean).join(" · ")
-            : `${c.count} sightings · last ${dateLabel}${place ? ` · ${place}` : ""}`;
+            : `${t("sightingsSummary", { count: c.count, date: dateLabel })}${place ? ` · ${place}` : ""}`;
         return (
           <CircleMarker
             key={c.key}
@@ -158,7 +163,7 @@ export function SightingsMap({ sightings = [], highlight, color = "green" }: Pro
           <Tooltip direction="top" offset={[0, -8]}>
             <span className="text-xs">
               {[
-                new Date(highlight.recordedAt).toLocaleDateString(),
+                formatDate(highlight.recordedAt),
                 [highlight.city, highlight.country].filter(Boolean).join(", "),
               ]
                 .filter(Boolean)

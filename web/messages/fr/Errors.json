@@ -1,0 +1,19 @@
+{
+  "genericTitle": "Oups, un souci est survenu",
+  "micDeniedTitle": "Accès au micro nécessaire",
+  "micDenied": "Pour identifier les oiseaux, plumes a besoin d’accéder à ton micro. Autorise-le dans les réglages de ton navigateur, puis réessaie.",
+  "micAccess": "Impossible d’accéder au micro.",
+  "micUnsupported": "Ce navigateur ne prend pas en charge le micro.",
+  "recordingCancelled": "Enregistrement annulé.",
+  "recordingFailed": "L’enregistrement a échoué.",
+  "identifyBusy": "Le service d’identification est saturé : patiente un instant et réessaie.",
+  "identifyFailed": "Impossible d’identifier l’enregistrement (erreur {status}). Réessaie.",
+  "identifyGeneric": "Impossible d’identifier l’enregistrement.",
+  "saveFailed": "Impossible d’enregistrer l’observation.",
+  "geo": {
+    "denied": "La localisation est désactivée pour ton navigateur. Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation (activé), puis Safari › Lorsque l’app est active.",
+    "unavailable": "Impossible de déterminer ta position. Réessaie dehors ou avec un meilleur signal.",
+    "timeout": "La localisation a mis trop de temps à répondre. Touche pour réessayer.",
+    "unsupported": "Ce navigateur ne prend pas en charge la localisation."
+  }
+}

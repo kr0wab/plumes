@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 import { MicIcon, StopIcon } from "./Icons";
 
@@ -33,14 +34,8 @@ export function RecordButton({
   disabled,
   remainingSec,
 }: RecordButtonProps) {
-  const label =
-    state === "idle"
-      ? "Record"
-      : state === "requesting"
-        ? "Requesting microphone permission"
-        : state === "recording"
-          ? "Stop recording"
-          : "Analyzing recording";
+  const t = useTranslations("Record");
+  const label = t(state);
 
   const isRecording = state === "recording";
   const isIdle = state === "idle";

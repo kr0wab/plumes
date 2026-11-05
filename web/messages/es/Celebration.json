@@ -1,0 +1,15 @@
+{
+  "dialogLabel": "Pájaro atrapado",
+  "notABird": "No es un pájaro",
+  "notABirdReveal": "Un momento... ¡eso no es un pájaro!",
+  "share": "Compartir",
+  "shareText": "¡Nuevo avistamiento en plumes: {bird}! 🐦 El juego de cazar pájaros →",
+  "confidence": "{percent} de confianza",
+  "whatWasThat": "Un momento... ¿¡qué ha sido eso!?",
+  "newSpecies": "{count, plural, one {¡Has atrapado una especie nueva!} other {¡Has atrapado # especies nuevas!}}",
+  "caughtBirds": "{count, plural, one {¡Has atrapado # pájaro!} other {¡Has atrapado # pájaros!}}",
+  "caughtAgain": "¡Atrapado otra vez!",
+  "congrats": "¡Enhorabuena!",
+  "newBadges": "{count, plural, one {¡Nueva insignia desbloqueada!} other {¡Nuevas insignias desbloqueadas!}}",
+  "great": "¡Genial!"
+}

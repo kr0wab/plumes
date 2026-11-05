@@ -1,0 +1,6 @@
+{
+  "idle": "Record",
+  "requesting": "Requesting microphone permission",
+  "recording": "Stop recording",
+  "analyzing": "Analyzing recording"
+}

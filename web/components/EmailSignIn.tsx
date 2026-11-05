@@ -1,14 +1,16 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
   completeEmailSignIn,
-  emailLinkErrorMessage,
+  emailLinkErrorCode,
   getPendingSignIn,
   isDeadLinkError,
   isEmailSignInLink,
   sendEmailSignInLink,
+  type EmailLinkErrorCode,
 } from "@/lib/emailLink";
 
 type Mode =
@@ -44,10 +46,11 @@ const primaryButtonClass =
  * auth listener swaps it for the signed-in view.
  */
 export function EmailSignIn() {
+  const t = useTranslations("Auth");
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<EmailLinkErrorCode | null>(null);
 
   // Same-device return: the email is remembered, so finish without asking.
   useEffect(() => {
@@ -58,7 +61,7 @@ export function EmailSignIn() {
       .then(stripLinkFromUrl)
       .catch((e) => {
         stripLinkFromUrl();
-        setError(emailLinkErrorMessage(e));
+        setError(emailLinkErrorCode(e));
         setMode({ kind: "form" });
       });
   }, [mode.kind]);
@@ -72,7 +75,7 @@ export function EmailSignIn() {
       await sendEmailSignInLink(trimmedEmail, name.trim() || null);
       setMode({ kind: "sent", email: trimmedEmail });
     } catch (err) {
-      setError(emailLinkErrorMessage(err));
+      setError(emailLinkErrorCode(err));
       setMode({ kind: "form" });
     }
   }
@@ -85,7 +88,7 @@ export function EmailSignIn() {
       await completeEmailSignIn(window.location.href, email.trim(), name.trim() || null);
       stripLinkFromUrl();
     } catch (err) {
-      setError(emailLinkErrorMessage(err));
+      setError(emailLinkErrorCode(err));
       if (isDeadLinkError(err)) {
         // Retrying can't help; drop the link and offer to send a new one.
         stripLinkFromUrl();
@@ -103,30 +106,31 @@ export function EmailSignIn() {
         onClick={() => setMode({ kind: "form" })}
         className="w-full rounded-full border border-white/40 text-white text-sm font-semibold py-2.5 px-5 active:scale-95 transition-transform hover:bg-white/10"
       >
-        Continue with email
+        {t("continueWithEmail")}
       </button>
     );
   }
 
   if (mode.kind === "completing") {
-    return <p className="text-sm text-white/80 text-center py-2">Signing you in…</p>;
+    return <p className="text-sm text-white/80 text-center py-2">{t("signingIn")}</p>;
   }
 
   if (mode.kind === "sent") {
     return (
       <div className="space-y-2 text-center" role="status">
-        <p className="text-sm font-medium">Check your inbox</p>
+        <p className="text-sm font-medium">{t("checkInbox")}</p>
         <p className="text-xs text-white/70">
-          We sent a sign-in link to <span className="font-medium text-white">{mode.email}</span>. Open
-          it on this device to finish signing in. It may take a minute to arrive — check your spam folder
-          too.
+          {t.rich("linkSent", {
+            email: mode.email,
+            strong: (chunks) => <span className="font-medium text-white">{chunks}</span>,
+          })}
         </p>
         <button
           type="button"
           onClick={() => setMode({ kind: "form" })}
           className="text-xs underline underline-offset-2 text-white/70 hover:text-white"
         >
-          Use a different email
+          {t("useDifferentEmail")}
         </button>
       </div>
     );
@@ -138,40 +142,40 @@ export function EmailSignIn() {
     <form onSubmit={confirming ? handleConfirm : handleSend} className="space-y-2">
       {confirming && (
         <p className="text-xs text-white/70">
-          You opened the sign-in link on a different device. Enter the email it was sent to.
+          {t("otherDevice")}
         </p>
       )}
       <label className="block">
-        <span className="sr-only">Email</span>
+        <span className="sr-only">{t("emailLabel")}</span>
         <input
           type="email"
           required
           autoComplete="email"
           inputMode="email"
-          placeholder="you@example.com"
+          placeholder={t("emailPlaceholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputClass}
         />
       </label>
       <label className="block">
-        <span className="sr-only">Name shown to friends (optional)</span>
+        <span className="sr-only">{t("nameLabel")}</span>
         <input
           type="text"
           autoComplete="nickname"
           maxLength={40}
-          placeholder="Name shown to friends (optional)"
+          placeholder={t("nameLabel")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className={inputClass}
         />
       </label>
       <button type="submit" disabled={mode.kind === "sending"} className={primaryButtonClass}>
-        {confirming ? "Sign in" : mode.kind === "sending" ? "Sending…" : "Email me a sign-in link"}
+        {confirming ? t("signIn") : mode.kind === "sending" ? t("sending") : t("sendLink")}
       </button>
       {error && (
         <p className="text-xs text-red-300" role="alert">
-          {error}
+          {t(`errors.${error}`)}
         </p>
       )}
     </form>

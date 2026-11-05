@@ -1,60 +1,71 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { CreditBackdrop } from "./CreditBackdrop";
 import { OnboardingReset } from "./OnboardingReset";
 import { glassCard } from "@/lib/ui";
+import { bookCoverUrl, bookLocale, bookUrl } from "@/lib/book";
 
-export const metadata: Metadata = {
-  title: "Credits — plumes",
-  description: "The people, data sources and open projects behind plumes, the bird recognition game.",
-  alternates: { canonical: "/credits" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Meta");
+  return {
+    title: t("creditsTitle"),
+    description: t("creditsDescription"),
+    alternates: { canonical: "/credits" },
+  };
+}
 
-const RELEASE_DATE = new Date("2026-05-20").toLocaleDateString("en-GB", {
-  day: "2-digit",
-  month: "long",
-  year: "numeric",
-});
+const RELEASE = new Date("2026-11-05");
 
-export default function CreditsPage() {
+export default async function CreditsPage() {
+  const t = await getTranslations("Credits");
+  const locale = await getLocale();
+  // Plain "en" would format US-style; keep the British day-month order.
+  const releaseDate = RELEASE.toLocaleDateString(locale === "en" ? "en-GB" : locale, {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+  const italic = (chunks: React.ReactNode) => <span className="italic">{chunks}</span>;
+
   return (
     <>
       <CreditBackdrop />
       <div className="relative z-10 flex-1 flex flex-col items-center px-5 max-w-md mx-auto w-full gap-8 pt-4 pb-10 text-white">
 
         <div className="text-center">
-          <h1 className="sr-only">Credits</h1>
-          <p className="text-sm text-white/60">Version 1.0 — <span className="italic">Acanthis cabaret</span></p>
-          <p className="text-xs text-white/40">{RELEASE_DATE}</p>
+          <h1 className="sr-only">{t("title")}</h1>
+          <p className="text-sm text-white/60">{t.rich("version", { i: italic })}</p>
+          <p className="text-xs text-white/40">{releaseDate}</p>
         </div>
 
         <div className="h-24" />
 
         <div className={`w-full ${glassCard} p-5 space-y-5`}>
 
-          <CreditSection title="Development">
+          <CreditSection title={t("development")}>
             <p>Marc Wabnitz</p>
           </CreditSection>
 
-          <CreditSection title="Illustrations">
+          <CreditSection title={t("illustrations")}>
             <p>Unsplash</p>
             <p>Getty Images</p>
           </CreditSection>
 
-          <CreditSection title="Bird Recognition">
+          <CreditSection title={t("recognition")}>
             <p>BirdNET — Cornell Lab of Ornithology</p>
           </CreditSection>
 
-          <CreditSection title="Bird Data">
+          <CreditSection title={t("birdData")}>
             <p>eBird — Cornell Lab of Ornithology</p>
             <p>xeno-canto</p>
           </CreditSection>
 
-          <CreditSection title="Species Info & Images">
+          <CreditSection title={t("speciesInfo")}>
             <p>Wikipedia / Wikimedia Commons</p>
           </CreditSection>
 
-          <CreditSection title="Maps">
+          <CreditSection title={t("maps")}>
             <p>OpenStreetMap</p>
             <p>OpenFreeMap</p>
             <p>OpenMapTiles</p>
@@ -69,40 +80,38 @@ export default function CreditsPage() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- cover hosted on the book site */}
           <img
-            src="https://tierrabooks.vercel.app/img/plumes-cover-en-360.webp"
+            src={bookCoverUrl(locale)}
             width={360}
             height={262}
             loading="lazy"
-            alt="Cover of the picture book Plumes: a gull on a post by the sea"
+            alt={t("bookCoverAlt")}
             className="w-24 h-auto rounded-md shrink-0"
           />
           <div className="space-y-2">
             <h2 id="book-title" className="text-xs uppercase tracking-widest text-white/50 font-medium">
-              The book
+              {t("bookHeading")}
             </h2>
-            <p className="text-sm font-medium leading-snug">Plumes is also a children’s book</p>
+            <p className="text-sm font-medium leading-snug">{t("bookTitle")}</p>
             <p className="text-sm text-white/70 leading-snug">
-              A gull travels the world in search of the bird without feathers. A picture book for ages 4–8, in
-              English, French and Spanish.
+              {t("bookBody")}
             </p>
             <a
-              href="https://tierrabooks.vercel.app/plumes-en"
-              hrefLang="en"
+              href={bookUrl(locale)}
+              hrefLang={bookLocale(locale)}
               target="_blank"
               rel="noopener"
               className="inline-block text-sm underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors"
             >
-              Discover the book →
+              {t("bookLink")}
             </a>
           </div>
         </section>
 
         <p className="text-center text-sm text-white/80 leading-relaxed px-4">
-          Special thanks to my wife Andrea —{" "}
-          <span className="italic">you will always be my little bird.</span>
+          {t.rich("thanks", { i: italic })}
         </p>
 
-        <p className="text-sm text-white/50 mt-auto">Made with ♥ in Madrid</p>
+        <p className="text-sm text-white/50 mt-auto">{t("madeWith")}</p>
 
         <OnboardingReset />
 

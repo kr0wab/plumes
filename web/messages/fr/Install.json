@@ -1,0 +1,9 @@
+{
+  "title": "Installe plumes",
+  "native": "Ajoute l’app à ton appareil pour y accéder plus vite, même hors ligne.",
+  "iosSafari": "Touche l’icône <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.",
+  "iosOther": "Ouvre cette page dans Safari pour l’ajouter à ton écran d’accueil.",
+  "desktopSafari": "Dans Safari, choisis <b>Fichier → Ajouter au Dock</b>.",
+  "install": "Installer",
+  "dismiss": "Fermer l’invitation à installer"
+}

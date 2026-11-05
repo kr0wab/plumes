@@ -1,0 +1,13 @@
+{
+  "back": "Retour",
+  "title": "Classement hebdo",
+  "resets": "Remise à zéro le lundi",
+  "scoring": "1 · 2 · 3 · 5 · 10 pts par observation — ×2 pour une première",
+  "loading": "Chargement…",
+  "signedOut": "Connecte-toi sur ton profil pour voir le classement.",
+  "empty": "Suis d’autres ornithos pour lancer un classement.",
+  "ordinal": "{n, selectordinal, one {#er} other {#e}}",
+  "you": "Toi",
+  "birder": "Ornitho",
+  "pts": "pts"
+}

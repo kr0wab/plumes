@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   CelebrationModal,
@@ -13,7 +14,13 @@ import { RecordButton } from "@/components/RecordButton";
 import type { Match } from "@/lib/api";
 import { postIdentify } from "@/lib/api";
 import { getFix } from "@/lib/geo";
-import { MAX_DURATION_SEC, startRecording, type RecorderHandle } from "@/lib/recorder";
+import {
+  AppError,
+  MAX_DURATION_SEC,
+  startRecording,
+  type AppErrorCode,
+  type RecorderHandle,
+} from "@/lib/recorder";
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
 import { getMeta, setMeta } from "@/lib/db";
 import { unlockSecretBadge } from "@/lib/badges";
@@ -29,7 +36,25 @@ type FlowState =
   | { kind: "recording"; remainingSec: number }
   | { kind: "analyzing"; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null }
   | { kind: "matched"; matches: Match[]; audioUrl: string; blob: Blob; mimeType: string; durationSec: number; recordedAt: string; lat: number | null; lon: number | null; localSpecies: Set<string> }
-  | { kind: "error"; message: string; title?: string };
+  | { kind: "error"; code: ErrorCode; status?: number; title?: ErrorTitle };
+
+/** Keys in the "Errors" namespace that the record screen can show. */
+type ErrorCode =
+  | AppErrorCode
+  | "micDenied"
+  | "micAccess"
+  | "identifyGeneric"
+  | "saveFailed";
+type ErrorTitle = "genericTitle" | "micDeniedTitle";
+
+/** Map a thrown value to a translatable error code (AppError carries its own). */
+function errorState(err: unknown, fallback: ErrorCode): FlowState {
+  if (err instanceof AppError) {
+    return { kind: "error", code: err.code, status: err.status };
+  }
+  if (err) console.warn("[record]", err);
+  return { kind: "error", code: fallback };
+}
 
 async function processSightings(
   matches: Match[],
@@ -98,6 +123,8 @@ export default function HomePage() {
   const recorderRef = useRef<RecorderHandle | null>(null);
   const tickRef = useRef<number | null>(null);
   const [devMode] = useDevMode();
+  const t = useTranslations("Home");
+  const tErr = useTranslations("Errors");
 
   // Onboarding state — null = not yet checked (SSR-safe), false = show, true = skip.
   // Rendered inline as an overlay; no navigation involved.
@@ -156,13 +183,11 @@ export default function HomePage() {
       const isDenied =
         err instanceof DOMException &&
         (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
-      const message = isDenied
-        ? "To identify birds, plumes needs access to your microphone. Please allow it in your browser settings and try again."
-        : err instanceof Error
-          ? err.message
-          : "Could not access the microphone.";
-      const title = isDenied ? "Microphone access needed" : "Hmm, something went wrong";
-      setFlow({ kind: "error", message, title });
+      setFlow(
+        isDenied
+          ? { kind: "error", code: "micDenied", title: "micDeniedTitle" }
+          : errorState(err, "micAccess"),
+      );
       return;
     }
     recorderRef.current = handle;
@@ -190,9 +215,7 @@ export default function HomePage() {
     try {
       result = await handle.done;
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Recording failed.";
-      setFlow({ kind: "error", message });
+      setFlow(errorState(err, "recordingFailed"));
       return;
     }
     if (tickRef.current) {
@@ -285,13 +308,7 @@ export default function HomePage() {
       });
     } catch (err) {
       URL.revokeObjectURL(audioUrl);
-      setFlow({
-        kind: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to identify recording.",
-      });
+      setFlow(errorState(err, "identifyGeneric"));
     }
   }, [devMode]);
 
@@ -325,11 +342,7 @@ export default function HomePage() {
         setCelebration({ caught, newBadges });
         reset(flow.audioUrl);
       } catch (err) {
-        setFlow({
-          kind: "error",
-          message:
-            err instanceof Error ? err.message : "Failed to save sighting.",
-        });
+        setFlow(errorState(err, "saveFailed"));
       } finally {
         setBusy(false);
       }
@@ -356,7 +369,7 @@ export default function HomePage() {
 
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
-      <h1 className="sr-only">Record a bird</h1>
+      <h1 className="sr-only">{t("srTitle")}</h1>
       {onboarded === false && (
         <OnboardingFlow onComplete={completeOnboarding} />
       )}
@@ -391,14 +404,14 @@ export default function HomePage() {
 
           {flow.kind === "error" && (
             <div className={`${glassCard} p-5 space-y-3 w-full`}>
-              <h2 className="font-semibold text-white">{flow.title ?? "Hmm, something went wrong"}</h2>
-              <p className="text-sm text-white/70">{flow.message}</p>
+              <h2 className="font-semibold text-white">{tErr(flow.title ?? "genericTitle")}</h2>
+              <p className="text-sm text-white/70">{tErr(flow.code, { status: flow.status ?? "" })}</p>
               <button
                 type="button"
                 onClick={() => setFlow({ kind: "idle" })}
                 className="rounded-full bg-leaf text-white font-medium py-2 px-5"
               >
-                Back
+                {t("back")}
               </button>
             </div>
           )}
@@ -412,11 +425,11 @@ export default function HomePage() {
           aria-labelledby="location-prompt-title"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-5 pb-8 sm:pb-0 bg-black/40 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white/15 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-6 flex flex-col gap-4">
+          <div className="w-full max-w-sm rounded-2xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 p-6 flex flex-col gap-4">
             <div className="space-y-1.5">
-              <h2 id="location-prompt-title" className="text-lg font-semibold text-white">Location access</h2>
+              <h2 id="location-prompt-title" className="text-lg font-semibold text-white">{t("location.title")}</h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                plumes uses your location to identify which birds are expected in your area and to tag your sightings on a map. Your coordinates are stored only on your device.
+                {t("location.body")}
               </p>
             </div>
             <div className="flex flex-col gap-2">
@@ -425,19 +438,22 @@ export default function HomePage() {
                 onClick={() => acceptLocation()}
                 className="w-full rounded-full bg-leaf text-white font-semibold py-3"
               >
-                Allow location
+                {t("location.allow")}
               </button>
               <button
                 type="button"
                 onClick={declineLocation}
                 className="w-full rounded-full bg-white/10 text-white/70 font-medium py-3 text-sm"
               >
-                Continue without location
+                {t("location.skip")}
               </button>
             </div>
             <p className="text-xs text-white/40 text-center">
-              Under 16? Please ask a parent or guardian before continuing.{" "}
-              <a href="/privacy" className="underline underline-offset-2">Privacy Policy</a>.
+              {t.rich("location.under16", {
+                link: (chunks) => (
+                  <a href="/privacy" className="underline underline-offset-2">{chunks}</a>
+                ),
+              })}
             </p>
           </div>
         </div>
@@ -453,19 +469,19 @@ export default function HomePage() {
           <div className="w-full max-w-md rounded-2xl bg-red-900/90 backdrop-blur-xl border border-red-500/50 shadow-xl p-4 flex gap-3 items-start">
             <span className="text-2xl shrink-0">⚠️</span>
             <div className="flex-1 space-y-1">
-              <p className="text-sm font-semibold text-white">Gunshot detected nearby</p>
-              <p className="text-xs text-white/70">Hunters may be in the area.</p>
+              <p className="text-sm font-semibold text-white">{t("gun.title")}</p>
+              <p className="text-xs text-white/70">{t("gun.body")}</p>
               <button
                 type="button"
                 onClick={() => setGunAlert(false)}
                 className="mt-2 rounded-full bg-white text-red-900 text-xs font-semibold py-1.5 px-4"
               >
-                Make yourself known
+                {t("gun.action")}
               </button>
             </div>
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={t("dismiss")}
               onClick={() => setGunAlert(false)}
               className="text-white/50 hover:text-white text-lg leading-none mt-0.5"
             >

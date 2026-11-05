@@ -1,0 +1,9 @@
+{
+  "title": "Install plumes",
+  "native": "Add the app to your device for faster access and offline use.",
+  "iosSafari": "Tap the <b>Share</b> icon, then <b>Add to Home Screen</b>.",
+  "iosOther": "Open this page in Safari to add it to your Home Screen.",
+  "desktopSafari": "In Safari, choose <b>File → Add to Dock</b>.",
+  "install": "Install",
+  "dismiss": "Dismiss install prompt"
+}

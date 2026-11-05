@@ -4,11 +4,13 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { PinIcon } from "@/components/Icons";
 import { getFix } from "@/lib/geo";
 import { fetchNearbyNotable, type EBirdObservation } from "@/lib/ebird";
-import { tierFromProbability, TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { tierFromProbability, TIER_STYLES } from "@/lib/rarity";
+import { useBadgeText, useTierLabel } from "@/lib/i18nText";
 import { getCachedSpeciesList } from "@/lib/sightings";
 import { FeedBackdrop } from "@/components/FeedBackdrop";
 import { firebaseAuth } from "@/lib/firebase";
@@ -17,6 +19,7 @@ import { glassCard } from "@/lib/ui";
 import { badgeById } from "@/lib/badges";
 import { HexBadge } from "@/components/HexBadge";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 
 const HotspotsMap = dynamic(
   () => import("@/components/HotspotsMap").then((m) => m.HotspotsMap),
@@ -26,21 +29,26 @@ const HotspotsMap = dynamic(
   },
 );
 
-const EXOTIC_LABELS: Record<"N" | "P" | "X", { label: string; className: string }> = {
-  N: { label: "Naturalized", className: "bg-violet-100/90 text-violet-700 ring-violet-300" },
-  P: { label: "Provisional", className: "bg-amber-100/90 text-amber-700 ring-amber-300" },
-  X: { label: "Escapee", className: "bg-rose-100/90 text-rose-700 ring-rose-300" },
+const EXOTIC_LABELS: Record<"N" | "P" | "X", { label: "exoticN" | "exoticP" | "exoticX"; className: string }> = {
+  N: { label: "exoticN", className: "bg-violet-100/90 text-violet-700 ring-violet-300" },
+  P: { label: "exoticP", className: "bg-amber-100/90 text-amber-700 ring-amber-300" },
+  X: { label: "exoticX", className: "bg-rose-100/90 text-rose-700 ring-rose-300" },
 };
 
-function daysAgo(dateStr: string): string {
+type FeedT = ReturnType<typeof useTranslations<"Feed">>;
+
+function daysAgo(dateStr: string, t: FeedT): string {
   const d = new Date(dateStr.replace(" ", "T"));
   const diff = Math.round((Date.now() - d.getTime()) / 86_400_000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  return `${diff} days ago`;
+  if (diff === 0) return t("today");
+  if (diff === 1) return t("yesterday");
+  return t("daysAgo", { count: diff });
 }
 
 export default function FeedPage() {
+  const t = useTranslations("Feed");
+  const speciesName = useSpeciesName();
+  const tierLabel = useTierLabel();
   const [obs, setObs] = useState<EBirdObservation[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [locationDenied, setLocationDenied] = useState(false);
@@ -76,7 +84,7 @@ export default function FeedPage() {
 
   return (
     <div className="relative flex-1 overflow-hidden">
-      <h1 className="sr-only">Feed</h1>
+      <h1 className="sr-only">{t("title")}</h1>
       <FeedBackdrop />
 
       <div className="relative z-10 max-w-md mx-auto w-full px-5 flex flex-col gap-4">
@@ -85,8 +93,8 @@ export default function FeedPage() {
         {hotspots.length > 0 && (
           <section className="flex flex-col gap-3">
             <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
-              <h2 className="text-base font-semibold tracking-tight text-white/90">Top hotspots nearby</h2>
-              <span className="text-xs text-white/50">{hotspots.length} spots</span>
+              <h2 className="text-base font-semibold tracking-tight text-white/90">{t("topHotspots")}</h2>
+              <span className="text-xs text-white/50">{t("spotsCount", { count: hotspots.length })}</span>
             </header>
             <div className="rounded-2xl overflow-hidden border border-white/30 shadow-lg">
               <HotspotsMap hotspots={hotspots} />
@@ -96,27 +104,27 @@ export default function FeedPage() {
 
         <section className="flex flex-col gap-3">
           <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
-            <h2 className="text-base font-semibold tracking-tight text-white/90">Rare sightings near you</h2>
+            <h2 className="text-base font-semibold tracking-tight text-white/90">{t("rareNearby")}</h2>
           </header>
 
           {loading && (
-            <p className="text-sm text-white/50">Looking for nearby sightings…</p>
+            <p className="text-sm text-white/50">{t("looking")}</p>
           )}
 
           {locationDenied && (
             <div className={`${glassCard} p-5 text-center space-y-2`}>
-              <p className="text-sm font-medium">Location required</p>
+              <p className="text-sm font-medium">{t("locationRequired")}</p>
               <p className="text-xs text-white/60">
-                Enable location access to see rare sightings near you.
+                {t("locationRequiredBody")}
               </p>
             </div>
           )}
 
           {!loading && !locationDenied && obs?.length === 0 && (
             <div className={`${glassCard} p-5 text-center space-y-2`}>
-              <p className="text-sm font-medium">All quiet nearby</p>
+              <p className="text-sm font-medium">{t("allQuiet")}</p>
               <p className="text-xs text-white/60">
-                No notable sightings reported within 25 km in the last 7 days.
+                {t("allQuietBody")}
               </p>
             </div>
           )}
@@ -151,7 +159,7 @@ export default function FeedPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={o.imageUrl}
-                      alt={o.comName}
+                      alt={speciesName(o.sciName, o.comName)}
                       className="w-full object-cover"
                     />
                   ) : (
@@ -170,16 +178,16 @@ export default function FeedPage() {
                     <span
                       className={`absolute top-2 right-2 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${EXOTIC_LABELS[o.exoticCategory].className}`}
                     >
-                      {o.exoticCategory} · {EXOTIC_LABELS[o.exoticCategory].label}
+                      {o.exoticCategory} · {t(EXOTIC_LABELS[o.exoticCategory].label)}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
-                  <p className="font-medium text-sm truncate text-gray-800">{o.comName}</p>
-                  <p className="text-xs text-gray-800/50 italic truncate">{o.sciName}</p>
-                  <p className="text-xs text-gray-800/60 flex items-center gap-1 mt-1"><PinIcon className="w-3 h-3 shrink-0" /><span className="truncate">{o.locName}</span></p>
-                  <p className="text-xs text-gray-800/40">
-                    {daysAgo(o.obsDt)}{o.howMany ? ` · ${o.howMany}×` : ""}
+                  <p className="font-medium text-sm truncate text-white">{speciesName(o.sciName, o.comName)}</p>
+                  <p className="text-xs text-white/50 italic truncate">{o.sciName}</p>
+                  <p className="text-xs text-white/60 flex items-center gap-1 mt-1"><PinIcon className="w-3 h-3 shrink-0" /><span className="truncate">{o.locName}</span></p>
+                  <p className="text-xs text-white/40">
+                    {daysAgo(o.obsDt, t)}{o.howMany ? ` · ${o.howMany}×` : ""}
                   </p>
                 </div>
               </Link>
@@ -194,6 +202,7 @@ export default function FeedPage() {
 }
 
 function FriendsActivitySection() {
+  const t = useTranslations("Feed");
   const [events, setEvents] = useState<FriendEvent[] | null>(null);
   const [hasFriends, setHasFriends] = useState<boolean | null>(null);
 
@@ -216,7 +225,7 @@ function FriendsActivitySection() {
   return (
     <section className="flex flex-col gap-3 pb-4">
       <header className={`flex items-center justify-between rounded-2xl px-4 py-3 ${glassCard}`}>
-        <h2 className="text-base font-semibold tracking-tight text-white/90">From your friends</h2>
+        <h2 className="text-base font-semibold tracking-tight text-white/90">{t("fromFriends")}</h2>
         <span className="text-xs text-white/50">{events.length}</span>
       </header>
 
@@ -232,6 +241,9 @@ function FriendsActivitySection() {
 }
 
 function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" }> }) {
+  const tierLabel = useTierLabel();
+  const speciesName = useSpeciesName();
+  const relativeTime = useRelativeTime();
   const tier = TIER_STYLES[ev.species.rarityTier];
   return (
     <Link
@@ -241,7 +253,7 @@ function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" 
       <div className="relative">
         {ev.species.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ev.species.imageUrl} alt={ev.species.commonName} className="w-full object-cover" />
+          <img src={ev.species.imageUrl} alt={speciesName(ev.species.scientificName, ev.species.commonName)} className="w-full object-cover" />
         ) : (
           <div className="w-full h-40 bg-foreground/5 flex items-center justify-center text-5xl">🐦</div>
         )}
@@ -252,18 +264,21 @@ function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" 
         </span>
       </div>
       <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
-        <p className="font-medium text-sm truncate text-gray-800">{ev.species.commonName}</p>
-        <p className="text-xs text-gray-800/50 italic truncate">{ev.species.scientificName}</p>
-        <FriendByline friend={ev.friend} action="caught" />
-        <p className="text-xs text-gray-800/40">{relativeTime(ev.at)}</p>
+        <p className="font-medium text-sm truncate text-white">{speciesName(ev.species.scientificName, ev.species.commonName)}</p>
+        <p className="text-xs text-white/50 italic truncate">{ev.species.scientificName}</p>
+        <FriendByline friend={ev.friend} action="friendCaught" />
+        <p className="text-xs text-white/40">{relativeTime(ev.at)}</p>
       </div>
     </Link>
   );
 }
 
 function FriendBadgeCard({ ev }: { ev: Extract<FriendEvent, { kind: "badge" }> }) {
+  const badgeText = useBadgeText();
+  const relativeTime = useRelativeTime();
   const badge = badgeById(ev.badgeId);
   if (!badge) return null;
+  const text = badgeText(badge);
   return (
     <Link
       href={`/users/${ev.friend.uid}`}
@@ -281,20 +296,21 @@ function FriendBadgeCard({ ev }: { ev: Extract<FriendEvent, { kind: "badge" }> }
         </ul>
       </div>
       <div className="flex flex-col px-4 py-3 gap-0.5 min-w-0">
-        <p className="font-medium text-sm truncate text-gray-800">{badge.title}</p>
-        {badge.description && (
-          <p className="text-xs text-gray-800/50 italic truncate">{badge.description}</p>
+        <p className="font-medium text-sm truncate text-white">{text.title}</p>
+        {text.description && (
+          <p className="text-xs text-white/50 italic truncate">{text.description}</p>
         )}
-        <FriendByline friend={ev.friend} action="unlocked" />
-        <p className="text-xs text-gray-800/40">{relativeTime(ev.at)}</p>
+        <FriendByline friend={ev.friend} action="friendUnlocked" />
+        <p className="text-xs text-white/40">{relativeTime(ev.at)}</p>
       </div>
     </Link>
   );
 }
 
-function FriendByline({ friend, action }: { friend: FriendEvent["friend"]; action: string }) {
+function FriendByline({ friend, action }: { friend: FriendEvent["friend"]; action: "friendCaught" | "friendUnlocked" }) {
+  const t = useTranslations("Feed");
   return (
-    <p className="text-xs text-gray-800/60 flex items-center gap-1.5 min-w-0 mt-1">
+    <p className="text-xs text-white/60 flex items-center gap-1.5 min-w-0 mt-1">
       {friend.photoURL ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={friend.photoURL} alt="" referrerPolicy="no-referrer" className="w-3.5 h-3.5 rounded-full shrink-0" />
@@ -302,21 +318,27 @@ function FriendByline({ friend, action }: { friend: FriendEvent["friend"]; actio
         <span className="w-3.5 h-3.5 rounded-full bg-foreground/20 shrink-0" />
       )}
       <span className="truncate">
-        <span className="font-medium text-gray-800/80">{friend.displayName ?? "Birder"}</span>{" "}
-        {action}
+        {t.rich(action, {
+          name: friend.displayName ?? t("birderFallback"),
+          b: (chunks) => <span className="font-medium text-white/80">{chunks}</span>,
+        })}
       </span>
     </p>
   );
 }
 
-function relativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.round(diffMs / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
+function useRelativeTime(): (iso: string) => string {
+  const t = useTranslations("Feed");
+  const format = useFormatter();
+  return (iso) => {
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const minutes = Math.round(diffMs / 60_000);
+    if (minutes < 1) return t("justNow");
+    if (minutes < 60) return t("minutesAgo", { count: minutes });
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return t("hoursAgo", { count: hours });
+    const days = Math.round(hours / 24);
+    if (days < 7) return t("daysAgoShort", { count: days });
+    return format.dateTime(new Date(iso), { year: "numeric", month: "numeric", day: "numeric" });
+  };
 }

@@ -1,0 +1,17 @@
+{
+  "srTitle": "Record a bird",
+  "back": "Back",
+  "dismiss": "Dismiss",
+  "location": {
+    "title": "Location access",
+    "body": "plumes uses your location to identify which birds are expected in your area and to tag your sightings on a map. Your coordinates are stored only on your device.",
+    "allow": "Allow location",
+    "skip": "Continue without location",
+    "under16": "Under 16? Please ask a parent or guardian before continuing. <link>Privacy Policy</link>."
+  },
+  "gun": {
+    "title": "Gunshot detected nearby",
+    "body": "Hunters may be in the area.",
+    "action": "Make yourself known"
+  }
+}

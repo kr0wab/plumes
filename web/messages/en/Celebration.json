@@ -1,0 +1,15 @@
+{
+  "dialogLabel": "Bird caught",
+  "notABird": "Not a bird",
+  "notABirdReveal": "Wait... that’s not a bird!",
+  "share": "Share",
+  "shareText": "I just caught a {bird} on plumes 🐦 The bird catching game →",
+  "confidence": "{percent} confidence",
+  "whatWasThat": "Wait... what was that?!",
+  "newSpecies": "{count, plural, one {You caught a new species!} other {You caught # new species!}}",
+  "caughtBirds": "{count, plural, one {You caught # bird!} other {You caught # birds!}}",
+  "caughtAgain": "Caught again!",
+  "congrats": "Congratulations!",
+  "newBadges": "{count, plural, one {New Badge Unlocked!} other {New Badges Unlocked!}}",
+  "great": "Great!"
+}

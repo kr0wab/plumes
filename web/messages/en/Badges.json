@@ -1,0 +1,312 @@
+{
+  "first_feathers": {
+    "title": "First Feathers",
+    "description": "Your very first catch. It begins.",
+    "condition": "Log your first sighting."
+  },
+  "apprentice": {
+    "title": "Apprentice Birder",
+    "description": "5 species down. The ear is opening.",
+    "condition": "Identify 5 different species."
+  },
+  "field_naturalist": {
+    "title": "Field Naturalist",
+    "description": "25 species. You know what you're listening for.",
+    "condition": "Identify 25 different species."
+  },
+  "half_the_sky": {
+    "title": "Half the Sky",
+    "description": "50 species. You stopped being a beginner a while ago.",
+    "condition": "Identify 50 different species."
+  },
+  "centurion": {
+    "title": "Centurion",
+    "description": "100 species. Most people don't get here.",
+    "condition": "Identify 100 different species."
+  },
+  "world_lister": {
+    "title": "World Lister",
+    "description": "250 species. This is no longer a hobby.",
+    "condition": "Identify 250 different species."
+  },
+  "john_james_audubon": {
+    "title": "John James Audubon",
+    "description": "500 species. You are the reference now.",
+    "condition": "Identify 500 different species."
+  },
+  "lucky_ear": {
+    "title": "Lucky Ear",
+    "description": "A rare bird trusted you with its song.",
+    "condition": "Record a strictly rare species."
+  },
+  "eagle_eye": {
+    "title": "Eagle Eye",
+    "description": "Epic. Not everyone gets this close.",
+    "condition": "Record a strictly epic species."
+  },
+  "legend_whisperer": {
+    "title": "Legend Whisperer",
+    "description": "Legendary. Some birders never hear one.",
+    "condition": "Record a legendary species."
+  },
+  "double_rare": {
+    "title": "Two Birds, One Stone",
+    "description": "Two rare birds in one session. The forest likes you.",
+    "condition": "Accumulate 2 rare species in your collection."
+  },
+  "on_the_radar": {
+    "title": "On the Radar",
+    "description": "You wished for it. It showed up.",
+    "condition": "Catch a species from your wishlist."
+  },
+  "crystal_clear": {
+    "title": "Crystal Clear",
+    "description": "95% confidence. Perfect conditions, perfect catch.",
+    "condition": "Get a detection with ≥95% confidence."
+  },
+  "on_a_roll": {
+    "title": "On a Roll",
+    "description": "3 days straight. The habit is forming.",
+    "condition": "Log a sighting 3 days in a row."
+  },
+  "weekly_wing": {
+    "title": "Weekly Wing",
+    "description": "7 days without missing a single one.",
+    "condition": "Maintain a 7-day sighting streak."
+  },
+  "month_of_birds": {
+    "title": "Month of Birds",
+    "description": "30 days. This is who you are now.",
+    "condition": "Maintain a 30-day sighting streak."
+  },
+  "early_bird": {
+    "title": "Early Bird",
+    "description": "Before 7am. The best songs go to those who show up.",
+    "condition": "Record a sighting before 7am."
+  },
+  "night_owl": {
+    "title": "Night Owl",
+    "description": "Past midnight. Most people are asleep. Not you.",
+    "condition": "Record a sighting between 11pm and 4am."
+  },
+  "dawn_chorus": {
+    "title": "Dawn Chorus",
+    "description": "3 species before sunrise. The world was yours.",
+    "condition": "Identify 3+ species in a day with a recording before 6am."
+  },
+  "birding_abroad": {
+    "title": "Birding Abroad",
+    "description": "A new country, a new soundtrack.",
+    "condition": "Record sightings in at least 2 different countries."
+  },
+  "continental_drift": {
+    "title": "Continental Drift",
+    "description": "3 countries. Your list has no borders.",
+    "condition": "Record sightings in at least 3 different countries."
+  },
+  "local_legend": {
+    "title": "Local Legend",
+    "description": "More species than anyone in your city this month.",
+    "condition": "Top the species leaderboard in your city this month."
+  },
+  "field_trip": {
+    "title": "Field Trip",
+    "description": "10 species far from home. Worth the drive.",
+    "condition": "Identify 10 species more than 50km from home."
+  },
+  "still_as_stone": {
+    "title": "Still as a Stone",
+    "description": "One spot. One hour. Five species. Pure patience.",
+    "condition": "Identify 5 species without moving more than 100m."
+  },
+  "passive_listener": {
+    "title": "Passive Listener",
+    "description": "2 hours of background listening. You trusted the app.",
+    "condition": "Accumulate 2 hours of total recording time."
+  },
+  "species_completed": {
+    "title": "Here We Go Again",
+    "description": "Platinum on a species. You know that bird by heart.",
+    "condition": "Catch the same species 10 times."
+  },
+  "raptor_club": {
+    "title": "Raptor Club",
+    "description": "5 birds of prey. They don't come to you — you go to them.",
+    "condition": "Identify 5 raptor species (hawks, eagles, falcons, or owls)."
+  },
+  "songbird_savant": {
+    "title": "Songbird Savant",
+    "description": "20 passerines. The passerine ear is a rare thing.",
+    "condition": "Identify 20 passerine (perching bird) species."
+  },
+  "shore_patrol": {
+    "title": "For Shore",
+    "description": "5 shorebirds or gulls. You've learned to love the mudflats.",
+    "condition": "Identify 5 shorebird or gull species (Charadriiformes)."
+  },
+  "pond_watcher": {
+    "title": "Pond Patrol",
+    "description": "No duck is too big, no pond is too small!",
+    "condition": "Identify 5 waterfowl species (Anseriformes)."
+  },
+  "me_at_the_zoo": {
+    "title": "Me at the Zoo",
+    "description": "A captive bird far from its native range — impossible to find here in the wild.",
+    "condition": "Identify a species with no known wild occurrence at your location."
+  },
+  "adopted_local": {
+    "title": "Adopted Local",
+    "description": "A naturalized species — introduced long ago, now fully at home here.",
+    "condition": "Identify an eBird-tagged Naturalized (N) species."
+  },
+  "under_review": {
+    "title": "Under Review",
+    "description": "Provisional status — science is still weighing in on this one.",
+    "condition": "Identify an eBird-tagged Provisional (P) species."
+  },
+  "jailbreak": {
+    "title": "Jailbreak",
+    "description": "An escapee living its best life outside the cage.",
+    "condition": "Identify an eBird-tagged Escapee (X) species."
+  },
+  "nevermore": {
+    "title": "Nevermore",
+    "description": "Lenore? No, just a stately Raven of the saintly days of yore.",
+    "condition": "Identify a Common Raven (Corvus corax)."
+  },
+  "mockingbird": {
+    "title": "Wow, is that a Mockingbird?",
+    "description": "Duh, iS tHaT a MoCkiNgBiRd?",
+    "condition": "Identify a mockingbird (genus Mimus)."
+  },
+  "woody": {
+    "title": "Woody",
+    "description": "Louder than your neighbour's renovation.",
+    "condition": "Identify a Pileated Woodpecker (Dryocopus pileatus)."
+  },
+  "meep_meep": {
+    "title": "Meep Meep",
+    "description": "Even Wile E. Coyote didn't caught it!",
+    "condition": "Identify a roadrunner (genus Geococcyx)."
+  },
+  "trigger_happy": {
+    "title": "Trigger Happy",
+    "description": "The record button is basically your best friend now.",
+    "condition": "Log 100 sightings."
+  },
+  "sound_hound": {
+    "title": "Sound Hound",
+    "description": "You've heard things most birders only dream of.",
+    "condition": "Log 500 sightings."
+  },
+  "the_archives": {
+    "title": "The Archives",
+    "description": "At this point, you ARE the field recording.",
+    "condition": "Log 1 000 sightings."
+  },
+  "flock_together": {
+    "title": "Flock Together",
+    "description": "Birds of a feather. You know the rest.",
+    "condition": "Follow at least 3 friends."
+  },
+  "top_of_the_pecking_order": {
+    "title": "Top of the Pecking Order",
+    "description": "This week, the roost is yours.",
+    "condition": "Win the weekly species contest among friends."
+  },
+  "great_minds": {
+    "title": "Great Minds",
+    "description": "Same bird, same day, different ears.",
+    "condition": "Record the same species as a friend on the same day."
+  },
+  "singing_in_the_rain": {
+    "title": "Singing in the Rain",
+    "description": "The birds don't mind the weather. Neither do you.",
+    "condition": "Identify a bird while it's raining."
+  },
+  "city_slicker": {
+    "title": "City Slicker",
+    "description": "Concrete jungle where dreams are made of — birds too.",
+    "condition": "Identify a bird in a dense urban area."
+  },
+  "good_boy": {
+    "title": "Good Boy",
+    "description": "Seems like your best friend tried to tell you something",
+    "condition": "Record a dog barking."
+  },
+  "wrong_app": {
+    "title": "Wrong App",
+    "description": "This isn't WhatsApp. Your voice memo is safe though.",
+    "condition": "Record human vocal sounds."
+  },
+  "gesundheit": {
+    "title": "Gesundheit",
+    "description": "A sneeze, a cough, a sigh. Still not a bird.",
+    "condition": "Record human non-vocal sounds."
+  },
+  "impostor": {
+    "title": "Impostor",
+    "description": "Nice try. The birds weren't fooled.",
+    "condition": "Record a human whistling."
+  },
+  "iron_eagle": {
+    "title": "Iron Eagle",
+    "description": "A magnificent specimen. 0 to 100 in 3 seconds.",
+    "condition": "Record an engine or motor sound."
+  },
+  "scared_them_away": {
+    "title": "Scared Them All Away",
+    "description": "Every bird within 2km just left.",
+    "condition": "Record fireworks."
+  },
+  "heads_up": {
+    "title": "Heads Up",
+    "description": "Gunshot detected nearby. Hunters may be in the area. Make yourself known.",
+    "condition": "Record a gunshot."
+  },
+  "mechanical_wp": {
+    "title": "Mechanical Woodpecker",
+    "description": "Relentless. Percussive. No feathers.",
+    "condition": "Record power tools in use."
+  },
+  "false_alarm": {
+    "title": "False Alarm",
+    "description": "Close. But no beak.",
+    "condition": "Record a siren."
+  },
+  "canis_lupus": {
+    "title": "Canis lupus",
+    "description": "Pensez-vous que l'hiver sera rude ?",
+    "condition": "Record a wolf."
+  },
+  "will_e": {
+    "title": "Will E.",
+    "description": "Sponsored by ACME.",
+    "condition": "Record a coyote."
+  },
+  "forest_deer": {
+    "title": "Forest Ghost",
+    "description": "White-tailed and quietly judging your technique.",
+    "condition": "Record a deer."
+  },
+  "squirrel_alarm": {
+    "title": "Squirrel Alarm",
+    "description": "It saw you first. It always sees you first.",
+    "condition": "Record a squirrel or chipmunk."
+  },
+  "kermit": {
+    "title": "Kermit",
+    "description": "You recorded a frog, but that's none of my business.",
+    "condition": "Record a frog or toad."
+  },
+  "food": {
+    "title": "Food",
+    "description": "Yummy! Food for birds!",
+    "condition": "Record an insect."
+  },
+  "acanthis_cabaret": {
+    "title": "Acanthis cabaret",
+    "description": "Thanks for being a part of it since the beginning.",
+    "condition": "Used the app during the first release (v1.0)."
+  }
+}

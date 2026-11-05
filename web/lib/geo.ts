@@ -84,7 +84,10 @@ export function geoErrorKind(err?: { code?: number } | null): GeoErrorKind {
   }
 }
 
-/** User-facing guidance for each geolocation failure kind. */
+/**
+ * English guidance for each geolocation failure kind. Kept as a fallback —
+ * the UI should show the translated text from `Errors.geo.<kind>` instead.
+ */
 export const GEO_HELP: Record<GeoErrorKind, string> = {
   denied:
     "Location is turned off for your browser. On iPhone: Settings › Privacy & Security › Location Services (on), then Safari › While Using.",

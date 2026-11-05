@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 /**
  * Cross-platform install prompt.
@@ -26,6 +27,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt() {
+  const t = useTranslations("Install");
   const pathname = usePathname();
   const [mode, setMode] = useState<Mode>("none");
   const [dismissed, setDismissed] = useState(true);
@@ -113,21 +115,12 @@ export function InstallPrompt() {
     >
       <div className="max-w-md mx-auto pointer-events-auto rounded-2xl bg-gray-900/85 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40 px-4 py-3 flex items-center gap-3 text-white">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold leading-tight">Install plumes</p>
+          <p className="text-sm font-semibold leading-tight">{t("title")}</p>
           <p className="text-xs text-white/65 leading-snug mt-0.5">
-            {mode === "native" && "Add the app to your device for faster access and offline use."}
-            {mode === "ios-safari" && (
-              <>
-                Tap the <span className="font-medium text-white/90">Share</span> icon, then{" "}
-                <span className="font-medium text-white/90">Add to Home Screen</span>.
-              </>
-            )}
-            {mode === "ios-other" && "Open this page in Safari to add it to your Home Screen."}
-            {mode === "desktop-safari" && (
-              <>
-                In Safari, choose <span className="font-medium text-white/90">File → Add to Dock</span>.
-              </>
-            )}
+            {mode === "native" && t("native")}
+            {mode === "ios-safari" && t.rich("iosSafari", { b: highlight })}
+            {mode === "ios-other" && t("iosOther")}
+            {mode === "desktop-safari" && t.rich("desktopSafari", { b: highlight })}
           </p>
         </div>
 
@@ -137,14 +130,14 @@ export function InstallPrompt() {
             onClick={triggerNative}
             className="shrink-0 rounded-full bg-leaf text-white text-xs font-semibold py-1.5 px-4 active:scale-95 transition-transform"
           >
-            Install
+            {t("install")}
           </button>
         )}
 
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss install prompt"
+          aria-label={t("dismiss")}
           className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-white/50 hover:text-white hover:bg-white/10 text-lg leading-none transition-colors"
         >
           ×
@@ -152,4 +145,8 @@ export function InstallPrompt() {
       </div>
     </div>
   );
+}
+
+function highlight(chunks: React.ReactNode) {
+  return <span className="font-medium text-white/90">{chunks}</span>;
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { HexBadge } from "@/components/HexBadge";
 import { ShareIcon } from "@/components/Icons";
-import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { TIER_STYLES } from "@/lib/rarity";
+import { useBadgeText, useTierLabel } from "@/lib/i18nText";
 import type { RarityTier } from "@/lib/db";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 import type { BadgeDef } from "@/lib/badges";
 
 export interface CaughtBird {
@@ -176,25 +179,30 @@ function TopCard({
 
 // ─── Bird card ───────────────────────────────────────────────────────────────
 
-function sharebird(bird: CaughtBird) {
+function sharebird(bird: CaughtBird, text: string) {
   if (!navigator.share) return;
   navigator.share({
     title: bird.commonName,
-    text: `I just caught a ${bird.commonName} on plumes 🐦 The bird catching game →`,
+    text,
     url: `${window.location.origin}/birds/${encodeURIComponent(bird.scientificName)}`,
   }).catch(() => {});
 }
 
 function BirdCard({ bird }: { bird: CaughtBird }) {
+  const t = useTranslations("Celebration");
+  const speciesName = useSpeciesName();
+  const name = speciesName(bird.scientificName, bird.commonName);
+  const format = useFormatter();
+  const tierLabel = useTierLabel();
   const styles = TIER_STYLES[bird.rarityTier];
   return (
-    <div className="rounded-3xl overflow-hidden bg-white/10 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 select-none">
+    <div className="rounded-3xl overflow-hidden bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 select-none">
       <div className="aspect-square bg-black/20 relative">
         {bird.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={bird.imageUrl}
-            alt={bird.commonName}
+            alt={name}
             draggable={false}
             className="w-full h-full object-cover pointer-events-none"
           />
@@ -205,7 +213,7 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
         )}
         {bird.isNonBird ? (
           <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium ring-2 bg-orange-100 ring-orange-300 text-orange-800">
-            🚫 Not a bird
+            🚫 {t("notABird")}
           </span>
         ) : (
           <span
@@ -216,22 +224,24 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
         )}
         <button
           type="button"
-          onClick={() => sharebird(bird)}
+          onClick={() => sharebird(bird, t("shareText", { bird: name }))}
           className="absolute top-3 right-3 flex items-center justify-center w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 shadow-lg text-white hover:bg-white/30 transition-colors"
-          aria-label="Share"
+          aria-label={t("share")}
         >
           <ShareIcon className="w-4 h-4" />
         </button>
       </div>
       <div className="p-4 space-y-0.5">
-        <h2 className="text-xl font-semibold leading-tight text-white">{bird.commonName}</h2>
+        <h2 className="text-xl font-semibold leading-tight text-white">{name}</h2>
         <p className="italic text-sm text-white/60">{bird.scientificName}</p>
         {bird.confidence != null && !bird.isNonBird && (
-          <p className="text-xs text-white/50 font-mono">{(bird.confidence * 100).toFixed(0)}% confidence</p>
+          <p className="text-xs text-white/50 font-mono">{t("confidence", {
+            percent: format.number(bird.confidence, { style: "percent", maximumFractionDigits: 0 }),
+          })}</p>
         )}
         {bird.isNonBird && (
           <p className="text-sm font-medium text-white pt-0.5">
-            Wait... that&rsquo;s not a bird!
+            {t("notABirdReveal")}
           </p>
         )}
       </div>
@@ -242,14 +252,16 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
 // ─── Badge card ──────────────────────────────────────────────────────────────
 
 function BadgeCard({ badge }: { badge: BadgeDef }) {
+  const badgeText = useBadgeText();
+  const text = badgeText(badge);
   return (
-    <div className="rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/30 shadow-2xl shadow-black/30 p-8 flex flex-col items-center gap-5 select-none">
+    <div className="rounded-3xl bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 p-8 flex flex-col items-center gap-5 select-none">
       <ul className="pointer-events-none">
         <HexBadge badge={badge} earned R={72} idPrefix="cel" showTitle={false} />
       </ul>
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-semibold text-white">{badge.title}</h2>
-        <p className="text-sm text-white/60">{badge.description}</p>
+        <h2 className="text-xl font-semibold text-white">{text.title}</h2>
+        <p className="text-sm text-white/60">{text.description}</p>
       </div>
     </div>
   );
@@ -264,19 +276,18 @@ function BirdsScreen({
   data: CelebrationData;
   onGreat: () => void;
 }) {
+  const t = useTranslations("Celebration");
   const reducedMotion = useReducedMotion();
   const newCount = data.caught.filter((c) => c.isNewSpecies).length;
   const allNonBirds = data.caught.every((c) => c.isNonBird);
 
   const subtitle = allNonBirds
-    ? "Wait... what was that?!"
-    : newCount > 1
-      ? `You caught ${newCount} new species!`
-      : newCount === 1
-        ? "You caught a new species!"
-        : data.caught.length > 1
-          ? `You caught ${data.caught.length} birds!`
-          : "Caught again!";
+    ? t("whatWasThat")
+    : newCount > 0
+      ? t("newSpecies", { count: newCount })
+      : data.caught.length > 1
+        ? t("caughtBirds", { count: data.caught.length })
+        : t("caughtAgain");
   const showCongrats = newCount > 0 && !allNonBirds;
 
   return (
@@ -292,7 +303,7 @@ function BirdsScreen({
 
       {/* Title */}
       <h1 className="relative z-10 text-2xl font-bold text-white text-center drop-shadow-lg px-4 leading-snug">
-        {showCongrats && (<><span>Congratulations!</span><br /></>)}
+        {showCongrats && (<><span>{t("congrats")}</span><br /></>)}
         <span>{subtitle}</span>
       </h1>
 
@@ -310,7 +321,7 @@ function BirdsScreen({
         onClick={onGreat}
         className="relative z-10 rounded-full bg-leaf text-white font-semibold py-4 px-14 text-lg shadow-lg shadow-black/20 active:scale-95 transition"
       >
-        Great!
+        {t("great")}
       </button>
     </motion.div>
   );
@@ -325,6 +336,7 @@ function BadgesScreen({
   badges: BadgeDef[];
   onGreat: () => void;
 }) {
+  const t = useTranslations("Celebration");
   return (
     <motion.div
       key="badges"
@@ -336,7 +348,7 @@ function BadgesScreen({
     >
       {/* Title */}
       <h1 className="text-2xl font-bold text-white text-center drop-shadow-lg px-4">
-        {badges.length > 1 ? "New Badges Unlocked!" : "New Badge Unlocked!"}
+        {t("newBadges", { count: badges.length })}
       </h1>
 
       {/* Swipeable badge cards */}
@@ -353,7 +365,7 @@ function BadgesScreen({
         onClick={onGreat}
         className="rounded-full bg-leaf text-white font-semibold py-4 px-14 text-lg shadow-lg shadow-black/20 active:scale-95 transition"
       >
-        Great!
+        {t("great")}
       </button>
     </motion.div>
   );
@@ -364,15 +376,25 @@ function BadgesScreen({
 type Screen = "birds" | "badges";
 
 export function CelebrationModal({ data, onClose }: Props) {
+  const t = useTranslations("Celebration");
   const [screen, setScreen] = useState<Screen>("birds");
 
   // Reset to birds screen whenever new celebration data arrives
-  useEffect(() => {
+  // (adjusting state during render rather than in an effect).
+  const [prevData, setPrevData] = useState(data);
+  if (data !== prevData) {
+    setPrevData(data);
     if (data) setScreen("birds");
-  }, [data]);
+  }
+
+  const hasBirds = (data?.caught.length ?? 0) > 0;
+  const hasBadges = (data?.newBadges.length ?? 0) > 0;
+  // A badge-only celebration (e.g. the alpha-tester secret badge) has no birds
+  // screen to show, so it opens straight on the badges screen.
+  const activeScreen: Screen = screen === "birds" && hasBirds ? "birds" : "badges";
 
   const handleGreat = () => {
-    if (screen === "birds" && data?.newBadges && data.newBadges.length > 0) {
+    if (activeScreen === "birds" && hasBadges) {
       setScreen("badges");
     } else {
       onClose();
@@ -381,18 +403,18 @@ export function CelebrationModal({ data, onClose }: Props) {
 
   return (
     <AnimatePresence>
-      {data && data.caught.length > 0 && (
+      {data && (hasBirds || hasBadges) && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           role="dialog"
           aria-modal="true"
-          aria-label="Bird caught"
+          aria-label={hasBirds ? t("dialogLabel") : t("newBadges", { count: data.newBadges.length })}
           className="fixed inset-0 z-50 bg-black/35"
         >
           <AnimatePresence mode="wait">
-            {screen === "birds" ? (
+            {activeScreen === "birds" ? (
               <BirdsScreen key="birds" data={data} onGreat={handleGreat} />
             ) : (
               <BadgesScreen key="badges" badges={data.newBadges} onGreat={onClose} />

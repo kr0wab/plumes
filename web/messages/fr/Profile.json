@@ -1,0 +1,83 @@
+{
+  "language": "Langue",
+  "stats": {
+    "sightings": "Observations",
+    "species": "Espèces",
+    "streak": "Série",
+    "daySuffix": "j"
+  },
+  "byRarity": "Par rareté",
+  "badges": "Badges",
+  "secretFinds": "Trouvailles secrètes",
+  "longestStreak": "Plus longue série : <strong>{count, plural, one {# jour} other {# jours}}</strong>",
+  "devMode": {
+    "title": "Mode développeur",
+    "description": "Affiche le panneau d’identification et la page d’aperçu",
+    "openPreview": "Ouvrir la page d’aperçu →"
+  },
+  "credits": "Crédits",
+  "privacyPolicy": "Politique de confidentialité",
+  "export": {
+    "button": "Exporter mes données",
+    "preparing": "Préparation de l’export…"
+  },
+  "deleteAccount": {
+    "button": "Supprimer le compte",
+    "confirm": "Ton compte et toutes tes données locales seront définitivement supprimés. C’est irréversible.",
+    "cancel": "Annuler",
+    "yes": "Oui, supprimer",
+    "deleting": "Suppression…",
+    "recentLogin": "Par sécurité, déconnecte-toi puis reconnecte-toi avant de supprimer ton compte.",
+    "failed": "Un problème est survenu. Réessaie."
+  },
+  "home": {
+    "title": "Lieu de résidence",
+    "hint": "Définit ton album par défaut",
+    "locating": "Localisation…",
+    "update": "Modifier",
+    "set": "Définir"
+  },
+  "geoHelp": {
+    "denied": "La localisation est désactivée pour ton navigateur. Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation (activé), puis Safari › Lorsque l’app est active.",
+    "unavailable": "Impossible de déterminer ta position. Réessaie dehors ou avec un meilleur signal.",
+    "timeout": "La localisation a mis trop de temps. Touche pour réessayer.",
+    "unsupported": "Ce navigateur ne prend pas en charge la localisation."
+  },
+  "backfill": {
+    "title": "Compléter les lieux",
+    "missing": "{count} manquants",
+    "intro": "Tes anciennes observations n’ont que des coordonnées brutes. Chercher leur ville et leur pays maintenant ? Utilise <link>OpenStreetMap Nominatim</link>.",
+    "button": "Chercher ville et pays",
+    "progress": "Recherche <num>{done}</num> / <num>{total}</num>",
+    "last": "dernier : {place}",
+    "done": "Terminé — {done} sur {total} trouvés.",
+    "failed": "La recherche a échoué. Réessaie."
+  },
+  "share": {
+    "label": "Partager mon profil",
+    "title": "Mon profil plumes",
+    "text": "Salut ! Je joue à plumes, un jeu où on attrape les oiseaux à l’oreille. Viens voir ma collection et rejoins-moi."
+  },
+  "signOut": "Se déconnecter",
+  "sync": {
+    "checking": "Vérification du cloud…",
+    "promptUpload": "Sauvegarder tes <strong>{count, plural, one {# espèce} other {# espèces}}</strong> dans le cloud ?",
+    "promptRestore": "Restaurer tes <strong>{count, plural, one {# espèce} other {# espèces}}</strong> depuis le cloud ?",
+    "promptConflict": "Cet appareil a <strong>{local}</strong> espèces en local ; le cloud en a <strong>{cloud}</strong>.",
+    "backUpNow": "Sauvegarder",
+    "restoreNow": "Restaurer",
+    "dismiss": "Ignorer",
+    "uploadLocal": "Local → cloud",
+    "restoreCloud": "Cloud → appareil",
+    "preparing": "Préparation…",
+    "auto": "Synchronisation auto après chaque enregistrement.",
+    "backedUp": "Collection sauvegardée dans le cloud ✓",
+    "restored": "Collection restaurée depuis le cloud ✓",
+    "signInFailed": "Échec de la connexion. Réessaie.",
+    "uploadFailed": "Échec de l’envoi. Réessaie.",
+    "restoreFailed": "Échec de la restauration. Réessaie."
+  },
+  "rankOf": "{position, selectordinal, one {#er} other {#e}}/{total}",
+  "weeklyRanking": "Classement hebdo",
+  "friends": "Amis"
+}

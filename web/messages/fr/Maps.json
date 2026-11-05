@@ -1,0 +1,4 @@
+{
+  "sightingsSummary": "{count, plural, one {# observation} other {# observations}} · dernière le {date}",
+  "speciesCount": "{count, plural, one {# espèce} other {# espèces}}"
+}

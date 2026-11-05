@@ -1,4 +1,5 @@
 import type { BadgeDef } from "@/lib/badges";
+import { useBadgeText } from "@/lib/i18nText";
 import { LOCK_ICON_PATH } from "@/components/Icons";
 
 export const BADGE_SVGS: Partial<Record<string, string>> = {
@@ -99,6 +100,7 @@ export function HexBadge({
   showTitle?: boolean;
   onClick?: () => void;
 }) {
+  const text = useBadgeText()(badge);
   const W = R * ROOT_3;
   const H = R * 2;
   const cx = W / 2;
@@ -117,7 +119,7 @@ export function HexBadge({
   return (
     <li
       className={`flex flex-col items-center gap-2${onClick ? " cursor-pointer" : ""}`}
-      title={badge.description}
+      title={text.description}
       onClick={onClick}
       role={onClick ? "button" : undefined}
     >
@@ -164,7 +166,7 @@ export function HexBadge({
       </div>
       {showTitle && (
         <p className="text-xs text-center font-medium leading-tight">
-          {badge.title}
+          {text.title}
         </p>
       )}
     </li>

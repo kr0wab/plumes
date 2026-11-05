@@ -1,0 +1,15 @@
+{
+  "dialogLabel": "Oiseau attrapé",
+  "notABird": "Pas un oiseau",
+  "notABirdReveal": "Attends... ce n’est pas un oiseau !",
+  "share": "Partager",
+  "shareText": "Nouvelle observation sur plumes : {bird} ! 🐦 Le jeu pour attraper les oiseaux →",
+  "confidence": "{percent} de confiance",
+  "whatWasThat": "Attends... c’était quoi, ça ?!",
+  "newSpecies": "{count, plural, one {Tu as attrapé une nouvelle espèce !} other {Tu as attrapé # nouvelles espèces !}}",
+  "caughtBirds": "{count, plural, one {Tu as attrapé # oiseau !} other {Tu as attrapé # oiseaux !}}",
+  "caughtAgain": "Encore attrapé !",
+  "congrats": "Félicitations !",
+  "newBadges": "{count, plural, one {Nouveau badge débloqué !} other {Nouveaux badges débloqués !}}",
+  "great": "Super !"
+}

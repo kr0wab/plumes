@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { JsonLd } from "@/components/JsonLd";
 import { BASE_OPEN_GRAPH, SITE_URL } from "@/lib/site";
@@ -20,12 +21,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // consolidates onto one URL.
   const alternates = { canonical: birdPath(scientificName) };
 
-  const bird = await getBirdSummary(scientificName);
+  const bird = await getBirdSummary(scientificName, await getLocale());
+  const t = await getTranslations("Bird");
   if (bird) {
     const title = `${bird.commonName} (${scientificName}) — plumes`;
     const description = bird.summary
       ? bird.summary.slice(0, 200).trimEnd() + (bird.summary.length > 200 ? "…" : "")
-      : `Spot a ${bird.commonName} on plumes 🐦`;
+      : t("metaDescription", { name: bird.commonName });
     const imageUrl = bird.imageUrl;
 
     return {
@@ -50,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${scientificName} — plumes`,
-    description: `Spot a ${scientificName} on plumes 🐦`,
+    description: t("metaDescription", { name: scientificName }),
     alternates,
   };
 }
@@ -58,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { scientific } = await params;
   const scientificName = decodeURIComponent(scientific);
-  const bird = await getBirdSummary(scientificName);
+  const bird = await getBirdSummary(scientificName, await getLocale());
   const url = `${SITE_URL}${birdPath(scientificName)}`;
 
   const sameAs = [
@@ -98,6 +100,7 @@ export default async function Page({ params }: Props) {
                 imageUrl: bird.imageUrl,
                 imageAttribution: bird.pageUrl,
                 summary: bird.summary,
+                lang: bird.lang,
               }
             : null
         }

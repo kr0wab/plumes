@@ -1,0 +1,13 @@
+{
+  "back": "Volver",
+  "title": "Ranking semanal",
+  "resets": "Se reinicia el lunes",
+  "scoring": "1 · 2 · 3 · 5 · 10 pts por avistamiento — ×2 si es la primera vez",
+  "loading": "Cargando…",
+  "signedOut": "Inicia sesión en tu perfil para ver el ranking.",
+  "empty": "Sigue a otros pajareros para empezar un ranking.",
+  "ordinal": "{n}.º",
+  "you": "Tú",
+  "birder": "Pajarero",
+  "pts": "pts"
+}

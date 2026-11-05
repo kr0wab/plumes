@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { use, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
@@ -13,13 +14,15 @@ import {
   isFollowing,
   type PublicProfile,
 } from "@/lib/cloudSync";
-import { TIER_STYLES, tierLabel } from "@/lib/rarity";
+import { TIER_STYLES } from "@/lib/rarity";
+import { useTierLabel } from "@/lib/i18nText";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { HexBadge } from "@/components/HexBadge";
 import { BADGES } from "@/lib/badges";
 import type { Species } from "@/lib/db";
 import { glassCard } from "@/lib/ui";
+import { useSpeciesName } from "@/lib/useSpeciesName";
 
 interface Props {
   params: Promise<{ uid: string }>;
@@ -28,6 +31,9 @@ interface Props {
 export default function PublicProfilePage({ params }: Props) {
   const { uid: targetUid } = use(params);
   usePageCanvas("#72A1C0");
+  const t = useTranslations("User");
+  const speciesName = useSpeciesName();
+  const tierLabel = useTierLabel();
 
   const [viewer, setViewer] = useState<User | null | undefined>(undefined);
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
@@ -105,7 +111,7 @@ export default function PublicProfilePage({ params }: Props) {
         <Backdrop />
         <div className="relative z-10 px-5 max-w-md mx-auto w-full text-white pt-4 space-y-3">
           <BackButton />
-          <p className="text-white/60">This profile doesn&apos;t exist or hasn&apos;t been set up yet.</p>
+          <p className="text-white/60">{t("notFound")}</p>
         </div>
       </div>
     );
@@ -134,10 +140,10 @@ export default function PublicProfilePage({ params }: Props) {
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold truncate">{profile.displayName ?? "Birder"}</h1>
+              <h1 className="text-xl font-semibold truncate">{profile.displayName ?? t("birder")}</h1>
               <div className="flex gap-4 mt-1">
-                <Stat value={profile.totalSpecies} label="species" />
-                <Stat value={profile.totalSightings} label="sightings" />
+                <Stat value={profile.totalSpecies} label={t("species", { count: profile.totalSpecies })} />
+                <Stat value={profile.totalSightings} label={t("sightings", { count: profile.totalSightings })} />
               </div>
             </div>
           </div>
@@ -155,20 +161,20 @@ export default function PublicProfilePage({ params }: Props) {
                     : "bg-leaf text-white"
                 }`}
               >
-                {busy ? "…" : following ? "Following ✓" : "Follow"}
+                {busy ? "…" : following ? t("following") : t("follow")}
               </button>
             ) : (
               <Link
                 href="/profile"
                 className="block w-full rounded-full bg-white text-gray-800 text-sm font-semibold py-2.5 text-center"
               >
-                Sign in to follow
+                {t("signInToFollow")}
               </Link>
             )
           )}
 
           {isSelf && (
-            <p className="text-xs text-white/40 text-center">This is your profile</p>
+            <p className="text-xs text-white/40 text-center">{t("isSelf")}</p>
           )}
         </section>
 
@@ -176,7 +182,7 @@ export default function PublicProfilePage({ params }: Props) {
         {visibleBadges.length > 0 && (
           <section className={`${glassCard} p-4 space-y-4`}>
             <header className="flex items-baseline justify-between">
-              <h2 className="font-semibold">Badges</h2>
+              <h2 className="font-semibold">{t("badges")}</h2>
               <span className="text-xs text-white/60">{visibleBadges.length}</span>
             </header>
             <ul className="grid grid-cols-3 gap-5">
@@ -200,19 +206,19 @@ export default function PublicProfilePage({ params }: Props) {
             ))}
           </div>
         ) : species.length === 0 ? (
-          <p className="text-sm text-white/50 text-center py-4">No birds caught yet.</p>
+          <p className="text-sm text-white/50 text-center py-4">{t("noBirds")}</p>
         ) : (
           <>
-            <h2 className="font-semibold text-white px-1">Collection · {species.length}</h2>
+            <h2 className="font-semibold text-white px-1">{t("collection", { count: species.length })}</h2>
             <div className="grid grid-cols-3 gap-3">
               {species.map((s) => {
                 const tier = TIER_STYLES[s.rarityTier];
                 return (
-                  <div key={s.scientificName} className="block rounded-2xl overflow-hidden bg-white/10 backdrop-blur-sm border border-white/30 shadow-md">
+                  <div key={s.scientificName} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md">
                     <div className="aspect-square bg-white/5 relative">
                       {s.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.imageUrl} alt={s.commonName} className="w-full h-full object-cover" />
+                        <img src={s.imageUrl} alt={speciesName(s.scientificName, s.commonName)} className="w-full h-full object-cover" />
                       ) : (
                         <div className="flex items-center justify-center h-full text-3xl">🐦</div>
                       )}
@@ -221,7 +227,7 @@ export default function PublicProfilePage({ params }: Props) {
                       </span>
                     </div>
                     <div className="px-2 py-1.5">
-                      <p className="text-[11px] font-medium leading-tight line-clamp-2 text-white">{s.commonName}</p>
+                      <p className="text-[11px] font-medium leading-tight line-clamp-2 text-white">{speciesName(s.scientificName, s.commonName)}</p>
                     </div>
                   </div>
                 );
@@ -243,13 +249,14 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 function BackButton() {
+  const t = useTranslations("User");
   return (
     <Link
       href="/profile"
       className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors py-1 -ml-1"
     >
       <ChevronLeftIcon className="w-4 h-4" />
-      Back
+      {t("back")}
     </Link>
   );
 }
