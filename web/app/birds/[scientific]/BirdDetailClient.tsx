@@ -8,6 +8,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { db } from "@/lib/db";
 import { ChevronLeftIcon, PinIcon, ShareIcon } from "@/components/Icons";
+import { rememberedCollectionQuery } from "@/lib/collectionFilters";
 import { TIER_STYLES } from "@/lib/rarity";
 import { useTierLabel } from "@/lib/i18nText";
 import { usePageCanvas } from "@/lib/usePageCanvas";
@@ -189,7 +190,8 @@ export function BirdDetailClient({ params, initial }: Props) {
           onClick={() => {
             const from = nearbyParams?.get("from");
             if (from === "nearby") router.push("/feed");
-            else if (from === "album") router.push("/collection");
+            // Back to the list as the user left it, filters included.
+            else if (from === "album" || from === "collection") router.push(`/collection${rememberedCollectionQuery()}`);
             else router.back();
           }}
           className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors py-1 -ml-1"

@@ -139,7 +139,7 @@ export async function uploadLocalData(
     ops.push({ ref: doc(fs, "users", uid, "species", speciesDocId(s.scientificName)), data: s });
   }
   for (const m of allMeta) {
-    ops.push({ ref: doc(fs, "users", uid, "meta", metaDocId(m.key)), data: m });
+    ops.push({ ref: doc(fs, "users", uid, "meta", metaDocId(m.key)), data: await mergeWithCloudList(uid, m) });
   }
   for (const sighting of allSightings) {
     const { audioBlob: _blob, id: _id, ...rest } = sighting;
@@ -156,7 +156,61 @@ export async function uploadLocalData(
     done += chunk.length;
     onProgress?.({ done, total });
   }
+  markBackedUp(uid);
 }
+
+/**
+ * Badge lists are unioned with the account's copy before uploading, so a
+ * device with fewer badges (a second phone, a reinstall) never removes any.
+ * The merged list is kept locally too.
+ */
+async function mergeWithCloudList(uid: string, entry: MetaEntry): Promise<MetaEntry> {
+  if (!MERGED_LIST_KEYS.has(entry.key) || !Array.isArray(entry.value)) return entry;
+  const snap = await getDoc(doc(firebaseDB(), "users", uid, "meta", metaDocId(entry.key)));
+  const cloud = snap.exists() ? (snap.data() as MetaEntry).value : [];
+  const merged = Array.from(new Set<unknown>([...entry.value, ...(Array.isArray(cloud) ? cloud : [])]));
+  if (merged.length === entry.value.length) return entry;
+  const updated = { ...entry, value: merged };
+  await db().meta.put(updated);
+  return updated;
+}
+
+// ─── Automatic backup ────────────────────────────────────────────────────────
+
+const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const lastBackupKey = (uid: string) => `plumes-last-backup:${uid}`;
+
+function markBackedUp(uid: string): void {
+  try {
+    localStorage.setItem(lastBackupKey(uid), String(Date.now()));
+  } catch {
+    // Storage blocked — we'll just back up again next time.
+  }
+}
+
+/**
+ * Full backup of this device to the account, at most once a day. Catches
+ * what per-recording sync misses (offline recordings, failed writes).
+ *
+ * Only runs on a device already in step with the account. The first upload,
+ * a restore, or a device/cloud mismatch are the user's call — the profile
+ * page asks — and a dismissed upload prompt is respected.
+ */
+export async function autoBackup(uid: string): Promise<void> {
+  try {
+    if (localStorage.getItem(`plumes-sync-dismissed:${uid}`)) return;
+    const last = Number(localStorage.getItem(lastBackupKey(uid)) ?? 0);
+    if (Date.now() - last < BACKUP_INTERVAL_MS) return;
+  } catch {
+    return;
+  }
+  const [localCount, cloudCount] = await Promise.all([db().species.count(), getCloudSpeciesCount(uid)]);
+  if (localCount === 0 || cloudCount === 0 || cloudCount > localCount + 2) return;
+  await uploadLocalData(uid);
+}
+
+/** Meta keys holding badge id lists, merged instead of overwritten on restore. */
+const MERGED_LIST_KEYS = new Set(["earnedBadges", "earnedSecretBadges"]);
 
 /**
  * Restore species + meta from Firestore into the local IndexedDB.
@@ -182,7 +236,17 @@ export async function restoreFromCloud(
   done += species.length;
   onProgress?.({ done, total });
 
-  const meta = metaSnap.docs.map((d) => d.data() as MetaEntry);
+  // Badge lists are merged (union) rather than overwritten: the device may
+  // have unlocked badges the cloud copy doesn't know about yet.
+  const meta = await Promise.all(
+    metaSnap.docs.map(async (d) => {
+      const entry = d.data() as MetaEntry;
+      if (!MERGED_LIST_KEYS.has(entry.key) || !Array.isArray(entry.value)) return entry;
+      const local = (await db().meta.get(entry.key))?.value;
+      const merged = new Set<unknown>([...(Array.isArray(local) ? local : []), ...entry.value]);
+      return { ...entry, value: Array.from(merged) };
+    }),
+  );
   await db().meta.bulkPut(meta);
   done += meta.length;
   onProgress?.({ done, total });
@@ -241,11 +305,19 @@ export async function getCloudSpeciesCount(uid: string): Promise<number> {
 
 // ─── Public profile ───────────────────────────────────────────────────────────
 
+/** A user's leaderboard score for one week (keyed by its Monday, local date). */
+export interface WeeklyScore {
+  week: string;
+  score: number;
+}
+
 export interface PublicProfile {
   displayName: string | null;
   photoURL: string | null;
   totalSpecies: number;
   totalSightings: number;
+  /** Published by the user themself — friends can't read their sightings. */
+  weeklyScore?: WeeklyScore;
 }
 
 /**
@@ -423,25 +495,30 @@ const TIER_POINTS: Record<string, number> = {
   captive: 0,
 };
 
-/**
- * Returns the ISO timestamp for the most recent Monday 00:00:00 in the
- * caller's local timezone — used as the cutoff for the weekly leaderboard.
- * Each user gets evaluated against their own week boundary; for friends in
- * similar timezones (the typical case) this is indistinguishable from a
- * shared boundary.
- */
-function startOfCurrentWeekISO(): string {
+/** Most recent Monday 00:00 in the caller's local timezone. */
+function startOfCurrentWeek(): Date {
   const now = new Date();
-  const day = now.getDay();           // 0 = Sunday … 6 = Saturday
-  const daysBack = (day + 6) % 7;     // Mon→0, Tue→1, …, Sun→6
+  const daysBack = (now.getDay() + 6) % 7; // Mon→0, Tue→1, …, Sun→6
   const monday = new Date(now);
   monday.setDate(now.getDate() - daysBack);
   monday.setHours(0, 0, 0, 0);
-  return monday.toISOString();
+  return monday;
 }
 
 /**
- * Friends-only weekly leaderboard.
+ * Identifies the current week as the local date of its Monday ("2026-11-02").
+ * Friends compare these keys, so a score published last week reads as 0 —
+ * each user evaluates their own local week, which for friends in similar
+ * timezones (the typical case) is the same week.
+ */
+function currentWeekKey(): string {
+  const m = startOfCurrentWeek();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(m.getDate())}`;
+}
+
+/**
+ * The signed-in user's own weekly score, from their own Firestore data.
  *
  * Scoring: every sighting recorded since Monday 00:00 (local time) earns
  * TIER_POINTS[rarityTier] points. Sightings where the species was caught for
@@ -449,74 +526,92 @@ function startOfCurrentWeekISO(): string {
  * first sighting — subsequent repeat sightings of the same new species score
  * normally.
  *
- * Cost: 2 queries per participant (sightings + species). Easily within free tier.
+ * Only works for `uid` = the current user: security rules keep sightings
+ * (GPS + audio) private, so friends' scores come from their published
+ * `weeklyScore` instead (see publishWeeklyScore).
+ */
+async function computeOwnWeeklyScore(uid: string): Promise<number> {
+  const fs = firebaseDB();
+  const cutoff = startOfCurrentWeek().toISOString();
+  const [sightingsSnap, speciesSnap] = await Promise.all([
+    getDocs(
+      query(
+        collection(fs, "users", uid, "sightings"),
+        where("recordedAt", ">=", cutoff),
+        orderBy("recordedAt", "asc"), // asc so we hit the first sighting first
+      ),
+    ),
+    getDocs(collection(fs, "users", uid, "species")),
+  ]);
+
+  const speciesMap = new Map<string, { tier: string; firstCaughtAt: string }>();
+  for (const d of speciesSnap.docs) {
+    const s = d.data() as Species;
+    speciesMap.set(s.scientificName, { tier: s.rarityTier, firstCaughtAt: s.firstCaughtAt });
+  }
+
+  let score = 0;
+  const firstCatchBonusUsed = new Set<string>();
+  for (const d of sightingsSnap.docs) {
+    const sighting = d.data() as Pick<Sighting, "scientificName" | "recordedAt">;
+    const sp = speciesMap.get(sighting.scientificName);
+    if (!sp) continue;
+    const pts = TIER_POINTS[sp.tier] ?? 0;
+    const isFirstEver = sp.firstCaughtAt >= cutoff && !firstCatchBonusUsed.has(sighting.scientificName);
+    score += isFirstEver ? pts * 2 : pts;
+    if (isFirstEver) firstCatchBonusUsed.add(sighting.scientificName);
+  }
+  return score;
+}
+
+/**
+ * Compute the current user's weekly score and publish it on their public
+ * profile (/users/{uid}.weeklyScore), which friends can read. Called after
+ * every sighting save and whenever the user views the leaderboard.
+ */
+export async function publishWeeklyScore(uid: string): Promise<number> {
+  const score = await computeOwnWeeklyScore(uid);
+  const weeklyScore: WeeklyScore = { week: currentWeekKey(), score };
+  await setDoc(doc(firebaseDB(), "users", uid), { weeklyScore }, { merge: true });
+  return score;
+}
+
+/**
+ * Friends-only weekly leaderboard: your own score computed live (and
+ * re-published), friends' scores read from their public profiles.
+ *
+ * Cost: 2 queries for you + 1 profile read per friend.
  */
 export async function fetchWeeklyRareLeaderboard(myUid: string): Promise<LeaderboardEntry[]> {
-  const fs = firebaseDB();
-  const cutoff = startOfCurrentWeekISO();
-
+  const week = currentWeekKey();
   const [friends, myProfile] = await Promise.all([
     getFollowing(myUid),
     getPublicProfile(myUid),
   ]);
 
-  const participants: Array<{ uid: string; displayName: string | null; photoURL: string | null; isSelf: boolean }> = [];
-  participants.push({
-    uid: myUid,
-    displayName: myProfile?.displayName ?? null,
-    photoURL: myProfile?.photoURL ?? null,
-    isSelf: true,
+  const self = (async (): Promise<LeaderboardEntry> => {
+    let score = 0;
+    try {
+      score = await publishWeeklyScore(myUid);
+    } catch (e) {
+      console.warn("[leaderboard] could not score self", e);
+    }
+    return { uid: myUid, displayName: myProfile?.displayName ?? null, photoURL: myProfile?.photoURL ?? null, score, isSelf: true };
+  })();
+
+  const others = friends.map(async (f): Promise<LeaderboardEntry> => {
+    let score = 0;
+    try {
+      const published = (await getPublicProfile(f.uid))?.weeklyScore;
+      // A score from an earlier week (friend hasn't been active since) counts as 0.
+      if (published?.week === week) score = published.score;
+    } catch (e) {
+      console.warn("[leaderboard] could not read score for", f.uid, e);
+    }
+    return { uid: f.uid, displayName: f.displayName, photoURL: f.photoURL, score, isSelf: false };
   });
-  for (const f of friends) {
-    participants.push({ uid: f.uid, displayName: f.displayName, photoURL: f.photoURL, isSelf: false });
-  }
 
-  const entries = await Promise.all(
-    participants.map(async (p): Promise<LeaderboardEntry> => {
-      try {
-        // Fetch sightings this week + all species in parallel.
-        const [sightingsSnap, speciesSnap] = await Promise.all([
-          getDocs(
-            query(
-              collection(fs, "users", p.uid, "sightings"),
-              where("recordedAt", ">=", cutoff),
-              orderBy("recordedAt", "asc"), // asc so we hit the first sighting first
-            ),
-          ),
-          getDocs(collection(fs, "users", p.uid, "species")),
-        ]);
-
-        // Build a map: scientificName → { tier, firstCaughtAt }
-        const speciesMap = new Map<string, { tier: string; firstCaughtAt: string }>();
-        for (const d of speciesSnap.docs) {
-          const s = d.data() as Species;
-          speciesMap.set(s.scientificName, {
-            tier: s.rarityTier,
-            firstCaughtAt: s.firstCaughtAt,
-          });
-        }
-
-        // Score every sighting; ×2 for the first sighting of a brand-new species.
-        let score = 0;
-        const firstCatchBonusUsed = new Set<string>();
-        for (const d of sightingsSnap.docs) {
-          const sighting = d.data() as Pick<Sighting, "scientificName" | "recordedAt">;
-          const sp = speciesMap.get(sighting.scientificName);
-          if (!sp) continue;
-          const pts = TIER_POINTS[sp.tier] ?? 0;
-          const isFirstEver =
-            sp.firstCaughtAt >= cutoff &&
-            !firstCatchBonusUsed.has(sighting.scientificName);
-          score += isFirstEver ? pts * 2 : pts;
-          if (isFirstEver) firstCatchBonusUsed.add(sighting.scientificName);
-        }
-
-        return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score, isSelf: p.isSelf };
-      } catch {
-        return { uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, score: 0, isSelf: p.isSelf };
-      }
-    }),
-  );
+  const entries = await Promise.all([self, ...others]);
 
   // Sort by score desc, then by display name for stable ties.
   entries.sort((a, b) => {

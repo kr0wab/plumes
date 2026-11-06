@@ -18,6 +18,8 @@ import { usePageCanvas } from "@/lib/usePageCanvas";
 import { LockIcon } from "@/components/Icons";
 import { getHomeLocation, haversineKm, countryFlag, geoErrorKind, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
 import { useSpeciesName } from "@/lib/useSpeciesName";
+import { collectionFilterQuery, rememberCollectionQuery } from "@/lib/collectionFilters";
+import { useSearchParams } from "next/navigation";
 import { glassCard } from "@/lib/ui";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
@@ -63,9 +65,20 @@ export default function CollectionPage() {
   const [albumLocation, setAlbumLocation] = useState<ResolvedLocation | null>(null);
   // Persists local location so the "other" row is still labelled when on Home.
   const [localLocation, setLocalLocation] = useState<ResolvedLocation | null>(null);
-  const [albumRarityFilter, setAlbumRarityFilter] = useState<RarityTier | null>(null);
-  const [albumOrderFilter, setAlbumOrderFilter] = useState<string | null>(null);
-  const [collectionOnly, setCollectionOnly] = useState(false);
+  // Filters live in the URL (?rarity=&order=&caught=1) so going back to the
+  // list — browser back or a bird page's Back link — restores them.
+  const searchParams = useSearchParams();
+  const [albumRarityFilter, setAlbumRarityFilter] = useState<RarityTier | null>(() => {
+    const r = searchParams.get("rarity");
+    return r && (TIER_ORDER as readonly string[]).includes(r) ? (r as RarityTier) : null;
+  });
+  const [albumOrderFilter, setAlbumOrderFilter] = useState<string | null>(() => searchParams.get("order"));
+  const [collectionOnly, setCollectionOnly] = useState(() => searchParams.get("caught") === "1");
+  useEffect(() => {
+    const query = collectionFilterQuery({ rarity: albumRarityFilter, order: albumOrderFilter, caughtOnly: collectionOnly });
+    window.history.replaceState(window.history.state, "", `/collection${query}`);
+    rememberCollectionQuery(query);
+  }, [albumRarityFilter, albumOrderFilter, collectionOnly]);
   const [sourceExpanded, setSourceExpanded] = useState(false);
   const [albumInfoOpen, setAlbumInfoOpen] = useState(false);
   const [homeLocation, setHomeLocation] = useState<HomeLocation | null | undefined>(undefined);
@@ -422,7 +435,7 @@ export default function CollectionPage() {
             ))}
           </div>
         ) : albumEntries && albumEntries.length === 0 && !noHomeSet ? (
-          <div className="text-center py-6 space-y-3">
+          <div className={`${glassCard} px-4 py-5 text-center space-y-3`}>
             <p className="text-white/70 text-sm leading-snug">
               {albumGeoError ? t(GEO_HELP_KEYS[albumGeoError]) : t("loadError")}
             </p>
@@ -450,7 +463,7 @@ export default function CollectionPage() {
               <button
                 type="button"
                 onClick={() => handleFind()}
-                className="w-full rounded-full bg-leaf text-gray-800 text-sm font-semibold py-3 px-6 shadow-lg shadow-black/20 active:scale-95 transition mb-4"
+                className="w-full rounded-full bg-leaf text-white text-sm font-semibold py-3 px-6 shadow-lg shadow-black/20 active:scale-95 transition mb-4"
               >
                 {t("whereToFind", { order: orderLabel(albumOrderFilter) })}
               </button>
@@ -583,7 +596,7 @@ function CaughtAlbumCard({ species }: { species: Species }) {
   const speciesName = useSpeciesName();
   const tier = TIER_STYLES[species.rarityTier];
   return (
-    <a href={`/birds/${encodeURIComponent(species.scientificName)}`} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md active:scale-95 transition-transform">
+    <a href={`/birds/${encodeURIComponent(species.scientificName)}?from=collection`} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md active:scale-95 transition-transform">
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -768,7 +781,7 @@ function EmptyState() {
       <p className="text-sm text-white/60">
         {t("emptyBody")}
       </p>
-      <Link href="/" className="inline-block rounded-full bg-leaf text-gray-800 font-medium py-2 px-5">
+      <Link href="/" className="inline-block rounded-full bg-leaf text-white font-medium py-2 px-5">
         {t("startRecording")}
       </Link>
     </div>

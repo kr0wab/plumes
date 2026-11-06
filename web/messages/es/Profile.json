@@ -70,7 +70,7 @@
     "uploadLocal": "Subir local → nube",
     "restoreCloud": "Nube → dispositivo",
     "preparing": "Preparando…",
-    "auto": "Se sincroniza solo tras cada grabación.",
+    "auto": "Copia automática tras cada grabación y una vez al día.",
     "backedUp": "Colección guardada en la nube ✓",
     "restored": "Colección restaurada desde la nube ✓",
     "signInFailed": "No se ha podido iniciar sesión. Inténtalo de nuevo.",

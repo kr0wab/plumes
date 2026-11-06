@@ -12,12 +12,12 @@ import {
   unfollowUser,
   type FollowEntry,
 } from "@/lib/cloudSync";
-import { ChevronLeftIcon } from "@/components/Icons";
+import { ChevronLeftIcon, ShareIcon } from "@/components/Icons";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { glassCard } from "@/lib/ui";
 
 export default function FriendsPage() {
-  usePageCanvas("#72A1C0");
+  usePageCanvas("#127592");
   const t = useTranslations("Friends");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -46,6 +46,18 @@ export default function FriendsPage() {
       }
     })();
   }, [user]);
+
+  // Share sheet where available; otherwise copy the link and say so.
+  const tProfile = useTranslations("Profile");
+  const [copied, setCopied] = useState(false);
+  function shareProfile(uid: string) {
+    const url = `${window.location.origin}/users/${uid}`;
+    if (navigator.share) {
+      navigator.share({ title: tProfile("share.title"), text: tProfile("share.text"), url }).catch(() => {});
+      return;
+    }
+    navigator.clipboard?.writeText(url).then(() => setCopied(true)).catch(() => {});
+  }
 
   async function handleUnfollow(targetUid: string) {
     if (!user) return;
@@ -82,7 +94,7 @@ export default function FriendsPage() {
               {t("empty")}
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-4">
               {friends.map((f) => (
                 <li key={f.uid} className="flex items-center gap-3">
                   <a href={`/users/${f.uid}`} className="flex items-center gap-3 flex-1 min-w-0">
@@ -113,6 +125,27 @@ export default function FriendsPage() {
             </ul>
           )}
         </section>
+
+        {user && (
+          <section className={`${glassCard} p-4 space-y-3`}>
+            <h2 className="font-semibold">{t("howTitle")}</h2>
+            <p className="text-sm text-white/70 leading-relaxed">
+              {t.rich("howBody", { b: (chunks) => <span className="font-semibold text-white">{chunks}</span> })}
+            </p>
+            <p className="text-sm text-white/70 leading-relaxed">{t("howBody2")}</p>
+            <button
+              type="button"
+              onClick={() => shareProfile(user.uid)}
+              className="w-full flex items-center justify-center gap-2 rounded-full bg-leaf text-white font-semibold py-3 active:scale-95 transition-transform"
+            >
+              <ShareIcon className="w-4 h-4" />
+              {t("shareCta")}
+            </button>
+            {copied && (
+              <p role="status" className="text-xs text-white/60 text-center">{t("linkCopied")}</p>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
@@ -126,7 +159,7 @@ function Backdrop() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/backgrounds/profile-bg.svg"
+        src="/backgrounds/friends.svg"
         alt=""
         className="w-full max-w-md h-full object-cover object-top block"
       />

@@ -6,5 +6,10 @@
   "empty": "No friends yet. Share your profile link to invite some.",
   "birder": "Birder",
   "stats": "{species, plural, one {# species} other {# species}} · {sightings, plural, one {# sighting} other {# sightings}}",
-  "unfollow": "Unfollow"
+  "unfollow": "Unfollow",
+  "howTitle": "Add a friend",
+  "howBody": "Ask your friend to send you their profile link (the share button on their Profile). Open it and tap <b>Follow</b>.",
+  "howBody2": "Want them to follow you too? Send them yours.",
+  "shareCta": "Share my profile",
+  "linkCopied": "Link copied — paste it in a message to your friend."
 }

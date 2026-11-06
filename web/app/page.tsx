@@ -22,13 +22,15 @@ import {
   type RecorderHandle,
 } from "@/lib/recorder";
 import { getCachedSpeciesList, saveSighting } from "@/lib/sightings";
-import { getMeta, setMeta } from "@/lib/db";
 import { unlockSecretBadge } from "@/lib/badges";
 import { SECRET_BADGES } from "@/lib/nonBirds";
 import { useDevMode } from "@/lib/devMode";
 import { isConfident } from "@/lib/thresholds";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { glassCard } from "@/lib/ui";
+import { onAuthStateChanged } from "firebase/auth";
+import { firebaseAuth } from "@/lib/firebase";
+import { autoBackup, publishWeeklyScore } from "@/lib/cloudSync";
 
 type FlowState =
   | { kind: "idle" }
@@ -112,8 +114,18 @@ async function processSightings(
     }
   }
 
+  // Alpha tester badge: awarded with the first real bird detection (not on
+  // launch, and not for a non-bird sound). Idempotent — later calls no-op.
+  if (caught.some((c) => !c.isNonBird)) {
+    const isNew = await unlockSecretBadge(ALPHA_BADGE_ID);
+    const badge = SECRET_BADGES.find((b) => b.id === ALPHA_BADGE_ID);
+    if (isNew && badge && !badgeIds.has(badge.id)) newBadges.push(badge);
+  }
+
   return { caught, newBadges, gunAlert };
 }
+
+const ALPHA_BADGE_ID = "acanthis_cabaret";
 
 export default function HomePage() {
   const [flow, setFlow] = useState<FlowState>({ kind: "idle" });
@@ -137,18 +149,14 @@ export default function HomePage() {
     setOnboarded(true);
   }, []);
 
-  // Alpha tester detection — on first launch during v1.0, stamp the version
-  // and immediately unlock the Acanthis cabaret secret badge.
+  // Once per visit when signed in: keep this week's leaderboard score current
+  // for friends (they can't read our sightings, only the score we publish),
+  // and run the daily full backup (catches recordings whose sync failed).
   useEffect(() => {
-    getMeta<string>("firstVersion").then(async (v) => {
-      if (!v) {
-        await setMeta("firstVersion", "1.0");
-        const isNew = await unlockSecretBadge("acanthis_cabaret");
-        if (isNew) {
-          const badge = SECRET_BADGES.find((b) => b.id === "acanthis_cabaret");
-          if (badge) setCelebration({ caught: [], newBadges: [badge] });
-        }
-      }
+    return onAuthStateChanged(firebaseAuth(), (user) => {
+      if (!user) return;
+      publishWeeklyScore(user.uid).catch(() => {});
+      autoBackup(user.uid).catch((e) => console.warn("[cloudSync] auto backup failed", e));
     });
   }, []);
 

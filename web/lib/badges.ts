@@ -704,5 +704,8 @@ export async function unlockSecretBadge(id: string): Promise<boolean> {
   if (earned.has(id)) return false;
   earned.add(id);
   await setEarnedSecrets(earned);
+  // Keep the account's copy current — otherwise a later restore from the
+  // cloud brings back the list from the first sign-in and drops this badge.
+  syncMeta(SECRET_EARNED_KEY, Array.from(earned));
   return true;
 }

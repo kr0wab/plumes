@@ -70,7 +70,7 @@
     "uploadLocal": "Upload local → cloud",
     "restoreCloud": "Restore cloud → device",
     "preparing": "Preparing…",
-    "auto": "Syncing automatically after each recording.",
+    "auto": "Backed up automatically after each recording and once a day.",
     "backedUp": "Collection backed up to cloud ✓",
     "restored": "Collection restored from cloud ✓",
     "signInFailed": "Sign-in failed. Please try again.",

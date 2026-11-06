@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { HexBadge } from "@/components/HexBadge";
@@ -109,9 +110,11 @@ function FeatherConfetti() {
 function SwipeableStack<T>({
   items,
   renderCard,
+  widthClass = "w-full max-w-xs",
 }: {
   items: T[];
   renderCard: (item: T) => React.ReactNode;
+  widthClass?: string;
 }) {
   const [index, setIndex] = useState(0);
   const go = (next: number) =>
@@ -122,7 +125,7 @@ function SwipeableStack<T>({
   const hasBehind = index + 1 < items.length;
 
   return (
-    <div className="relative w-full max-w-xs">
+    <div className={`relative ${widthClass}`}>
       {/* Behind card — rendered first so top card naturally covers it */}
       {hasBehind && (
         <motion.div
@@ -267,6 +270,17 @@ function BadgeCard({ badge }: { badge: BadgeDef }) {
   );
 }
 
+// ─── Screen layout ───────────────────────────────────────────────────────────
+
+// Small phones (iPhone SE/6/7/8, ~550–670px tall in Safari) get tight padding;
+// taller screens keep the roomy layout that clears the header logo and leaves
+// the tab bar's height free at the bottom. The bird card's width is capped by
+// the screen height (see .celebration-bird-stack) so the CTA always fits.
+const SCREEN_CLASS =
+  "absolute inset-0 flex flex-col items-center justify-between gap-4 px-5 " +
+  "pt-[max(1.5rem,env(safe-area-inset-top))] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] " +
+  "[@media(min-height:760px)]:pt-28 [@media(min-height:760px)]:pb-[calc(env(safe-area-inset-bottom)+5rem)]";
+
 // ─── Birds screen ────────────────────────────────────────────────────────────
 
 function BirdsScreen({
@@ -297,7 +311,7 @@ function BirdsScreen({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, y: -40 }}
       transition={{ duration: 0.3 }}
-      className="absolute inset-0 flex flex-col items-center justify-between px-5 pt-28 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+      className={SCREEN_CLASS}
     >
       {!reducedMotion && <FeatherConfetti />}
 
@@ -312,6 +326,7 @@ function BirdsScreen({
         <SwipeableStack
           items={data.caught}
           renderCard={(bird) => <BirdCard bird={bird} />}
+          widthClass="celebration-bird-stack"
         />
       </div>
 
@@ -344,7 +359,7 @@ function BadgesScreen({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
-      className="absolute inset-0 flex flex-col items-center justify-between px-5 pt-28 pb-[calc(env(safe-area-inset-bottom)+5rem)]"
+      className={SCREEN_CLASS}
     >
       {/* Title */}
       <h1 className="text-2xl font-bold text-white text-center drop-shadow-lg px-4">
@@ -401,7 +416,12 @@ export function CelebrationModal({ data, onClose }: Props) {
     }
   };
 
-  return (
+  // Render into <body>: a page wrapper with its own z-index would otherwise
+  // trap the modal underneath the tab bar. Client-only, so no SSR mismatch.
+  const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {data && (hasBirds || hasBadges) && (
         <motion.div
@@ -422,6 +442,9 @@ export function CelebrationModal({ data, onClose }: Props) {
           </AnimatePresence>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
+
+const subscribeNoop = () => () => {};

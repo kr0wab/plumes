@@ -22,6 +22,7 @@ import { HexBadge } from "@/components/HexBadge";
 import { BADGES } from "@/lib/badges";
 import type { Species } from "@/lib/db";
 import { glassCard } from "@/lib/ui";
+import { clearPendingFollow, getPendingFollow, setPendingFollow } from "@/lib/pendingFollow";
 import { useSpeciesName } from "@/lib/useSpeciesName";
 
 interface Props {
@@ -68,11 +69,22 @@ export default function PublicProfilePage({ params }: Props) {
       .catch(() => {});
   }, [targetUid]);
 
-  // Check if already following.
+  // Check if already following — and finish a "Sign in to follow" that sent
+  // the visitor through sign-in and back here.
   useEffect(() => {
-    if (!viewer) return;
-    isFollowing(viewer.uid, targetUid).then(setFollowing);
-  }, [viewer, targetUid]);
+    if (!viewer || !profile) return;
+    let alive = true;
+    isFollowing(viewer.uid, targetUid).then(async (already) => {
+      if (!alive) return;
+      setFollowing(already);
+      if (getPendingFollow() !== targetUid) return;
+      clearPendingFollow();
+      if (already || viewer.uid === targetUid) return;
+      await followUser(viewer.uid, { uid: targetUid, ...profile });
+      if (alive) setFollowing(true);
+    });
+    return () => { alive = false; };
+  }, [viewer, profile, targetUid]);
 
   const isSelf = viewer?.uid === targetUid;
   const visibleBadges = BADGES.filter((b) => !b.hidden && earnedBadgeIds.has(b.id));
@@ -166,6 +178,7 @@ export default function PublicProfilePage({ params }: Props) {
             ) : (
               <Link
                 href="/profile"
+                onClick={() => setPendingFollow(targetUid)}
                 className="block w-full rounded-full bg-white text-gray-800 text-sm font-semibold py-2.5 text-center"
               >
                 {t("signInToFollow")}

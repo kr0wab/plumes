@@ -12,7 +12,7 @@ import { usePageCanvas } from "@/lib/usePageCanvas";
 import { glassCard } from "@/lib/ui";
 
 export default function RankingPage() {
-  usePageCanvas("#72A1C0");
+  usePageCanvas("#127592");
   const t = useTranslations("Ranking");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -115,7 +115,7 @@ function Backdrop() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/backgrounds/profile-bg.svg"
+        src="/backgrounds/friends.svg"
         alt=""
         className="w-full max-w-md h-full object-cover object-top block"
       />

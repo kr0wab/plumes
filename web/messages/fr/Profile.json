@@ -70,7 +70,7 @@
     "uploadLocal": "Local → cloud",
     "restoreCloud": "Cloud → appareil",
     "preparing": "Préparation…",
-    "auto": "Synchronisation auto après chaque enregistrement.",
+    "auto": "Sauvegarde auto après chaque enregistrement et une fois par jour.",
     "backedUp": "Collection sauvegardée dans le cloud ✓",
     "restored": "Collection restaurée depuis le cloud ✓",
     "signInFailed": "Échec de la connexion. Réessaie.",

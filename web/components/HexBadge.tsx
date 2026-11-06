@@ -91,6 +91,7 @@ export function HexBadge({
   R = 48,
   idPrefix = "hc",
   showTitle = true,
+  titleSize = "text-xs",
   onClick,
 }: {
   badge: BadgeDef;
@@ -98,6 +99,8 @@ export function HexBadge({
   R?: number;
   idPrefix?: string;
   showTitle?: boolean;
+  /** Tailwind text size for the label under the hexagon. */
+  titleSize?: string;
   onClick?: () => void;
 }) {
   const text = useBadgeText()(badge);
@@ -165,7 +168,7 @@ export function HexBadge({
         </svg>
       </div>
       {showTitle && (
-        <p className="text-xs text-center font-medium leading-tight">
+        <p className={`${titleSize} text-center font-medium leading-tight`}>
           {text.title}
         </p>
       )}

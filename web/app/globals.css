@@ -92,3 +92,26 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Celebration bird card: as wide as possible (max 20rem) while leaving room
+   for the title, card text and "Great!" button on short screens. The height
+   reserve matches the modal's padding (see SCREEN_CLASS in CelebrationModal);
+   dvh tracks Safari's toolbars where supported, vh is the fallback. */
+.celebration-bird-stack {
+  width: min(20rem, 100%, calc(100vh - 22rem));
+}
+@supports (height: 100dvh) {
+  .celebration-bird-stack {
+    width: min(20rem, 100%, calc(100dvh - 22rem));
+  }
+}
+@media (min-height: 760px) {
+  .celebration-bird-stack {
+    width: min(20rem, 100%, calc(100vh - 31rem));
+  }
+  @supports (height: 100dvh) {
+    .celebration-bird-stack {
+      width: min(20rem, 100%, calc(100dvh - 31rem));
+    }
+  }
+}

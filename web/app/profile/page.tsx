@@ -27,12 +27,14 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { reconcileLocaleOnSignIn } from "@/lib/locale";
 import { useRouter } from "next/navigation";
 import { PROFILE_UPDATED_EVENT } from "@/lib/emailLink";
+import { clearPendingFollow, getPendingFollow } from "@/lib/pendingFollow";
 import {
   uploadLocalData,
   restoreFromCloud,
   getCloudSpeciesCount,
   getFollowing,
   writeUserProfile,
+  publishWeeklyScore,
   fetchWeeklyRareLeaderboard,
   deleteUserData,
   type SyncProgress,
@@ -62,7 +64,7 @@ function ProgressBar({ value, total, heightClass = "h-2" }: { value: number; tot
 }
 
 function ProfileBackdrop() {
-  usePageCanvas("#72A1C0");
+  usePageCanvas("#E9E7EC");
 
   return (
     <div
@@ -71,7 +73,7 @@ function ProfileBackdrop() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/backgrounds/profile-bg.svg"
+        src="/backgrounds/flamenco.svg"
         alt=""
         className="w-full max-w-md h-full object-cover object-top block"
       />
@@ -102,6 +104,23 @@ export default function ProfilePage() {
     window.addEventListener(PROFILE_UPDATED_EVENT, bump);
     return () => window.removeEventListener(PROFILE_UPDATED_EVENT, bump);
   }, []);
+
+  // Came here from "Sign in to follow" on someone's profile: once signed in,
+  // go back there (that page completes the follow). The short delay
+  // lets an email sign-in apply the chosen display name first — a profile
+  // update restarts it.
+  const router = useRouter();
+  useEffect(() => {
+    if (!user) return;
+    const target = getPendingFollow();
+    if (!target) return;
+    if (target === user.uid) {
+      clearPendingFollow();
+      return;
+    }
+    const id = window.setTimeout(() => router.push(`/users/${target}`), 800);
+    return () => window.clearTimeout(id);
+  }, [user, profileVersion, router]);
 
   useEffect(() => {
     let alive = true;
@@ -163,7 +182,7 @@ export default function ProfilePage() {
         <section className={`${glassCard} p-4 space-y-4`}>
           <header className="flex items-baseline justify-between">
             <h2 className="font-semibold">{t("badges")}</h2>
-            <span className="text-xs text-white/60">
+            <span className="text-sm text-white/60">
               {earned.size} / {BADGES.filter((b) => !b.hidden).length}
             </span>
           </header>
@@ -173,6 +192,7 @@ export default function ProfilePage() {
                 key={b.id}
                 badge={b}
                 earned={earned.has(b.id)}
+                titleSize="text-sm"
                 onClick={() => setSelectedBadge({ badge: b, earned: earned.has(b.id) })}
               />
             ))}
@@ -183,7 +203,7 @@ export default function ProfilePage() {
           <section className={`${glassCard} p-4 space-y-4`}>
             <header className="flex items-baseline justify-between">
               <h2 className="font-semibold">{t("secretFinds")}</h2>
-              <span className="text-xs text-white/60">
+              <span className="text-sm text-white/60">
                 {earnedSecrets.size} / {SECRET_BADGES.length}
               </span>
             </header>
@@ -194,6 +214,7 @@ export default function ProfilePage() {
                   badge={b}
                   earned
                   idPrefix="secret"
+                  titleSize="text-sm"
                   onClick={() => setSelectedBadge({ badge: b, earned: true })}
                 />
               ))}
@@ -214,7 +235,7 @@ export default function ProfilePage() {
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
               <p className="text-sm font-medium text-white">{t("devMode.title")}</p>
-              <p className="text-xs text-white/50">{t("devMode.description")}</p>
+              <p className="text-sm text-white/50">{t("devMode.description")}</p>
             </div>
             <button
               type="button"
@@ -237,6 +258,8 @@ export default function ProfilePage() {
             </Link>
           )}
         </section>
+
+        {user && <SignOutButton />}
 
         <ExportDataButton />
 
@@ -272,6 +295,25 @@ export default function ProfilePage() {
 // ─── Delete account ───────────────────────────────────────────────────────────
 
 // ─── Export data ──────────────────────────────────────────────────────────────
+
+function SignOutButton() {
+  const t = useTranslations("Profile");
+  async function handleSignOut() {
+    const uid = firebaseAuth().currentUser?.uid;
+    if (uid) localStorage.removeItem(`plumes-sync-dismissed:${uid}`);
+    await signOut(firebaseAuth());
+  }
+  return (
+    <button
+      type="button"
+      onClick={handleSignOut}
+      className={`${glassCard} px-4 py-3 text-sm font-medium text-white flex items-center justify-center gap-2`}
+    >
+      <SignOutIcon className="w-4 h-4" />
+      {t("signOut")}
+    </button>
+  );
+}
 
 function ExportDataButton() {
   const t = useTranslations("Profile");
@@ -372,7 +414,7 @@ function DeleteAccountSection({ user }: { user: User | null }) {
           <p className="text-sm text-white text-center">
             {t("deleteAccount.confirm")}
           </p>
-          {error && <p className="text-xs text-red-400 text-center">{error}</p>}
+          {error && <p className="text-sm text-red-400 text-center">{error}</p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -443,25 +485,25 @@ function HomeLocationInline() {
         <div>
           <p className="text-sm font-medium text-white">{t("home.title")}</p>
           {place ? (
-            <p className="text-xs text-white/60 mt-0.5">
+            <p className="text-sm text-white/60 mt-0.5">
               {place}
               {flag && <span className="ml-1">{flag}</span>}
             </p>
           ) : (
-            <p className="text-xs text-white/40 mt-0.5">{t("home.hint")}</p>
+            <p className="text-sm text-white/40 mt-0.5">{t("home.hint")}</p>
           )}
         </div>
         <button
           type="button"
           onClick={handleSet}
           disabled={saving}
-          className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
+          className="shrink-0 rounded-full bg-white/20 border border-white/30 text-white text-sm font-medium py-1.5 px-3 disabled:opacity-50 active:scale-95 transition-transform"
         >
           {saving ? t("home.locating") : home ? t("home.update") : t("home.set")}
         </button>
       </div>
       {geoError && (
-        <p className="text-xs text-amber-200/90 leading-snug">{t(`geoHelp.${geoError}`)}</p>
+        <p className="text-sm text-amber-200/90 leading-snug">{t(`geoHelp.${geoError}`)}</p>
       )}
     </div>
   );
@@ -497,7 +539,7 @@ function LocationBackfillCard({
     <section className={`${glassCard} p-4 space-y-3`}>
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">{t("backfill.title")}</h2>
-        <span className="text-xs text-white/60 shrink-0">
+        <span className="text-sm text-white/60 shrink-0">
           {t("backfill.missing", { count: candidates })}
         </span>
       </header>
@@ -520,7 +562,7 @@ function LocationBackfillCard({
           <button
             type="button"
             onClick={start}
-            className="rounded-full bg-leaf text-gray-800 font-medium py-2 px-5"
+            className="rounded-full bg-leaf text-white font-medium py-2 px-5"
           >
             {t("backfill.button")}
           </button>
@@ -648,6 +690,7 @@ function CloudSyncCard({
         totalSightings,
       }).catch(() => {});
     });
+    publishWeeklyScore(user.uid).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, profileVersion]);
 
@@ -664,13 +707,6 @@ function CloudSyncCard({
       console.error("Google sign-in failed", e);
       setMigration({ kind: "error", message: "signInFailed" });
     }
-  }
-
-  async function handleSignOut() {
-    const uid = firebaseAuth().currentUser?.uid;
-    if (uid) localStorage.removeItem(`plumes-sync-dismissed:${uid}`);
-    await signOut(firebaseAuth());
-    setMigration({ kind: "idle" });
   }
 
   async function runUpload(uid: string) {
@@ -704,7 +740,7 @@ function CloudSyncCard({
       <section className={`${glassCard} p-4 space-y-3`}>
         <div>
           <h2 className="font-semibold">{tAuth("createAccount")}</h2>
-          <p className="text-xs text-white/60 mt-0.5">
+          <p className="text-sm text-white/60 mt-0.5">
             {tAuth("createAccountHint")}
           </p>
         </div>
@@ -722,16 +758,16 @@ function CloudSyncCard({
           </svg>
           {tAuth("signInWithGoogle")}
         </button>
-        <div className="flex items-center gap-3 text-xs text-white/50" aria-hidden>
+        <div className="flex items-center gap-3 text-sm text-white/50" aria-hidden>
           <span className="h-px flex-1 bg-white/20" />
           {tAuth("or")}
           <span className="h-px flex-1 bg-white/20" />
         </div>
         <EmailSignIn />
         {migration.kind === "error" && (
-          <p className="text-xs text-red-300">{t(`sync.${migration.message}`)}</p>
+          <p className="text-sm text-red-300">{t(`sync.${migration.message}`)}</p>
         )}
-        <p className="text-xs text-white/40 text-center">
+        <p className="text-sm text-white/40 text-center">
           {tAuth.rich("consent", {
             link: (chunks) => (
               <Link href="/privacy" className="underline underline-offset-2">{chunks}</Link>
@@ -766,7 +802,7 @@ function CloudSyncCard({
             {user.displayName && (
               <p className="text-sm font-semibold text-white truncate">{user.displayName}</p>
             )}
-            <p className="text-xs text-white/60 truncate">{user.email}</p>
+            <p className="text-sm text-white/60 truncate">{user.email}</p>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -785,20 +821,12 @@ function CloudSyncCard({
           >
             <ShareIcon className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            aria-label={t("signOut")}
-            onClick={handleSignOut}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-colors"
-          >
-            <SignOutIcon className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
       {/* Migration prompts */}
       {migration.kind === "checking" && (
-        <p className="text-xs text-white/50 animate-pulse">{t("sync.checking")}</p>
+        <p className="text-sm text-white/50 animate-pulse">{t("sync.checking")}</p>
       )}
 
       {migration.kind === "prompt-upload" && (
@@ -812,11 +840,11 @@ function CloudSyncCard({
           <button
             type="button"
             onClick={() => runUpload(uid)}
-            className="w-full rounded-full bg-leaf text-gray-800 text-sm font-medium py-2 active:scale-95 transition-transform"
+            className="w-full rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
           >
             {t("sync.backUpNow")}
           </button>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-sm text-white/40 hover:text-white/70 transition-colors py-1">
             {t("sync.dismiss")}
           </button>
         </div>
@@ -833,11 +861,11 @@ function CloudSyncCard({
           <button
             type="button"
             onClick={() => runRestore(uid)}
-            className="w-full rounded-full bg-leaf text-gray-800 text-sm font-medium py-2 active:scale-95 transition-transform"
+            className="w-full rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
           >
             {t("sync.restoreNow")}
           </button>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-sm text-white/40 hover:text-white/70 transition-colors py-1">
             {t("sync.dismiss")}
           </button>
         </div>
@@ -856,19 +884,19 @@ function CloudSyncCard({
             <button
               type="button"
               onClick={() => runUpload(uid)}
-              className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-medium py-2 active:scale-95 transition-transform"
+              className="flex-1 rounded-full bg-white/20 border border-white/30 text-white text-sm font-medium py-2 active:scale-95 transition-transform"
             >
               {t("sync.uploadLocal")}
             </button>
             <button
               type="button"
               onClick={() => runRestore(uid)}
-              className="flex-1 rounded-full bg-leaf text-gray-800 text-xs font-medium py-2 active:scale-95 transition-transform"
+              className="flex-1 rounded-full bg-leaf text-white text-sm font-medium py-2 active:scale-95 transition-transform"
             >
               {t("sync.restoreCloud")}
             </button>
           </div>
-          <button type="button" onClick={() => dismiss(uid)} className="w-full text-xs text-white/40 hover:text-white/70 transition-colors py-1">
+          <button type="button" onClick={() => dismiss(uid)} className="w-full text-sm text-white/40 hover:text-white/70 transition-colors py-1">
             {t("sync.dismiss")}
           </button>
         </div>
@@ -876,7 +904,7 @@ function CloudSyncCard({
 
       {migration.kind === "syncing" && (
         <div className="space-y-1.5">
-          <p className="text-xs text-white/60">
+          <p className="text-sm text-white/60">
             {migration.progress.total > 0
               ? `${migration.progress.done} / ${migration.progress.total}`
               : t("sync.preparing")}
@@ -886,24 +914,15 @@ function CloudSyncCard({
       )}
 
       {migration.kind === "done" && (
-        <p className="text-xs text-emerald-300">{t(`sync.${migration.message}`)}</p>
+        <p className="text-sm text-emerald-300">{t(`sync.${migration.message}`)}</p>
       )}
 
       {migration.kind === "error" && (
-        <p className="text-xs text-red-300">{t(`sync.${migration.message}`)}</p>
+        <p className="text-sm text-red-300">{t(`sync.${migration.message}`)}</p>
       )}
 
       {migration.kind === "idle" && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-white/40">{t("sync.auto")}</p>
-          <button
-            type="button"
-            onClick={() => runUpload(uid)}
-            className="shrink-0 text-xs text-white/60 hover:text-white underline underline-offset-2 transition-colors"
-          >
-            {t("sync.backUpNow")}
-          </button>
-        </div>
+        <p className="text-sm text-white/40">{t("sync.auto")}</p>
       )}
 
       <div className="border-t border-white/15" />
@@ -943,7 +962,7 @@ function WeeklyLeaderboardSection({ user }: { user: User | null | undefined }) {
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="text-xs uppercase tracking-wide text-white/60">{t("weeklyRanking")}</div>
+      <div className="text-sm uppercase tracking-wide text-white/60">{t("weeklyRanking")}</div>
     </Link>
   );
 }
@@ -972,7 +991,7 @@ function FriendsSection({ user }: { user: User | null | undefined }) {
     >
       <span className="absolute top-1/2 -translate-y-1/2 right-3 text-white/40 text-2xl leading-none" aria-hidden>›</span>
       <div className="text-2xl font-semibold tabular-nums">{count ?? 0}</div>
-      <div className="text-xs uppercase tracking-wide text-white/60">{t("friends")}</div>
+      <div className="text-sm uppercase tracking-wide text-white/60">{t("friends")}</div>
     </Link>
   );
 }
@@ -992,7 +1011,7 @@ function Stat({
         {value}
         {suffix}
       </div>
-      <div className="text-xs uppercase tracking-wide text-white/60">
+      <div className="text-sm uppercase tracking-wide text-white/60">
         {label}
       </div>
     </div>

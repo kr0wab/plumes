@@ -33,7 +33,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("main")}
-      className={`fixed bottom-0 inset-x-0 z-30 backdrop-blur supports-[backdrop-filter]:bg-opacity-80 transition-colors duration-500 ${
+      className={`fixed bottom-0 inset-x-0 z-30 transform-gpu backdrop-blur supports-[backdrop-filter]:bg-opacity-80 transition-colors duration-500 ${
         isNight
           ? "border-t border-white/10 bg-zinc-950/90"
           : "border-t border-border/70 bg-surface/95"

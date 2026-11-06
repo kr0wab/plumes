@@ -6,5 +6,10 @@
   "empty": "Pas encore d’amis. Partage le lien de ton profil pour en inviter.",
   "birder": "Ornitho",
   "stats": "{species, plural, one {# espèce} other {# espèces}} · {sightings, plural, one {# observation} other {# observations}}",
-  "unfollow": "Ne plus suivre"
+  "unfollow": "Ne plus suivre",
+  "howTitle": "Ajouter un ami",
+  "howBody": "Demande à ton ami de t’envoyer le lien de son profil (le bouton de partage sur son Profil). Ouvre-le et appuie sur <b>Suivre</b>.",
+  "howBody2": "Tu veux qu’il te suive aussi ? Envoie-lui le tien.",
+  "shareCta": "Partager mon profil",
+  "linkCopied": "Lien copié : colle-le dans un message à ton ami."
 }

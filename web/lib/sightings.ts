@@ -16,7 +16,7 @@ import {
 } from "./badges";
 import { classifyNonBird } from "./nonBirds";
 import { recordSightingDay } from "./streaks";
-import { syncSighting, syncSpecies, syncMeta, writeUserProfile } from "./cloudSync";
+import { publishWeeklyScore, syncSighting, syncSpecies, syncMeta, writeUserProfile } from "./cloudSync";
 import { firebaseAuth } from "./firebase";
 
 export interface SaveResult {
@@ -232,6 +232,8 @@ export async function saveSighting(args: {
         totalSightings,
       }).catch(() => {});
     });
+    // Friends can't read sightings, so the leaderboard shows the score we publish.
+    publishWeeklyScore(fbUser.uid).catch((e) => console.warn("[cloudSync] weekly score publish failed", e));
   }
   // Sync any newly earned badges and the updated streak.
   if (newBadgeIds.length > 0) {

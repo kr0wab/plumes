@@ -119,7 +119,7 @@ export function EmailSignIn() {
     return (
       <div className="space-y-2 text-center" role="status">
         <p className="text-sm font-medium">{t("checkInbox")}</p>
-        <p className="text-xs text-white/70">
+        <p className="text-sm text-white/70">
           {t.rich("linkSent", {
             email: mode.email,
             strong: (chunks) => <span className="font-medium text-white">{chunks}</span>,
@@ -128,7 +128,7 @@ export function EmailSignIn() {
         <button
           type="button"
           onClick={() => setMode({ kind: "form" })}
-          className="text-xs underline underline-offset-2 text-white/70 hover:text-white"
+          className="text-sm underline underline-offset-2 text-white/70 hover:text-white"
         >
           {t("useDifferentEmail")}
         </button>
@@ -141,7 +141,7 @@ export function EmailSignIn() {
   return (
     <form onSubmit={confirming ? handleConfirm : handleSend} className="space-y-2">
       {confirming && (
-        <p className="text-xs text-white/70">
+        <p className="text-sm text-white/70">
           {t("otherDevice")}
         </p>
       )}
@@ -174,7 +174,7 @@ export function EmailSignIn() {
         {confirming ? t("signIn") : mode.kind === "sending" ? t("sending") : t("sendLink")}
       </button>
       {error && (
-        <p className="text-xs text-red-300" role="alert">
+        <p className="text-sm text-red-300" role="alert">
           {t(`errors.${error}`)}
         </p>
       )}
