@@ -24,6 +24,7 @@ import type { Species } from "@/lib/db";
 import { glassCard } from "@/lib/ui";
 import { clearPendingFollow, getPendingFollow, setPendingFollow } from "@/lib/pendingFollow";
 import { useSpeciesName } from "@/lib/useSpeciesName";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 interface Props {
   params: Promise<{ uid: string }>;
@@ -230,8 +231,7 @@ export default function PublicProfilePage({ params }: Props) {
                   <div key={s.scientificName} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md">
                     <div className="aspect-square bg-white/5 relative">
                       {s.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.imageUrl} alt={speciesName(s.scientificName, s.commonName)} className="w-full h-full object-cover" />
+                        <BirdPhoto src={s.imageUrl} alt={speciesName(s.scientificName, s.commonName)} className="w-full h-full object-cover" />
                       ) : (
                         <div className="flex items-center justify-center h-full text-3xl">🐦</div>
                       )}

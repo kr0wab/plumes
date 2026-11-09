@@ -20,6 +20,7 @@ import { badgeById } from "@/lib/badges";
 import { HexBadge } from "@/components/HexBadge";
 import type { Hotspot } from "@/app/api/ebird/hotspots/route";
 import { useSpeciesName } from "@/lib/useSpeciesName";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 const HotspotsMap = dynamic(
   () => import("@/components/HotspotsMap").then((m) => m.HotspotsMap),
@@ -156,8 +157,7 @@ export default function FeedPage() {
               >
                 <div className="relative">
                   {o.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <BirdPhoto
                       src={o.imageUrl}
                       alt={speciesName(o.sciName, o.comName)}
                       className="w-full object-cover"
@@ -252,8 +252,7 @@ function FriendSpeciesCard({ ev }: { ev: Extract<FriendEvent, { kind: "species" 
     >
       <div className="relative">
         {ev.species.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={ev.species.imageUrl} alt={speciesName(ev.species.scientificName, ev.species.commonName)} className="w-full object-cover" />
+          <BirdPhoto src={ev.species.imageUrl} alt={speciesName(ev.species.scientificName, ev.species.commonName)} className="w-full object-cover" />
         ) : (
           <div className="w-full h-40 bg-foreground/5 flex items-center justify-center text-5xl">🐦</div>
         )}

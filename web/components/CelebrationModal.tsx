@@ -12,6 +12,7 @@ import { useBadgeText, useTierLabel } from "@/lib/i18nText";
 import type { RarityTier } from "@/lib/db";
 import { useSpeciesName } from "@/lib/useSpeciesName";
 import type { BadgeDef } from "@/lib/badges";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 export interface CaughtBird {
   scientificName: string;
@@ -202,8 +203,7 @@ function BirdCard({ bird }: { bird: CaughtBird }) {
     <div className="rounded-3xl overflow-hidden bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/30 select-none">
       <div className="aspect-square bg-black/20 relative">
         {bird.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <BirdPhoto
             src={bird.imageUrl}
             alt={name}
             draggable={false}

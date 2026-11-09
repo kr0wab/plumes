@@ -16,6 +16,7 @@ import { FeedBackdrop } from "@/components/FeedBackdrop";
 import type { NearbyHotspot } from "@/app/api/ebird/species-nearby/route";
 import { glassCard } from "@/lib/ui";
 import { useSpeciesName } from "@/lib/useSpeciesName";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 // Leaflet touches `window` on import — load only on the client and only when
 // this page actually mounts so the rest of the app doesn't pay for it.
@@ -203,8 +204,7 @@ export function BirdDetailClient({ params, initial }: Props) {
       <div className="rounded-3xl overflow-hidden bg-neutral-950/45 backdrop-blur-2xl border border-white/15 shadow-xl shadow-black/10">
         <div className="aspect-square bg-surface-muted relative">
           {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt={commonName} className="w-full h-full object-cover" />
+            <BirdPhoto src={imageUrl} alt={commonName} className="w-full h-full object-cover" />
           ) : (
             <div className="flex items-center justify-center h-full text-6xl text-white/40">
               🐦

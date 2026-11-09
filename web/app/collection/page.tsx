@@ -21,6 +21,7 @@ import { useSpeciesName } from "@/lib/useSpeciesName";
 import { collectionFilterQuery, rememberCollectionQuery } from "@/lib/collectionFilters";
 import { useSearchParams } from "next/navigation";
 import { glassCard } from "@/lib/ui";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 type AlbumEntry = { scientificName: string; commonName: string; probability: number; order?: string };
 
@@ -599,8 +600,7 @@ function CaughtAlbumCard({ species }: { species: Species }) {
     <a href={`/birds/${encodeURIComponent(species.scientificName)}?from=collection`} className="block rounded-2xl overflow-hidden bg-neutral-950/45 backdrop-blur-sm border border-white/15 shadow-md active:scale-95 transition-transform">
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={species.imageUrl} alt={speciesName(species.scientificName, species.commonName)} className="w-full h-full object-cover" />
+          <BirdPhoto src={species.imageUrl} alt={speciesName(species.scientificName, species.commonName)} className="w-full h-full object-cover" />
         ) : (
           <div className="flex items-center justify-center h-full text-3xl">🐦</div>
         )}

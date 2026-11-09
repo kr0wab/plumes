@@ -7,6 +7,7 @@ import { TIER_STYLES } from "@/lib/rarity";
 import { useTierLabel } from "@/lib/i18nText";
 import { useSpeciesName } from "@/lib/useSpeciesName";
 import { glassCard } from "@/lib/ui";
+import { BirdPhoto } from "@/components/BirdPhoto";
 
 export function SpeciesCard({
   species,
@@ -25,8 +26,7 @@ export function SpeciesCard({
     >
       <div className="aspect-square bg-surface-muted relative">
         {species.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <BirdPhoto
             src={species.imageUrl}
             alt={speciesName(species.scientificName, species.commonName)}
             loading="lazy"
