@@ -1,0 +1,51 @@
+{
+  "packageId": "com.marcwab.plumes",
+  "host": "plumesapp.vercel.app",
+  "name": "plumes",
+  "launcherName": "plumes",
+  "display": "standalone",
+  "themeColor": "#2F6B3A",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FAF8F3",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://plumesapp.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://plumesapp.vercel.app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/Users/marc.wabnitz/.android-keys/plumes/plumes-release.keystore",
+    "alias": "plumes"
+  },
+  "appVersionName": "1.2.1",
+  "appVersionCode": 2,
+  "shortcuts": [],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://plumesapp.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://plumesapp.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.2.0"
+}
