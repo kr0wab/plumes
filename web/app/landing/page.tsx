@@ -101,7 +101,7 @@ function Section({
   return (
     <section
       data-status-color={statusColor}
-      className={`relative w-full h-screen overflow-hidden ${className}`}
+      className={`relative w-full h-full shrink-0 overflow-hidden ${className}`}
       style={snap ? { scrollSnapAlign: "start", scrollSnapStop: "always" } : {}}
     >
       {/* Painterly background placeholder */}
