@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.marcwab.plumes",
+      "sha256_cert_fingerprints": ["F7:B2:66:BF:73:F9:6D:22:3F:BE:50:33:73:49:AE:F7:A8:A8:60:18:A6:81:62:9A:9F:BC:7F:5C:C7:27:11:77"]
+    }
+  }
+]
