@@ -381,7 +381,8 @@ export default function HomePage() {
       {onboarded === false && (
         <OnboardingFlow onComplete={completeOnboarding} />
       )}
-      <RandomRecordBackdrop />
+      {/* Onboarding owns the status bar colour while it is showing. */}
+      <RandomRecordBackdrop yieldCanvas={onboarded === false} />
 
       {showingButton && (
         // Anchored so the button's vertical center sits at 2/3 of the
@@ -530,9 +531,9 @@ const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
  * Random selection happens in useEffect (client-only) to avoid SSR/CSR
  * hydration mismatch.
  */
-function RandomRecordBackdrop() {
+function RandomRecordBackdrop({ yieldCanvas = false }: { yieldCanvas?: boolean }) {
   const [pick, setPick] = useState<(typeof BACKDROPS)[number] | null>(null);
-  usePageCanvas(pick?.bg ?? null);
+  usePageCanvas(yieldCanvas ? null : pick?.bg ?? null);
 
   useEffect(() => {
     const hour = new Date().getHours();

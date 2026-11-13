@@ -6,22 +6,28 @@ import { useTranslations } from "next-intl";
 
 import type { RarityTier } from "@/lib/db";
 import { useTierLabel } from "@/lib/i18nText";
+import { usePageCanvas } from "@/lib/usePageCanvas";
 
 // Text for each screen lives in the "Onboarding" namespace: screen0..screen2.
+// statusColor: each background's top edge under the overlay gradient, as
+// rendered; the status bar follows the current screen.
 const SCREENS = [
   {
     index: 0,
     bg: "/backgrounds/record-bg-10.svg",
+    statusColor: "#315460",
     key: "screen0",
   },
   {
     index: 1,
     bg: "/backgrounds/record-bg-7.svg",
+    statusColor: "#7999a3",
     key: "screen1",
   },
   {
     index: 2,
     bg: "/backgrounds/record-bg-8.svg",
+    statusColor: "#b8c2c8",
     key: "screen2",
   },
 ] as const;
@@ -75,6 +81,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }
 
   const screen = SCREENS[current];
+  usePageCanvas(screen.statusColor);
 
   const contentTransform = exiting
     ? direction === "forward"
