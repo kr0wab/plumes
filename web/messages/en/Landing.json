@@ -1,8 +1,7 @@
 {
   "heroTitle": "A field guide\nto the air\naround you",
-  "heroBody": "A pocket atlas of birdsong. Step outside, listen, and begin recording the travelers who pass through your world.",
-  "heroCta": "Step into the field",
-  "heroFootnote": "Free · in your browser · no install",
+  "heroBody": "A free pocket atlas of birdsong. Step outside, listen, and begin recording the travelers who pass through your world.",
+  "ctaBrowser": "Launch in browser",
   "premise": "The sky above you is busy with strangers.",
   "movementsEyebrow": "Three movements",
   "listenTitle": "Listen.",
@@ -24,7 +23,8 @@
   "travelersTitle": "You are not alone\nin the field",
   "travelersBody": "Earn marks of distinction along the way and share your survey with friends. Compare findings each week — a quiet contest of patience, distance, and luck.",
   "closingTitle": "The first encounter\nis the hardest\nto forget",
-  "closingCta": "Begin",
+  "androidDownload": "Download for Android",
+  "scrollHint": "Scroll down",
   "madeIn": "Made in Madrid",
   "credits": "Credits",
   "book": "Discover the book"

@@ -1,8 +1,7 @@
 {
   "heroTitle": "Un guide de terrain\nde l’air\nqui t’entoure",
-  "heroBody": "Un atlas de poche des chants d’oiseaux. Sors, écoute, et commence à noter les voyageurs qui traversent ton monde.",
-  "heroCta": "Entrer sur le terrain",
-  "heroFootnote": "Gratuit · dans ton navigateur · rien à installer",
+  "heroBody": "Un atlas de poche gratuit des chants d’oiseaux. Sors, écoute, et commence à noter les voyageurs qui traversent ton monde.",
+  "ctaBrowser": "Lancer dans le navigateur",
   "premise": "Le ciel au-dessus de toi fourmille d’inconnus.",
   "movementsEyebrow": "Trois mouvements",
   "listenTitle": "Écoute.",
@@ -24,7 +23,8 @@
   "travelersTitle": "Tu n’es pas seul\nsur le terrain",
   "travelersBody": "Gagne des distinctions en chemin et partage ton relevé avec tes amis. Comparez vos trouvailles chaque semaine — un concours tranquille de patience, de distance et de chance.",
   "closingTitle": "La première rencontre\nest la plus difficile\nà oublier",
-  "closingCta": "Commencer",
+  "androidDownload": "Télécharger pour Android",
+  "scrollHint": "Fais défiler vers le bas",
   "madeIn": "Fait à Madrid",
   "credits": "Crédits",
   "book": "Découvrir le livre"

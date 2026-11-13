@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 
 import { bookLocale, bookUrl } from "@/lib/book";
 import { usePageCanvas } from "@/lib/usePageCanvas";
+import { HERO_STATUS_COLOR } from "./colors";
 
 /**
  * Public landing page. Long-scroll with vertical scroll-snap so each gesture
@@ -15,11 +16,33 @@ import { usePageCanvas } from "@/lib/usePageCanvas";
  *
  * Backgrounds reuse the existing record-bg-*.svg family as placeholders.
  */
+
 export default function LandingPage() {
-  usePageCanvas("#0a1a33");
+  // The status bar takes the colour of whichever section sits under it.
+  const [statusColor, setStatusColor] = useState(HERO_STATUS_COLOR);
+  usePageCanvas(statusColor);
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const syncStatusColor = useCallback(() => {
+    const container = scrollerRef.current;
+    if (!container) return;
+    const top = container.getBoundingClientRect().top + 1;
+    for (const section of container.querySelectorAll<HTMLElement>("section[data-status-color]")) {
+      const r = section.getBoundingClientRect();
+      if (r.top <= top && r.bottom > top) {
+        setStatusColor(section.dataset.statusColor!);
+        return;
+      }
+    }
+  }, []);
+  // Also on mount: a restored scroll position (back/forward, reopened tab)
+  // fires no scroll event.
+  useEffect(syncStatusColor, [syncStatusColor]);
 
   return (
     <div
+      ref={scrollerRef}
+      onScroll={syncStatusColor}
       className="fixed inset-0 overflow-y-auto overflow-x-hidden text-white"
       style={{
         scrollSnapType: "y mandatory",
@@ -55,6 +78,8 @@ const CONTENT_OVERLAY: Record<ContentAnchor, string> = {
 
 interface SectionProps {
   bg: string;
+  /** Rendered colour of the section's top edge; the status bar follows it. */
+  statusColor: string;
   gradient?: string;
   /** Where the text sits, used to anchor the legibility halo. */
   contentAnchor?: ContentAnchor;
@@ -66,6 +91,7 @@ interface SectionProps {
 
 function Section({
   bg,
+  statusColor,
   gradient = "linear-gradient(to bottom, rgba(4,14,30,0.25) 0%, rgba(4,14,30,0.55) 50%, rgba(4,14,30,0.85) 100%)",
   contentAnchor = "bottom-left",
   children,
@@ -74,6 +100,7 @@ function Section({
 }: SectionProps) {
   return (
     <section
+      data-status-color={statusColor}
       className={`relative w-full h-screen overflow-hidden ${className}`}
       style={snap ? { scrollSnapAlign: "start", scrollSnapStop: "always" } : {}}
     >
@@ -161,33 +188,6 @@ function Headline({
   );
 }
 
-function ArrowLink({
-  href,
-  children,
-  width = 36,
-}: {
-  href: string;
-  children: ReactNode;
-  width?: number;
-}) {
-  return (
-    <Link href={href} className="inline-flex items-center gap-3 group">
-      <span className="text-xs tracking-[0.22em] uppercase text-white/90 group-hover:text-white transition-colors">
-        {children}
-      </span>
-      <span aria-hidden className="flex items-center gap-1">
-        <span
-          className="block h-[1px] bg-white/50 group-hover:bg-white transition-all duration-300"
-          style={{ width }}
-        />
-        <svg width="6" height="10" viewBox="0 0 6 10" fill="none" className="text-white/50 group-hover:text-white transition-colors">
-          <path d="M1 1l4 4-4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-    </Link>
-  );
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Sections
 // ─────────────────────────────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ function ArrowLink({
 function Hero() {
   const t = useTranslations("Landing");
   return (
-    <Section bg="/backgrounds/record-bg-10.svg" contentAnchor="bottom-left">
+    <Section bg="/backgrounds/record-bg-10.svg" statusColor={HERO_STATUS_COLOR} contentAnchor="bottom-left">
       <div className="absolute top-[calc(env(safe-area-inset-top)+1.25rem)] left-6 z-10">
         <motion.span
           initial={{ opacity: 0 }}
@@ -222,16 +222,44 @@ function Hero() {
         </Reveal>
         <Reveal delay={0.3}>
           <div className="mt-9">
-            <ArrowLink href="/" width={48}>{t("heroCta")}</ArrowLink>
+            <StartOptions align="start" />
           </div>
         </Reveal>
-        <Reveal delay={0.45}>
-          <p className="text-[10px] tracking-[0.22em] uppercase text-white/40 mt-7">
-            {t("heroFootnote")}
-          </p>
-        </Reveal>
       </div>
+
+      <ScrollHint />
     </Section>
+  );
+}
+
+/** Bouncing chevron at the foot of the first screen; tapping it moves on. */
+function ScrollHint() {
+  const t = useTranslations("Landing");
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.button
+      type="button"
+      aria-label={t("scrollHint")}
+      onClick={(e) =>
+        e.currentTarget.closest("section")?.nextElementSibling?.scrollIntoView({ behavior: "smooth" })
+      }
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay: 1.2, duration: 0.8 }}
+      className="absolute left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-10 p-3 text-white/60 hover:text-white transition-colors"
+    >
+      <motion.svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden
+        animate={reduceMotion ? undefined : { y: [0, 6, 0] }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </motion.svg>
+    </motion.button>
   );
 }
 
@@ -239,7 +267,7 @@ function Premise() {
   const t = useTranslations("Landing");
   return (
     <Section
-      bg="/backgrounds/record-bg-11.svg"
+      bg="/backgrounds/record-bg-11.svg" statusColor="#12393d"
       gradient="linear-gradient(to bottom, rgba(4,14,30,0.55) 0%, rgba(4,14,30,0.75) 100%)"
       contentAnchor="center"
     >
@@ -273,7 +301,7 @@ function ThreeMovements() {
   ];
 
   return (
-    <Section bg="/backgrounds/record-bg-night-2.svg" contentAnchor="left">
+    <Section bg="/backgrounds/record-bg-night-2.svg" statusColor="#365e8f" contentAnchor="left">
       <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
         <Reveal>
           <Eyebrow>{t("movementsEyebrow")}</Eyebrow>
@@ -324,7 +352,7 @@ function ThreeMovements() {
 function Atlas() {
   const t = useTranslations("Landing");
   return (
-    <Section bg="/backgrounds/record-bg-7.svg" contentAnchor="left">
+    <Section bg="/backgrounds/record-bg-7.svg" statusColor="#6f8e98" contentAnchor="left">
       <div className="flex-1 flex flex-col justify-center px-8 max-w-2xl">
         <Reveal>
           <Eyebrow>{t("atlasEyebrow")}</Eyebrow>
@@ -472,7 +500,7 @@ function FloatingCollectionCards() {
 function FellowTravelers() {
   const t = useTranslations("Landing");
   return (
-    <Section bg="/backgrounds/record-bg-1.svg" contentAnchor="left">
+    <Section bg="/backgrounds/record-bg-1.svg" statusColor="#9ca6b1" contentAnchor="left">
       <div className="flex-1 flex flex-col px-8 max-w-2xl pb-[4vh]">
         {/* push everything to the bottom third of the section */}
         <div className="flex-1" />
@@ -656,11 +684,58 @@ function FloatingBadges() {
   );
 }
 
+/** Sideload build of the Android TWA wrapper (android/ → `dist/`, copied here). */
+const ANDROID_APK_URL = "/downloads/plumes.apk";
+
+/** The two ways in, shown in the hero and again at the end. */
+/**
+ * Safari on the Mac, or any browser on iPhone/iPad (all WebKit, and none of
+ * them can install an APK). iPadOS reports itself as a Mac, hence the
+ * touch-point check.
+ */
+function isAppleWebKit(): boolean {
+  const ua = navigator.userAgent;
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(ua);
+  return iOS || safari;
+}
+
+const noSubscribe = () => () => {};
+
+function StartOptions({ align }: { align: "start" | "center" }) {
+  const t = useTranslations("Landing");
+  // Server and first client render show the button; it drops out right after
+  // hydration on Apple WebKit (the buttons are still fading in by then).
+  const showAndroid = !useSyncExternalStore(noSubscribe, isAppleWebKit, () => false);
+  const button =
+    "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs tracking-[0.22em] uppercase transition-colors";
+  return (
+    <div className={`flex flex-wrap gap-3 ${align === "center" ? "justify-center" : "justify-start"}`}>
+      <Link href="/" className={`${button} bg-white text-[#0a1a33] hover:bg-white/85`}>
+        {t("ctaBrowser")}
+      </Link>
+      {showAndroid && (
+        <a
+          href={ANDROID_APK_URL}
+          download="plumes.apk"
+          type="application/vnd.android.package-archive"
+          className={`${button} border border-white/30 text-white/85 hover:text-white hover:border-white/60`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {t("androidDownload")}
+        </a>
+      )}
+    </div>
+  );
+}
+
 function Closing() {
   const t = useTranslations("Landing");
   return (
     <Section
-      bg="/backgrounds/record-bg-8.svg"
+      bg="/backgrounds/record-bg-8.svg" statusColor="#929da5"
       gradient="linear-gradient(to bottom, rgba(4,14,30,0.35) 0%, rgba(4,14,30,0.65) 60%, rgba(4,14,30,0.95) 100%)"
       contentAnchor="bottom-center"
     >
@@ -670,7 +745,7 @@ function Closing() {
         </Reveal>
         <Reveal delay={0.25}>
           <div className="mt-12">
-            <ArrowLink href="/" width={56}>{t("closingCta")}</ArrowLink>
+            <StartOptions align="center" />
           </div>
         </Reveal>
       </div>

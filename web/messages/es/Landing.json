@@ -1,8 +1,7 @@
 {
   "heroTitle": "Una guía de campo\ndel aire\nque te rodea",
-  "heroBody": "Un atlas de bolsillo del canto de las aves. Sal fuera, escucha y empieza a registrar a los viajeros que cruzan tu mundo.",
-  "heroCta": "Sal al campo",
-  "heroFootnote": "Gratis · en tu navegador · sin instalar nada",
+  "heroBody": "Un atlas de bolsillo gratuito del canto de las aves. Sal fuera, escucha y empieza a registrar a los viajeros que cruzan tu mundo.",
+  "ctaBrowser": "Abrir en el navegador",
   "premise": "El cielo sobre ti está lleno de desconocidos.",
   "movementsEyebrow": "Tres movimientos",
   "listenTitle": "Escucha.",
@@ -24,7 +23,8 @@
   "travelersTitle": "No estás solo\nen el campo",
   "travelersBody": "Gana distinciones por el camino y comparte tu censo con tus amigos. Comparad hallazgos cada semana: una competición silenciosa de paciencia, distancia y suerte.",
   "closingTitle": "El primer encuentro\nes el más difícil\nde olvidar",
-  "closingCta": "Empezar",
+  "androidDownload": "Descargar para Android",
+  "scrollHint": "Desplázate hacia abajo",
   "madeIn": "Hecho en Madrid",
   "credits": "Créditos",
   "book": "Descubre el libro"
