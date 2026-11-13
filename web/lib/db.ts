@@ -9,6 +9,7 @@ export type RarityTier =
   | "epic"
   | "legendary"
   | "captive"
+  | "unconfirmed"
   | "unknown";
 
 export interface Sighting {

@@ -4,7 +4,7 @@ import { db, getMeta, setMeta, type RarityTier, type Sighting, type Species } fr
 import { fetchSpeciesEnrichment, fetchSpeciesList } from "./api";
 import { gridCell, week48 } from "./geo";
 import { reverseGeocode } from "./reverseGeocode";
-import { tierFromProbability } from "./rarity";
+import { isAlwaysCaptive, isDomesticSpecies, RANGE_RADIUS_KM, resolveTier } from "./rarity";
 import {
   buildContext,
   reconcileBadges,
@@ -73,18 +73,40 @@ async function getProbabilityFor(
   return hit?.probability;
 }
 
-async function fetchExoticCategory(
+/** eBird nearby evidence: majority exotic tag and number of recent nearby reports. */
+async function fetchNearbyStatus(
   speciesCode: string,
   lat: number,
   lon: number,
-): Promise<"N" | "P" | "X" | null> {
+): Promise<{ exoticCategory: "N" | "P" | "X" | null; reports: number | null }> {
   try {
     const res = await fetch(
       `/api/ebird/exotic?speciesCode=${encodeURIComponent(speciesCode)}&lat=${lat}&lon=${lon}`,
     );
+    if (!res.ok) return { exoticCategory: null, reports: null };
+    const data = await res.json();
+    return {
+      exoticCategory: (data.exoticCategory as "N" | "P" | "X" | null) ?? null,
+      reports: typeof data.reports === "number" ? data.reports : null,
+    };
+  } catch {
+    return { exoticCategory: null, reports: null };
+  }
+}
+
+/** GBIF records of the species within RANGE_RADIUS_KM; null if unavailable. */
+async function fetchRangeRecords(
+  scientificName: string,
+  lat: number,
+  lon: number,
+): Promise<number | null> {
+  try {
+    const res = await fetch(
+      `/api/gbif/range?scientific=${encodeURIComponent(scientificName)}&lat=${lat}&lon=${lon}&km=${RANGE_RADIUS_KM}`,
+    );
     if (!res.ok) return null;
     const data = await res.json();
-    return (data.exoticCategory as "N" | "P" | "X" | null) ?? null;
+    return typeof data.records === "number" ? data.records : null;
   } catch {
     return null;
   }
@@ -130,11 +152,13 @@ export async function saveSighting(args: {
     ).catch(() => ({ order: null, speciesCode: null })),
   ]);
 
-  // Determine exotic category at this location (null if unknown or no key).
-  const exoticCategory: "N" | "P" | "X" | null =
-    args.lat != null && args.lon != null && taxonomyRes.speciesCode
-      ? await fetchExoticCategory(taxonomyRes.speciesCode, args.lat, args.lon)
-      : null;
+  // eBird nearby evidence (null/unknown when no GPS or species code). Domestic
+  // species skip it entirely so they can't earn Jailbreak/Naturalized/etc.
+  const nearby =
+    args.lat != null && args.lon != null && taxonomyRes.speciesCode && !isDomesticSpecies(args.scientificName)
+      ? await fetchNearbyStatus(taxonomyRes.speciesCode, args.lat, args.lon)
+      : { exoticCategory: null, reports: null };
+  const exoticCategory = nearby.exoticCategory;
 
   const sighting: Sighting = {
     scientificName: args.scientificName,
@@ -151,17 +175,40 @@ export async function saveSighting(args: {
   };
   await db().sightings.add(sighting);
 
-  // Derive rarity tier, but exotic (N/P/X) species must never land on
-  // "captive" — BirdNET often returns probability=0 for naturalized species
-  // it doesn't know are established locally (e.g. Egyptian Goose in Madrid).
-  const baseTier = tierFromProbability(probability);
+  // Rarity: BirdNET probability + eBird nearby evidence (see resolveTier). The
+  // first real tier sticks, but "unknown"/"unconfirmed" are re-evaluated on the
+  // next catch, and a stored "captive" is replaced for exotic (N/P/X) species.
   const storedTier = existing?.rarityTier;
-  const rarityTier: RarityTier =
-    storedTier && storedTier !== "unknown" && !(exoticCategory && storedTier === "captive")
+  const sticky =
+    storedTier &&
+    storedTier !== "unknown" &&
+    storedTier !== "unconfirmed" &&
+    !(exoticCategory && storedTier === "captive");
+  // Range check only when nothing else places the species here (not in BirdNET's
+  // list, no nearby eBird reports, not exotic) and the tier isn't already fixed.
+  const needsRange =
+    args.lat != null &&
+    args.lon != null &&
+    probability === undefined &&
+    !nearby.reports &&
+    !exoticCategory &&
+    !isAlwaysCaptive(args.scientificName) &&
+    !sticky;
+  const rangeRecords = needsRange
+    ? await fetchRangeRecords(args.scientificName, args.lat as number, args.lon as number)
+    : null;
+  const rarityTier: RarityTier = isAlwaysCaptive(args.scientificName)
+    ? "captive"
+    : sticky
       ? storedTier
-      : exoticCategory && baseTier === "captive"
-        ? "rare"   // N/P/X with no BirdNET probability → treat as rare
-        : baseTier;
+      : resolveTier({
+          scientificName: args.scientificName,
+          confidence: args.confidence,
+          probability,
+          reports: nearby.reports,
+          exoticCategory,
+          rangeRecords,
+        });
 
   let speciesRow: Species;
   let isNewSpecies = false;
@@ -189,11 +236,12 @@ export async function saveSighting(args: {
   }
   await db().species.put(speciesRow);
 
-  // Zoo species: probability=0 AND not classified as an exotic (N/P/X) species.
-  // N/P/X birds have their own badges; captive-only animals go here instead.
+  // Zoo species. N/P/X birds have their own badges; captive-only animals go here.
   // Track unique species (not sightings) so re-catching the same zoo bird
   // doesn't inflate the counter.
-  if (args.lat != null && probability === 0 && !exoticCategory) {
+  // Any captive-tier result (zero BirdNET probability, or far outside its natural
+  // range) counts, except domestic farm birds, which have Old MacDonald instead.
+  if (args.lat != null && rarityTier === "captive" && !isDomesticSpecies(args.scientificName)) {
     const zooSpecies = new Set((await getMeta<string[]>("zooSpecies")) ?? []);
     if (!zooSpecies.has(args.scientificName)) {
       zooSpecies.add(args.scientificName);

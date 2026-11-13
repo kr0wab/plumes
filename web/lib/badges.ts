@@ -1,5 +1,6 @@
 import { db, getMeta, setMeta, type Species } from "./db";
 import { getHomeLocation, haversineKm } from "./geo";
+import { isDomesticSpecies } from "./rarity";
 import { firebaseAuth } from "./firebase";
 import { getFollowing, syncMeta } from "./cloudSync";
 import type { StreakState } from "./streaks";
@@ -323,6 +324,15 @@ export const BADGES: BadgeDef[] = [
     description: "A captive bird far from its native range — impossible to find here in the wild.",
     condition: "Identify a species with no known wild occurrence at your location.",
     isEarned: (c) => c.introducedSpeciesCount >= 1,
+  },
+
+  {
+    id: "old_macdonald",
+    title: "Old MacDonald",
+    emoji: "🚜",
+    description: "This one lives on a farm. E-I-E-I-O.",
+    condition: "Identify a domestic species (chicken, peafowl, etc.).",
+    isEarned: (c) => c.species.some((sp) => isDomesticSpecies(sp.scientificName)),
   },
 
   // ── eBird exotic-species badges ────────────────────────────────────────────

@@ -483,7 +483,8 @@ export interface LeaderboardEntry {
 /**
  * Points awarded per sighting by rarity tier. Every sighting scores points;
  * first-ever catches of a species earn a ×2 multiplier on that sighting.
- * unknown/captive earn nothing (no-GPS or zoo birds).
+ * captive (zoo/domestic/out-of-range birds) earn 1, like common; unknown/unconfirmed
+ * earn nothing (no GPS or no evidence the bird is really there).
  */
 const TIER_POINTS: Record<string, number> = {
   common: 1,
@@ -492,7 +493,8 @@ const TIER_POINTS: Record<string, number> = {
   epic: 5,
   legendary: 10,
   unknown: 0,
-  captive: 0,
+  captive: 1,
+  unconfirmed: 0,
 };
 
 /** Most recent Monday 00:00 in the caller's local timezone. */

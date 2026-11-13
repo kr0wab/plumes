@@ -154,6 +154,11 @@
     "description": "Un ave en cautividad lejos de su área de distribución: imposible encontrarla aquí en libertad.",
     "condition": "Identifica una especie sin presencia silvestre conocida en tu ubicación."
   },
+  "old_macdonald": {
+    "title": "El viejo MacDonald",
+    "description": "Este vive en una granja. ¡I-A-I-A-O!",
+    "condition": "Identifica una especie doméstica (gallina, pavo real, etc.)."
+  },
   "adopted_local": {
     "title": "Vecino de adopción",
     "description": "Una especie naturalizada: introducida hace mucho, ahora aquí está como en casa.",

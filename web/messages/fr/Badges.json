@@ -154,6 +154,11 @@
     "description": "Un oiseau captif loin de son aire de répartition — impossible à trouver ici à l'état sauvage.",
     "condition": "Identifie une espèce sans présence sauvage connue à ton emplacement."
   },
+  "old_macdonald": {
+    "title": "Old MacDonald",
+    "description": "Celui-ci vit à la ferme. I-A-I-A-O.",
+    "condition": "Identifiez une espèce domestique (poule, paon, etc.)."
+  },
   "adopted_local": {
     "title": "Résident d'adoption",
     "description": "Une espèce naturalisée — introduite il y a longtemps, aujourd'hui parfaitement chez elle ici.",
