@@ -154,6 +154,11 @@
     "description": "A captive bird far from its native range — impossible to find here in the wild.",
     "condition": "Identify a species with no known wild occurrence at your location."
   },
+  "old_macdonald": {
+    "title": "Old MacDonald",
+    "description": "This one lives on a farm. E-I-E-I-O.",
+    "condition": "Identify a domestic species (chicken, peafowl, etc.)."
+  },
   "adopted_local": {
     "title": "Adopted Local",
     "description": "A naturalized species — introduced long ago, now fully at home here.",

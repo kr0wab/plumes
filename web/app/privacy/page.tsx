@@ -62,6 +62,7 @@ export default async function PrivacyPage() {
             <li><Pill>BirdNET</Pill> {t("thirdBirdnet")}</li>
             <li><Pill>eBird</Pill> {t("thirdEbird")}</li>
             <li><Pill>xeno-canto</Pill> {t("thirdXenocanto")}</li>
+            <li><Pill>GBIF</Pill> {t("thirdGbif")}</li>
             <li><Pill>Wikipedia</Pill> {t("thirdWikipedia")}</li>
             <li><Pill>OpenStreetMap / Nominatim</Pill> {t("thirdOsm")}</li>
             <li><Pill>Vercel</Pill> {t("thirdVercel")}</li>

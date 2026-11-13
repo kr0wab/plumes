@@ -13,6 +13,7 @@
   "thirdBirdnet": "Cornell Lab of Ornithology — identification audio",
   "thirdEbird": "Cornell Lab of Ornithology — données régionales sur les espèces",
   "thirdXenocanto": "Enregistrements de chants d’oiseaux",
+  "thirdGbif": "Global Biodiversity Information Facility — vérifie si une espèce est signalée près du lieu d’un enregistrement",
   "thirdWikipedia": "Descriptions et images des espèces",
   "thirdOsm": "Géocodage inversé (position → nom de la ville)",
   "thirdVercel": "Hébergement et statistiques anonymes",

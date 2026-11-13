@@ -58,6 +58,7 @@ export default async function CreditsPage() {
 
           <CreditSection title={t("birdData")}>
             <p>eBird — Cornell Lab of Ornithology</p>
+            <p>GBIF — Global Biodiversity Information Facility</p>
             <p>xeno-canto</p>
           </CreditSection>
 

@@ -51,6 +51,7 @@ export const BADGE_SVGS: Partial<Record<string, string>> = {
   "under_review":      "/badges/under-review.svg",
   "adopted_local":     "/badges/adopted-local.svg",
   "jailbreak":         "/badges/jailbreak.svg",
+  "old_macdonald":     "/badges/old-mac-donald.svg",
   "mockingbird":       "/badges/mockingbird.svg",
   "woody":             "/badges/woody-woodpecker.svg",
   "meep_meep":         "/badges/meep-meep.svg",
