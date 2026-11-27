@@ -2,7 +2,9 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+import { noopSubscribe } from "@/lib/clientValue";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
@@ -62,17 +64,17 @@ export function BirdDetailClient({ params, initial }: Props) {
   const speciesName = useSpeciesName();
   const format = useFormatter();
   const tierLabel = useTierLabel();
-  const [nearbyParams, setNearbyParams] = useState<URLSearchParams | null>(null);
+  // Query string, read on the client only (null on the server and during hydration).
+  const search = useSyncExternalStore(noopSubscribe, () => window.location.search, () => null);
+  const nearbyParams = useMemo(() => (search == null ? null : new URLSearchParams(search)), [search]);
+  const canLocate = useSyncExternalStore(noopSubscribe, () => "geolocation" in navigator, () => true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [nearbyHotspots, setNearbyHotspots] = useState<NearbyHotspot[]>([]);
-  const [nearbyLoading, setNearbyLoading] = useState(true);
-  useEffect(() => {
-    setNearbyParams(new URLSearchParams(window.location.search));
-  }, []);
+  const [nearbyDone, setNearbyDone] = useState(false);
+  const nearbyLoading = canLocate && !nearbyDone;
 
   const fromNearby = nearbyParams?.get("from") === "nearby";
   const fromAlbum = nearbyParams?.get("from") === "album";
-  const fromOutside = fromNearby || fromAlbum;
 
   const nearbyLocName = nearbyParams?.get("locName") ?? undefined;
   const nearbyObsDt = nearbyParams?.get("obsDt") ?? undefined;
@@ -113,7 +115,7 @@ export function BirdDetailClient({ params, initial }: Props) {
 
   // Fetch nearby hotspots for this species (requires geolocation).
   useEffect(() => {
-    if (!navigator.geolocation) { setNearbyLoading(false); return; }
+    if (!canLocate) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
@@ -123,26 +125,32 @@ export function BirdDetailClient({ params, initial }: Props) {
           .then((r) => r.json())
           .then((data) => { if (Array.isArray(data)) setNearbyHotspots(data); })
           .catch(() => {})
-          .finally(() => setNearbyLoading(false));
+          .finally(() => setNearbyDone(true));
       },
-      () => setNearbyLoading(false),
+      () => setNearbyDone(true),
       { maximumAge: 300_000 },
     );
-  }, [scientificName]);
+  }, [scientificName, canLocate]);
 
   // Fetch enrichment whenever the species isn't in local DB — covers visitors
   // arriving from a shared link (no `?from=…`) as well as the nearby/album
   // flows. `undefined` = loaded-but-not-found; `null` = still loading.
-  const [enrichment, setEnrichment] = useState<Enrichment | null | undefined>(undefined);
+  const needsEnrichment = species === undefined; // loaded, and not in the local DB
+  const enrichmentKey = `${scientificName}|${locale}`;
+  const [fetchedEnrichment, setFetchedEnrichment] = useState<{ key: string; data: Enrichment | undefined } | null>(null);
+  const enrichment: Enrichment | null | undefined = !needsEnrichment
+    ? undefined
+    : fetchedEnrichment?.key === enrichmentKey
+      ? fetchedEnrichment.data
+      : null;
   useEffect(() => {
-    if (species === null) return;       // local DB still loading
-    if (species !== undefined) return;  // we have it locally, no fetch needed
-    setEnrichment(null);                // mark as loading
+    if (!needsEnrichment) return;
+    const key = `${scientificName}|${locale}`;
     fetch(`/api/species?scientific=${encodeURIComponent(scientificName)}&locale=${locale}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setEnrichment(data ?? undefined))
-      .catch(() => setEnrichment(undefined));
-  }, [species, scientificName, locale]);
+      .then((data) => setFetchedEnrichment({ key, data: data ?? undefined }))
+      .catch(() => setFetchedEnrichment({ key, data: undefined }));
+  }, [needsEnrichment, scientificName, locale]);
 
   const imageUrl = species?.imageUrl ?? nearbyImageUrl ?? enrichment?.imageUrl ?? initial?.imageUrl ?? null;
   // A caught species stores its Wikipedia text in English; when the server

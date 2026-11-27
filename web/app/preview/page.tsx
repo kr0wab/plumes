@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useDevUnlocked } from "@/lib/devMode";
 import { CelebrationModal, type CaughtBird, type CelebrationData } from "@/components/CelebrationModal";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
 import { SECRET_BADGES } from "@/lib/nonBirds";
@@ -51,6 +53,12 @@ const BASE_NON_BIRDS: Array<{ scientificName: string; commonName: string; badgeI
 
 export default function PreviewPage() {
   const t = useTranslations("Preview");
+  const router = useRouter();
+  const [devUnlocked] = useDevUnlocked();
+  // Internal test page: send regular users back home.
+  useEffect(() => {
+    if (devUnlocked === false) router.replace("/");
+  }, [devUnlocked, router]);
   const [active, setActive] = useState<CelebrationData | null>(null);
   const [birds, setBirds] = useState<CaughtBird[]>([]);
   const [exoticBirds, setExoticBirds] = useState<CaughtBird[]>([]);

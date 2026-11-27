@@ -17,7 +17,7 @@
  *   node --env-file=.env.local scripts/backfill-weekly-scores.mjs --write   # writes them
  *
  * The week runs from Monday 00:00 in TIME_ZONE, matching what users' devices
- * compute in that zone (see currentWeekKey in lib/cloudSync.ts).
+ * compute in that zone (see weekKey in lib/weeklyScore.ts).
  */
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -25,8 +25,8 @@ import { getFirestore } from "firebase-admin/firestore";
 const TIME_ZONE = process.env.PLUMES_TIME_ZONE ?? "Europe/Madrid";
 const WRITE = process.argv.includes("--write");
 
-// Keep in sync with TIER_POINTS in lib/cloudSync.ts.
-const TIER_POINTS = { common: 1, uncommon: 2, rare: 3, epic: 5, legendary: 10, unknown: 0, captive: 0 };
+// Keep in sync with TIER_POINTS in lib/weeklyScore.ts.
+const TIER_POINTS = { common: 1, uncommon: 2, rare: 3, epic: 5, legendary: 10, unknown: 0, captive: 1, unconfirmed: 0 };
 
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? process.env.GOOGLE_CLOUD_PROJECT;
 if (!projectId) {
@@ -63,7 +63,7 @@ function currentWeek() {
   return { cutoffISO: zonedMidnightUTC(y, m, d, TIME_ZONE).toISOString(), weekKey: `${y}-${pad(m)}-${pad(d)}` };
 }
 
-/** Same scoring as computeOwnWeeklyScore in lib/cloudSync.ts. */
+/** Same scoring as scoreWeek in lib/weeklyScore.ts. */
 async function scoreFor(db, uid, cutoffISO) {
   const [sightingsSnap, speciesSnap] = await Promise.all([
     db.collection(`users/${uid}/sightings`).where("recordedAt", ">=", cutoffISO).orderBy("recordedAt", "asc").get(),

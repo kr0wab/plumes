@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { isLocale } from "@/i18n/config";
+import { SITE_URL } from "@/lib/site";
 import { getSpeciesName } from "@/lib/speciesNames";
 
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ async function fetchWikipedia(query: string, lang = "en"): Promise<WikipediaSumm
   const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
   const res = await fetch(url, {
     headers: {
-      "user-agent": "plumes/0.1 (local dev)",
+      "user-agent": `plumes (${SITE_URL})`,
       accept: "application/json",
     },
   });
@@ -48,7 +49,7 @@ async function fetchXenoCanto(scientific: string): Promise<string | null> {
   )}&key=${encodeURIComponent(key)}`;
   try {
     const res = await fetch(url, {
-      headers: { "user-agent": "plumes/0.1 (local dev)" },
+      headers: { "user-agent": `plumes (${SITE_URL})` },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as XenoCantoResponse;

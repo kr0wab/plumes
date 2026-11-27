@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -27,6 +27,7 @@ import { SECRET_BADGES } from "@/lib/nonBirds";
 import { useDevMode } from "@/lib/devMode";
 import { isConfident } from "@/lib/thresholds";
 import { usePageCanvas } from "@/lib/usePageCanvas";
+import { noopSubscribe } from "@/lib/clientValue";
 import { glassCard } from "@/lib/ui";
 import { onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase";
@@ -140,13 +141,12 @@ export default function HomePage() {
 
   // Onboarding state — null = not yet checked (SSR-safe), false = show, true = skip.
   // Rendered inline as an overlay; no navigation involved.
-  const [onboarded, setOnboarded] = useState<boolean | null>(null);
-  useEffect(() => {
-    setOnboarded(localStorage.getItem("plumes_onboarded") === "1");
-  }, []);
+  const storedOnboarded = useSyncExternalStore(noopSubscribe, readOnboarded, () => null);
+  const [justOnboarded, setJustOnboarded] = useState(false);
+  const onboarded = justOnboarded || storedOnboarded;
   const completeOnboarding = useCallback(() => {
     localStorage.setItem("plumes_onboarded", "1");
-    setOnboarded(true);
+    setJustOnboarded(true);
   }, []);
 
   // Once per visit when signed in: keep this week's leaderboard score current
@@ -531,17 +531,28 @@ const NIGHT_BACKDROPS: Array<{ src: string; bg: string }> = [
  * Random selection happens in useEffect (client-only) to avoid SSR/CSR
  * hydration mismatch.
  */
-function RandomRecordBackdrop({ yieldCanvas = false }: { yieldCanvas?: boolean }) {
-  const [pick, setPick] = useState<(typeof BACKDROPS)[number] | null>(null);
-  usePageCanvas(yieldCanvas ? null : pick?.bg ?? null);
+function pickBackdrop(): (typeof BACKDROPS)[number] {
+  const hour = new Date().getHours();
+  const isNight = hour >= 22 || hour < 6;
+  const pool = isNight ? NIGHT_BACKDROPS : BACKDROPS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
-  useEffect(() => {
-    const hour = new Date().getHours();
-    const isNight = hour >= 22 || hour < 6;
-    const pool = isNight ? NIGHT_BACKDROPS : BACKDROPS;
-    const choice = pool[Math.floor(Math.random() * pool.length)];
-    setPick(choice);
-  }, []);
+function readOnboarded(): boolean {
+  try {
+    return localStorage.getItem("plumes_onboarded") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function RandomRecordBackdrop({ yieldCanvas = false }: { yieldCanvas?: boolean }) {
+  // Picked once per mount; only shown after hydration (the server renders
+  // nothing), so the random choice can't cause a hydration mismatch.
+  const [choice] = useState(pickBackdrop);
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const pick = hydrated ? choice : null;
+  usePageCanvas(yieldCanvas ? null : pick?.bg ?? null);
 
   if (!pick) return null;
   return (

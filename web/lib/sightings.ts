@@ -1,7 +1,7 @@
 "use client";
 
-import { db, getMeta, setMeta, type RarityTier, type Sighting, type Species } from "./db";
-import { fetchSpeciesEnrichment, fetchSpeciesList } from "./api";
+import { db, getMeta, requestPersistentStorage, setMeta, type RarityTier, type Sighting, type Species } from "./db";
+import { ENRICH_TIMEOUT_MS, fetchSpeciesEnrichment, fetchSpeciesList } from "./api";
 import { gridCell, week48 } from "./geo";
 import { reverseGeocode } from "./reverseGeocode";
 import { isAlwaysCaptive, isDomesticSpecies, RANGE_RADIUS_KM, resolveTier } from "./rarity";
@@ -82,6 +82,7 @@ async function fetchNearbyStatus(
   try {
     const res = await fetch(
       `/api/ebird/exotic?speciesCode=${encodeURIComponent(speciesCode)}&lat=${lat}&lon=${lon}`,
+      { signal: AbortSignal.timeout(ENRICH_TIMEOUT_MS) },
     );
     if (!res.ok) return { exoticCategory: null, reports: null };
     const data = await res.json();
@@ -103,6 +104,7 @@ async function fetchRangeRecords(
   try {
     const res = await fetch(
       `/api/gbif/range?scientific=${encodeURIComponent(scientificName)}&lat=${lat}&lon=${lon}&km=${RANGE_RADIUS_KM}`,
+      { signal: AbortSignal.timeout(ENRICH_TIMEOUT_MS) },
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -142,12 +144,50 @@ export async function saveSighting(args: {
     };
   }
 
-  const { city, country } = await reverseGeocode(args.lat, args.lon);
+  // Save the catch before any network lookup, so a slow connection or a closed
+  // tab can't lose it. The provisional species row ("unknown" tier, no photo)
+  // is filled in below and re-evaluated on the next catch if enrichment fails.
+  const sighting: Sighting = {
+    scientificName: args.scientificName,
+    commonName: args.commonName,
+    confidence: args.confidence,
+    lat: args.lat,
+    lon: args.lon,
+    city: null,
+    country: null,
+    recordedAt: args.recordedAt,
+    audioBlob: args.audioBlob,
+    durationSec: args.durationSec,
+    exoticCategory: null,
+  };
+  const { existing, sightingId } = await db().transaction("rw", db().sightings, db().species, async () => {
+    const existing = await db().species.get(args.scientificName);
+    const sightingId = await db().sightings.add(sighting);
+    await db().species.put(
+      existing
+        ? { ...existing, totalCaught: existing.totalCaught + 1 }
+        : {
+            scientificName: args.scientificName,
+            commonName: args.commonName,
+            imageUrl: null,
+            imageAttribution: null,
+            summary: null,
+            sampleCallUrl: null,
+            rarityTier: "unknown",
+            firstCaughtAt: args.recordedAt,
+            totalCaught: 1,
+          },
+    );
+    return { existing, sightingId };
+  });
+  requestPersistentStorage();
 
-  const existing = await db().species.get(args.scientificName);
-  const [probability, taxonomyRes] = await Promise.all([
+  const [{ city, country }, probability, taxonomyRes] = await Promise.all([
+    reverseGeocode(args.lat, args.lon),
     getProbabilityFor(args.scientificName, args.lat, args.lon, args.recordedAt),
-    fetch(`/api/ebird/taxonomy?scientific=${encodeURIComponent(args.scientificName)}`).then(
+    fetch(`/api/ebird/taxonomy?scientific=${encodeURIComponent(args.scientificName)}`, {
+      signal: AbortSignal.timeout(ENRICH_TIMEOUT_MS),
+    }).then(
       (r) => r.ok ? r.json() : { order: null, speciesCode: null },
     ).catch(() => ({ order: null, speciesCode: null })),
   ]);
@@ -160,20 +200,8 @@ export async function saveSighting(args: {
       : { exoticCategory: null, reports: null };
   const exoticCategory = nearby.exoticCategory;
 
-  const sighting: Sighting = {
-    scientificName: args.scientificName,
-    commonName: args.commonName,
-    confidence: args.confidence,
-    lat: args.lat,
-    lon: args.lon,
-    city,
-    country,
-    recordedAt: args.recordedAt,
-    audioBlob: args.audioBlob,
-    durationSec: args.durationSec,
-    exoticCategory,
-  };
-  await db().sightings.add(sighting);
+  Object.assign(sighting, { city, country, exoticCategory });
+  await db().sightings.update(sightingId, { city, country, exoticCategory });
 
   // Rarity: BirdNET probability + eBird nearby evidence (see resolveTier). The
   // first real tier sticks, but "unknown"/"unconfirmed" are re-evaluated on the
@@ -281,7 +309,7 @@ export async function saveSighting(args: {
       }).catch(() => {});
     });
     // Friends can't read sightings, so the leaderboard shows the score we publish.
-    publishWeeklyScore(fbUser.uid).catch((e) => console.warn("[cloudSync] weekly score publish failed", e));
+    publishWeeklyScore(fbUser.uid, { force: true }).catch((e) => console.warn("[cloudSync] weekly score publish failed", e));
   }
   // Sync any newly earned badges and the updated streak.
   if (newBadgeIds.length > 0) {

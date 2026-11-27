@@ -115,3 +115,13 @@ body {
     }
   }
 }
+
+/* Pinch-zoom is allowed (accessibility), so iOS would also zoom in when a
+   text field under 16px gets focus. Keep form text at 16px on touch screens. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

@@ -21,14 +21,17 @@ export default function FriendsPage() {
   const t = useTranslations("Friends");
 
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [friends, setFriends] = useState<FollowEntry[] | null>(null);
+  // Friends list tagged with the account it was loaded for, so signing out or
+  // switching accounts never shows the previous list.
+  const [loaded, setLoaded] = useState<{ uid: string; list: FollowEntry[] } | null>(null);
+  const friends = user && loaded?.uid === user.uid ? loaded.list : null;
 
   useEffect(() => {
     return onAuthStateChanged(firebaseAuth(), setUser);
   }, []);
 
   useEffect(() => {
-    if (!user) { setFriends(null); return; }
+    if (!user) return;
     (async () => {
       try {
         const list = await getFollowing(user.uid);
@@ -40,9 +43,9 @@ export default function FriendsPage() {
               : f;
           }),
         );
-        setFriends(fresh);
+        setLoaded({ uid: user.uid, list: fresh });
       } catch {
-        setFriends([]);
+        setLoaded({ uid: user.uid, list: [] });
       }
     })();
   }, [user]);
@@ -62,7 +65,7 @@ export default function FriendsPage() {
   async function handleUnfollow(targetUid: string) {
     if (!user) return;
     await unfollowUser(user.uid, targetUid);
-    setFriends((prev) => prev?.filter((f) => f.uid !== targetUid) ?? null);
+    setLoaded((prev) => (prev ? { ...prev, list: prev.list.filter((f) => f.uid !== targetUid) } : prev));
   }
 
   return (

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getTaxonomy } from "@/lib/ebirdTaxonomy";
 import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
@@ -12,13 +13,6 @@ interface EBirdObs {
   lng: number;
   obsDt: string;
   howMany?: number;
-}
-
-interface TaxEntry {
-  sciName: string;
-  comName: string;
-  speciesCode: string;
-  order: string;
 }
 
 export interface OrderHotspot {
@@ -51,16 +45,10 @@ export async function GET(request: Request) {
   const key = process.env.EBIRD_API_KEY;
   if (!key) return NextResponse.json({ error: "eBird API key not configured" }, { status: 500 });
 
-  // Fetch taxonomy to build a set of speciesCodes for the requested orders
-  const taxRes = await fetch(`${EBIRD_BASE}/ref/taxonomy/ebird?fmt=json`, {
-    headers: { "X-eBirdApiToken": key },
-    next: { revalidate: 86400 },
-  });
-  if (!taxRes.ok) return NextResponse.json([], { status: 200 });
-
-  const taxonomy: TaxEntry[] = await taxRes.json();
-  const validCodes = new Set(taxonomy.filter((t) => orders.has(t.order)).map((t) => t.speciesCode));
-  const codeToName = new Map(taxonomy.map((t) => [t.speciesCode, t.comName]));
+  // Species codes for the requested orders, from the cached taxonomy.
+  const taxonomy = await getTaxonomy();
+  if (!taxonomy) return NextResponse.json([]);
+  const validCodes = new Set(taxonomy.entries.filter((t) => orders.has(t.order)).map((t) => t.speciesCode));
 
   // Fetch all recent nearby observations (all species)
   const obsUrl = new URL(`${EBIRD_BASE}/data/obs/geo/recent`);
@@ -80,7 +68,7 @@ export async function GET(request: Request) {
   const byLoc = new Map<string, OrderHotspot>();
   for (const o of obs) {
     if (!validCodes.has(o.speciesCode) || !o.locId || o.lat == null || o.lng == null) continue;
-    const comName = codeToName.get(o.speciesCode) ?? o.comName;
+    const comName = taxonomy.byCode.get(o.speciesCode)?.comName ?? o.comName;
     const existing = byLoc.get(o.locId);
     if (existing) {
       existing.count += o.howMany ?? 1;
@@ -101,6 +89,6 @@ export async function GET(request: Request) {
 
   const hotspots = Array.from(byLoc.values()).sort((a, b) => b.count - a.count);
   return NextResponse.json(hotspots, {
-    headers: { "cache-control": "public, max-age=3600" },
+    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
   });
 }

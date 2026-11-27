@@ -3,12 +3,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useCallback } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useTranslations } from "next-intl";
 
 import { db, type Species } from "@/lib/db";
-import { backfillTaxonomy } from "@/lib/taxonomyBackfill";
+import { backfillEnrichment, backfillTaxonomy } from "@/lib/taxonomyBackfill";
 import { TIER_STYLES, TIER_ORDER, tierFromProbability } from "@/lib/rarity";
 import { useOrderLabel, useTierLabel } from "@/lib/i18nText";
 import { getCachedSpeciesList } from "@/lib/sightings";
@@ -52,6 +52,9 @@ const GEO_HELP_KEYS = {
   unsupported: "geoUnsupported",
 } as const satisfies Record<GeoErrorKind, string>;
 
+/** Stable empty album, so derived entries don't change identity each render. */
+const NO_ENTRIES: AlbumEntry[] = [];
+
 export default function CollectionPage() {
   usePageCanvas("#5e9156");
   const t = useTranslations("Collection");
@@ -61,8 +64,7 @@ export default function CollectionPage() {
   type ResolvedLocation = { city: string | null; country: string | null; countryCode: string | null };
 
   const [albumSource, setAlbumSource] = useState<"local" | "home">("local");
-  const [albumEntries, setAlbumEntries] = useState<AlbumEntry[] | null>(null);
-  const [albumLoading, setAlbumLoading] = useState(false);
+  const [albumEntriesState, setAlbumEntries] = useState<AlbumEntry[] | null>(null);
   const [albumLocation, setAlbumLocation] = useState<ResolvedLocation | null>(null);
   // Persists local location so the "other" row is still labelled when on Home.
   const [localLocation, setLocalLocation] = useState<ResolvedLocation | null>(null);
@@ -100,13 +102,18 @@ export default function CollectionPage() {
     setAlbumSource(src);
     setAlbumEntries(null);
     setAlbumLocation(null);
-    setAlbumLoading(false);
+
     setSourceExpanded(false);
   }
 
+  // The home album is empty until a home location is set; otherwise the album
+  // effect below fills the entries once the home location has been read.
+  const albumEntries = albumSource === "home" && homeLocation === null ? NO_ENTRIES : albumEntriesState;
+  const albumLoading = albumEntries === null && homeLocation !== undefined;
+
   const allSpecies = useLiveQuery(() => db().species.toArray(), []);
 
-  useEffect(() => { backfillTaxonomy(); }, []);
+  useEffect(() => { backfillTaxonomy(); backfillEnrichment(); }, []);
   useEffect(() => { getOrderMap(); }, []);
 
   // Fetch BirdNET species list for the album.
@@ -116,10 +123,10 @@ export default function CollectionPage() {
     if (albumEntries !== null) return;
     if (homeLocation === undefined) return; // IndexedDB not read yet
 
-    setAlbumLoading(true);
+
 
     function fetchAlbum(lat: number, lng: number, isLocal: boolean) {
-      fetch(`/api/reverse-geocode?lat=${lat}&lon=${lng}`)
+      fetch(`/api/reverse-geocode?lat=${lat.toFixed(2)}&lon=${lng.toFixed(2)}`)
         .then((r) => r.json())
         .then((d) => {
           const loc = { city: d.city ?? null, country: d.country ?? null, countryCode: d.countryCode ?? null };
@@ -134,23 +141,19 @@ export default function CollectionPage() {
             a.commonName.localeCompare(b.commonName),
           );
           setAlbumEntries(sorted);
-          setAlbumLoading(false);
+
           getOrderMap().then((orderMap) => {
             setAlbumEntries((prev) =>
               prev ? prev.map((e) => ({ ...e, order: orderMap[e.scientificName] })) : prev,
             );
           });
         })
-        .catch(() => { setAlbumEntries([]); setAlbumLoading(false); });
+        .catch(() => { setAlbumEntries([]); });
     }
 
     if (albumSource === "home") {
-      if (homeLocation) {
-        fetchAlbum(homeLocation.lat, homeLocation.lon, false);
-      } else {
-        setAlbumEntries([]);
-        setAlbumLoading(false);
-      }
+      // No home location: albumEntries is derived as [] above, nothing to fetch.
+      if (homeLocation) fetchAlbum(homeLocation.lat, homeLocation.lon, false);
     } else {
       // Local source: compare with home to decide whether to show switcher.
       navigator.geolocation.getCurrentPosition(
@@ -167,7 +170,7 @@ export default function CollectionPage() {
             fetchAlbum(lat, lng, true);
           }
         },
-        (err) => { setAlbumGeoError(geoErrorKind(err)); setAlbumEntries([]); setAlbumLoading(false); },
+        (err) => { setAlbumGeoError(geoErrorKind(err)); setAlbumEntries([]); },
         { maximumAge: 300_000 },
       );
     }
@@ -528,11 +531,14 @@ function VirtualAlbumGrid({
   isPending: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const offsetRef = useRef(0);
+  const [scrollMargin, setScrollMargin] = useState(0);
 
-  // Measure the container's distance from the top of the document once mounted.
+  // Measure the container's distance from the top of the document after each
+  // render; only a change triggers another render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose; the equality check stops the loop
   useLayoutEffect(() => {
-    offsetRef.current = containerRef.current?.offsetTop ?? 0;
+    const top = containerRef.current?.offsetTop ?? 0;
+    if (top !== scrollMargin) setScrollMargin(top);
   });
 
   // Group flat list into rows of COLS.
@@ -548,7 +554,7 @@ function VirtualAlbumGrid({
     count: rows.length,
     estimateSize: () => ROW_HEIGHT,
     overscan: 3,
-    scrollMargin: offsetRef.current,
+    scrollMargin,
   });
 
   const virtualItems = virtualizer.getVirtualItems();

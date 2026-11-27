@@ -38,7 +38,7 @@ export async function reverseGeocode(
 
   try {
     const res = await fetch(
-      `/api/reverse-geocode?lat=${lat}&lon=${lon}`,
+      `/api/reverse-geocode?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`,
       { signal: AbortSignal.timeout(5000) },
     );
     if (!res.ok) return { city: null, country: null, countryCode: null };

@@ -1,33 +1,37 @@
 import type { NextRequest } from "next/server";
 
+import { birdnetHeaders, birdnetUnreachable, birdnetUrl } from "@/lib/birdnetUpstream";
+import { parseLatLon } from "@/lib/geoParams";
+
 export const runtime = "nodejs";
 
-const BIRDNET_URL = process.env.BIRDNET_URL ?? "http://localhost:8000";
-
-// Round to 2 decimal places ≈ 1 km grid — matches client-side IndexedDB cache
-// key and lets Vercel's CDN collapse nearby requests into one upstream call.
-function round2(v: string | null): string | null {
+/** Integer in [min, max], or null. */
+function intIn(v: string | null, min: number, max: number): number | null {
   if (v == null) return null;
-  const n = parseFloat(v);
-  return isNaN(n) ? null : n.toFixed(2);
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
 export async function GET(request: NextRequest) {
-  const url = new URL(request.url);
-  const upstream = new URL(`${BIRDNET_URL.replace(/\/$/, "")}/species-list`);
-
-  const lat = round2(url.searchParams.get("lat"));
-  const lon = round2(url.searchParams.get("lon"));
-  const week = url.searchParams.get("week");
-  const threshold = url.searchParams.get("threshold");
-
-  if (lat) upstream.searchParams.set("lat", lat);
-  if (lon) upstream.searchParams.set("lon", lon);
-  if (week) upstream.searchParams.set("week", week);
-  if (threshold) upstream.searchParams.set("threshold", threshold);
+  const params = request.nextUrl.searchParams;
+  const coords = parseLatLon(params.get("lat"), params.get("lon"));
+  if (!coords) {
+    return Response.json({ error: "valid lat and lon required" }, { status: 400 });
+  }
+  const upstream = birdnetUrl("/species-list");
+  // Round to 2 decimal places ≈ 1 km grid — matches the client-side IndexedDB
+  // cache key and lets Vercel's CDN collapse nearby requests into one call.
+  upstream.searchParams.set("lat", coords.lat.toFixed(2));
+  upstream.searchParams.set("lon", coords.lon.toFixed(2));
+  const week = intIn(params.get("week"), 1, 48);
+  if (week != null) upstream.searchParams.set("week", String(week));
+  const threshold = Number(params.get("threshold"));
+  if (params.has("threshold") && threshold >= 0 && threshold <= 1) {
+    upstream.searchParams.set("threshold", String(threshold));
+  }
 
   try {
-    const res = await fetch(upstream.toString(), { method: "GET" });
+    const res = await fetch(upstream, { headers: birdnetHeaders() });
     const text = await res.text();
 
     const headers: HeadersInit = {
@@ -42,10 +46,6 @@ export async function GET(request: NextRequest) {
 
     return new Response(text, { status: res.status, headers });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return Response.json(
-      { error: "Could not reach BirdNET service", detail: message },
-      { status: 502 },
-    );
+    return birdnetUnreachable(err);
   }
 }

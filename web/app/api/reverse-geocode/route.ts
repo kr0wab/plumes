@@ -1,5 +1,9 @@
 import type { NextRequest } from "next/server";
 
+import { isLocale } from "@/i18n/config";
+import { parseLatLon } from "@/lib/geoParams";
+import { SITE_URL } from "@/lib/site";
+
 export const runtime = "nodejs";
 export const revalidate = 86400;
 
@@ -37,14 +41,18 @@ function pickLocality(a: NominatimAddress | undefined): string | null {
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  const lat = params.get("lat");
-  const lon = params.get("lon");
-  if (!lat || !lon) {
+  const coords = parseLatLon(params.get("lat"), params.get("lon"));
+  if (!coords) {
     return Response.json(
-      { error: "lat and lon are required" },
+      { error: "valid lat and lon are required" },
       { status: 400 },
     );
   }
+  // ~1 km precision is plenty for a town name, and keeps Nominatim requests
+  // (rate-limited to 1/s by its usage policy) shared through the CDN cache.
+  const lat = coords.lat.toFixed(2);
+  const lon = coords.lon.toFixed(2);
+  const lang = params.get("lang");
 
   const url = new URL("https://nominatim.openstreetmap.org/reverse");
   url.searchParams.set("format", "json");
@@ -57,9 +65,9 @@ export async function GET(request: NextRequest) {
     const res = await fetch(url, {
       headers: {
         // Nominatim requires a descriptive User-Agent; without one they 403.
-        "user-agent": "plumes/0.1 (local birding companion)",
+        "user-agent": `plumes (${SITE_URL})`,
         accept: "application/json",
-        "accept-language": params.get("lang") ?? "en",
+        "accept-language": isLocale(lang) ? lang : "en",
       },
     });
     if (!res.ok) {

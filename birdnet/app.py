@@ -5,19 +5,21 @@ Wraps birdnetlib (BirdNET-Analyzer) behind a small FastAPI app.
 from __future__ import annotations
 
 import datetime as dt
+import hmac
 import logging
 import os
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Optional
 
 from birdnetlib import Recording
 from birdnetlib.analyzer import Analyzer
 from birdnetlib.species import SpeciesList
-from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("plumes.birdnet")
@@ -25,18 +27,36 @@ log = logging.getLogger("plumes.birdnet")
 MAX_BYTES = 8 * 1024 * 1024  # 8 MB
 MAX_SECONDS = 30
 TARGET_SR = 48_000
+FFMPEG_TIMEOUT_S = 20
 
-app = FastAPI(title="plumes-birdnet", version="0.3.0")
+# When set, every endpoint except /healthz requires this value in the
+# x-plumes-key header, so only the plumes web app (which holds the same
+# secret) can spend inference time. Unset: open, as for local development.
+SHARED_SECRET = os.environ.get("BIRDNET_SHARED_SECRET", "")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# No CORS middleware: browsers never call this service directly, only the
+# web app's server-side proxy does.
+app = FastAPI(title="plumes-birdnet", version="0.4.0")
+
+
+@app.middleware("http")
+async def require_shared_secret(request: Request, call_next):
+    if SHARED_SECRET and request.url.path != "/healthz":
+        given = request.headers.get("x-plumes-key", "")
+        if not hmac.compare_digest(given.encode(), SHARED_SECRET.encode()):
+            return JSONResponse({"detail": "Forbidden"}, status_code=403)
+    return await call_next(request)
+
 
 _analyzer: Optional[Analyzer] = None
+_species_list: Optional[SpeciesList] = None
 _warmed = False
+# Handlers are plain `def`, so FastAPI runs them in a thread pool and the event
+# loop stays free (health checks answer during inference). The TFLite
+# interpreters are not thread-safe, so model calls are serialized; decoding
+# with ffmpeg still runs in parallel.
+_analyzer_lock = threading.Lock()
+_species_lock = threading.Lock()
 
 
 def get_analyzer() -> Analyzer:
@@ -46,6 +66,13 @@ def get_analyzer() -> Analyzer:
         _analyzer = Analyzer()
         log.info("analyzer ready")
     return _analyzer
+
+
+def get_species_list() -> SpeciesList:
+    global _species_list
+    if _species_list is None:
+        _species_list = SpeciesList()
+    return _species_list
 
 
 def _write_silent_wav(path: Path, seconds: float = 3.0) -> None:
@@ -86,7 +113,11 @@ def _transcode_to_wav(src: Path, dst: Path) -> None:
         str(MAX_SECONDS),
         str(dst),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=FFMPEG_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        log.error("ffmpeg timed out after %ss", FFMPEG_TIMEOUT_S)
+        raise HTTPException(400, "Could not decode audio file")
     if result.returncode != 0:
         log.error("ffmpeg failed: %s", result.stderr[-2000:])
         raise HTTPException(400, "Could not decode audio file")
@@ -109,31 +140,33 @@ def identify_warm() -> Response:
 
     Returns 204 No Content; once warmed, subsequent calls are essentially free.
     """
-    analyzer = get_analyzer()
+    global _warmed
     # Touch the species/meta model too so /species-list and rarity tier
     # lookups don't pay a separate cold start.
-    SpeciesList()
-    global _warmed
-    if not _warmed:
-        with tempfile.TemporaryDirectory() as tmp:
-            wav = Path(tmp) / "warm.wav"
-            _write_silent_wav(wav)
-            # Same call shape as /identify (no lat/lon) so the warmed path matches.
-            Recording(analyzer, str(wav), min_conf=0.5).analyze()
-        _warmed = True
-        log.info("inference path warmed")
+    with _species_lock:
+        get_species_list()
+    with _analyzer_lock:
+        analyzer = get_analyzer()
+        if not _warmed:
+            with tempfile.TemporaryDirectory() as tmp:
+                wav = Path(tmp) / "warm.wav"
+                _write_silent_wav(wav)
+                # Same call shape as /identify (no lat/lon) so the warmed path matches.
+                Recording(analyzer, str(wav), min_conf=0.5).analyze()
+            _warmed = True
+            log.info("inference path warmed")
     return Response(status_code=204)
 
 
 @app.post("/identify")
-async def identify(
+def identify(
     audio: UploadFile = File(...),
-    lat: Optional[float] = Form(None),
-    lon: Optional[float] = Form(None),
-    recorded_at: Optional[str] = Form(None),
-    min_confidence: float = Form(0.1),
+    lat: Optional[float] = Form(None, ge=-90, le=90),
+    lon: Optional[float] = Form(None, ge=-180, le=180),
+    recorded_at: Optional[str] = Form(None, max_length=40),
+    min_confidence: float = Form(0.1, ge=0.01, le=1.0),
 ) -> dict:
-    raw = await audio.read()
+    raw = audio.file.read(MAX_BYTES + 1)
     if not raw:
         raise HTTPException(400, "Empty upload")
     if len(raw) > MAX_BYTES:
@@ -148,13 +181,11 @@ async def identify(
         wav = tmp_path / "decoded.wav"
         _transcode_to_wav(src, wav)
 
-        analyzer = get_analyzer()
         # Intentionally no lat/lon here — passing them to Recording would
         # pre-filter species by region and prevent detecting zoo species.
-        kwargs = {"min_conf": min_confidence}
-
-        recording = Recording(analyzer, str(wav), **kwargs)
-        recording.analyze()
+        with _analyzer_lock:
+            recording = Recording(get_analyzer(), str(wav), min_conf=min_confidence)
+            recording.analyze()
 
         # Each detection: {'common_name', 'scientific_name', 'start_time',
         #                  'end_time', 'confidence', 'label'}
@@ -189,8 +220,8 @@ def _wav_duration(path: Path) -> float:
 
 @app.get("/species-list")
 def species_list(
-    lat: float = Query(...),
-    lon: float = Query(...),
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
     week: Optional[int] = Query(None, ge=1, le=48),
     threshold: float = Query(0.03, ge=0.0, le=1.0),
 ) -> dict:
@@ -198,18 +229,14 @@ def species_list(
 
     Used by the client to derive rarity tiers (lower probability = rarer).
     """
-    # Touch the analyzer so its species/meta model is loaded once at startup
-    get_analyzer()
     week_48 = week if week is not None else _week_from_date(
         dt.date.today().isoformat()
     ) or -1
 
-    from birdnetlib.species import SpeciesList
-
-    species_list = SpeciesList()
-    rows = species_list.return_list(
-        lat=lat, lon=lon, week_48=week_48, threshold=threshold
-    )
+    with _species_lock:
+        rows = get_species_list().return_list(
+            lat=lat, lon=lon, week_48=week_48, threshold=threshold
+        )
 
     out = [
         {

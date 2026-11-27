@@ -100,29 +100,49 @@ timeout: 1200s                     # docker build pulls librosa + tflite-runtime
 # After that, every push touching `birdnet/**` rebuilds and redeploys
 # automatically. Frontend-only pushes are ignored by the trigger.
 #
+# ─── Shared secret (one-time) ────────────────────────────────────────────────
+#
+# The service only answers callers that send the x-plumes-key header (except
+# /healthz). Create the secret, give it to Cloud Run once, and set the same
+# value as BIRDNET_SHARED_SECRET in the Vercel project's environment variables.
+# Later `gcloud run deploy` runs keep the secret mapping.
+#
+#   openssl rand -hex 32 | gcloud secrets create birdnet-shared-secret --data-file=-
+#   PROJECT_NUMBER=$(gcloud projects describe $(gcloud config get-value project) --format='value(projectNumber)')
+#   gcloud secrets add-iam-policy-binding birdnet-shared-secret \
+#     --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+#     --role=roles/secretmanager.secretAccessor
+#   gcloud run services update plumes-birdnet --region=europe-west1 \
+#     --update-secrets=BIRDNET_SHARED_SECRET=birdnet-shared-secret:latest
+#
+# Until both sides have it, leave it unset on both: with no secret the service
+# stays open, as before.
+#
 # ─── Cold-start mitigation (Cloud Scheduler keep-warm) ───────────────────────
 #
 # Because _MIN_INSTANCES is "0" (paid uplift to "1" would be ~$95/mo for the
-# current 2 vCPU / 2 GiB config), the service scale-down-to-zero and the next
+# current 2 vCPU / 2 GiB config), the service scales down to zero and the next
 # request after 15 min of idle pays a 15–30 s cold-start penalty while the
-# BirdNET TFLite model loads.
+# BirdNET TFLite model loads and runs its first inference.
 #
-# A Cloud Scheduler job pings /healthz every 10 min, keeping at least one
-# instance warm permanently. Both Cloud Scheduler (3 free jobs/account) and
-# the resulting Cloud Run requests (~4,320/month at 50 ms each) stay well
-# inside their free tiers — net cost ≈ $0.
+# A Cloud Scheduler job calls /identify/warm every 10 min. Unlike /healthz,
+# that endpoint loads the model and runs one dummy inference, so the next real
+# recording is fast. Cloud Scheduler (3 free jobs/account) and the resulting
+# Cloud Run requests stay inside their free tiers — net cost ≈ $0.
 #
-# One-time setup:
+# One-time setup (replaces an older job that pinged /healthz, if you have one):
 #   gcloud services enable cloudscheduler.googleapis.com
+#   gcloud scheduler jobs delete plumes-birdnet-keepwarm --location=europe-west1 --quiet || true
 #   URL=$(gcloud run services describe plumes-birdnet --region=europe-west1 \
 #     --format="value(status.url)")
 #   gcloud scheduler jobs create http plumes-birdnet-keepwarm \
 #     --location=europe-west1 \
 #     --schedule="*/10 * * * *" \
-#     --uri="${URL}/healthz" \
-#     --http-method=GET \
-#     --attempt-deadline=30s \
-#     --description="Pings BirdNET every 10 min to prevent Cloud Run cold starts"
+#     --uri="${URL}/identify/warm" \
+#     --http-method=POST \
+#     --headers="x-plumes-key=$(gcloud secrets versions access latest --secret=birdnet-shared-secret)" \
+#     --attempt-deadline=60s \
+#     --description="Keeps BirdNET loaded and warmed every 10 min"
 #
 # Pause / resume (no delete needed):
 #   gcloud scheduler jobs pause  plumes-birdnet-keepwarm --location=europe-west1

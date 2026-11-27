@@ -105,3 +105,19 @@ export async function getMeta<T>(key: string): Promise<T | undefined> {
 export async function setMeta<T>(key: string, value: T): Promise<void> {
   await db().meta.put({ key, value });
 }
+
+let persistRequested = false;
+
+/**
+ * Asks the browser not to evict this site's storage (recordings live only
+ * here). Chrome grants it silently for engaged or installed sites; Safari and
+ * Firefox may decide on their own. Best effort, once per page load.
+ */
+export function requestPersistentStorage(): void {
+  if (persistRequested || typeof navigator === "undefined" || !navigator.storage?.persist) return;
+  persistRequested = true;
+  navigator.storage
+    .persisted()
+    .then((already) => (already ? true : navigator.storage.persist()))
+    .catch(() => {});
+}

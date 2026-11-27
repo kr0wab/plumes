@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { noopSubscribe } from "@/lib/clientValue";
 
 /**
  * Cross-platform install prompt.
@@ -21,6 +23,36 @@ const DISMISSED_KEY = "plumes-install-dismissed";
 
 type Mode = "native" | "ios-safari" | "ios-other" | "desktop-safari" | "none";
 
+/**
+ * Which flow this browser gets: a fixed instructions flow, "chromium" to wait
+ * for `beforeinstallprompt`, or "hidden" (dismissed before, already installed,
+ * or on the server).
+ */
+type Platform = "ios-safari" | "ios-other" | "desktop-safari" | "chromium" | "hidden";
+
+function detectPlatform(): Platform {
+  try {
+    if (localStorage.getItem(DISMISSED_KEY)) return "hidden";
+  } catch {
+    return "hidden";
+  }
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as { standalone?: boolean }).standalone === true;
+  if (standalone) return "hidden";
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua);
+  // CriOS = Chrome on iOS, FxiOS = Firefox, EdgiOS = Edge.
+  const isIOSSafari = isIOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  const isMac = /Macintosh/.test(ua);
+  const isMacSafari = isMac && /Safari/.test(ua) && !/Chrome|Edg|Firefox/.test(ua);
+  if (isIOSSafari) return "ios-safari";
+  if (isIOS) return "ios-other";
+  if (isMacSafari) return "desktop-safari";
+  return "chromium";
+}
+
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -29,67 +61,35 @@ interface BeforeInstallPromptEvent extends Event {
 export function InstallPrompt() {
   const t = useTranslations("Install");
   const pathname = usePathname();
-  const [mode, setMode] = useState<Mode>("none");
-  const [dismissed, setDismissed] = useState(true);
+  const platform = useSyncExternalStore(noopSubscribe, detectPlatform, () => "hidden" as const);
+  const [dismissedNow, setDismissedNow] = useState(false);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const mode: Mode = platform === "chromium" ? (deferred ? "native" : "none") : platform === "hidden" ? "none" : platform;
+  const dismissed = dismissedNow;
 
   useEffect(() => {
-    // Already dismissed in this browser? Don't show again.
-    if (localStorage.getItem(DISMISSED_KEY)) return;
-
-    // Already installed (running as PWA)? Don't show.
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as { standalone?: boolean }).standalone === true;
-    if (standalone) return;
-
-    const ua = navigator.userAgent;
-    const isIOS = /iPad|iPhone|iPod/.test(ua);
-    // CriOS = Chrome on iOS, FxiOS = Firefox, EdgiOS = Edge.
-    const isIOSSafari = isIOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-    const isIOSOther = isIOS && !isIOSSafari;
-    const isMac = /Macintosh/.test(ua);
-    const isMacSafari = isMac && /Safari/.test(ua) && !/Chrome|Edg|Firefox/.test(ua);
-
-    if (isIOSSafari) {
-      setMode("ios-safari");
-      setDismissed(false);
-      return;
-    }
-    if (isIOSOther) {
-      setMode("ios-other");
-      setDismissed(false);
-      return;
-    }
-    if (isMacSafari) {
-      setMode("desktop-safari");
-      setDismissed(false);
-      return;
-    }
-
+    if (platform !== "chromium") return;
     // Chromium-based browsers: wait for the event before showing.
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
-      setMode("native");
-      setDismissed(false);
     };
     window.addEventListener("beforeinstallprompt", handler);
     // If the app gets installed via the browser's own UI, clear the banner.
     const installed = () => {
       localStorage.setItem(DISMISSED_KEY, "1");
-      setDismissed(true);
+      setDismissedNow(true);
     };
     window.addEventListener("appinstalled", installed);
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installed);
     };
-  }, []);
+  }, [platform]);
 
   const dismiss = useCallback(() => {
     localStorage.setItem(DISMISSED_KEY, "1");
-    setDismissed(true);
+    setDismissedNow(true);
   }, []);
 
   const triggerNative = useCallback(async () => {

@@ -2,9 +2,10 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteUser,
+  reauthenticateWithPopup,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -45,7 +46,7 @@ import { getStreak, type StreakState } from "@/lib/streaks";
 import { HexBadge } from "@/components/HexBadge";
 import { ShareIcon, SignOutIcon } from "@/components/Icons";
 import { BadgeDetailModal } from "@/components/BadgeDetailModal";
-import { useDevMode } from "@/lib/devMode";
+import { useDevMode, useDevUnlocked } from "@/lib/devMode";
 import { usePageCanvas } from "@/lib/usePageCanvas";
 import { getHomeLocation, setHomeLocation, countryFlag, geoErrorKind, type HomeLocation, type GeoErrorKind } from "@/lib/geo";
 import { reverseGeocode } from "@/lib/reverseGeocode";
@@ -91,6 +92,8 @@ export default function ProfilePage() {
   const [streak, setStreak] = useState<StreakState | null>(null);
   const [selectedBadge, setSelectedBadge] = useState<{ badge: BadgeDef; earned: boolean } | null>(null);
   const [devMode, setDevMode] = useDevMode();
+  const [devUnlocked, unlockDev] = useDevUnlocked();
+  const devTaps = useRef(0);
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
   // Single auth subscription shared by all child sections.
@@ -231,6 +234,7 @@ export default function ProfilePage() {
 
         <LanguagePicker />
 
+        {devUnlocked && (
         <section className={`${glassCard} px-4 py-3 space-y-3`}>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
             <div>
@@ -258,26 +262,41 @@ export default function ProfilePage() {
             </Link>
           )}
         </section>
+        )}
 
-        {user && <SignOutButton />}
+        <section className={`${glassCard} flex flex-col divide-y divide-white/10 overflow-hidden`}>
+          {user && <SignOutButton />}
 
-        <ExportDataButton />
+          <ExportDataButton />
 
-        <Link
-          href="/credits"
-          className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
+          <Link
+            href="/credits"
+            className="px-4 py-3 text-sm font-medium text-white text-center"
+          >
+            {t("credits")}
+          </Link>
+
+          <Link
+            href="/privacy"
+            className="px-4 py-3 text-sm font-medium text-white text-center"
+          >
+            {t("privacyPolicy")}
+          </Link>
+
+          <DeleteAccountSection user={user ?? null} />
+        </section>
+
+        {/* Tapping the app name 7 times reveals the dev-mode toggle. */}
+        <p
+          className="text-center text-xs text-black/70 select-none py-1"
+          onClick={() => {
+            if (devUnlocked) return;
+            devTaps.current += 1;
+            if (devTaps.current >= 7) unlockDev();
+          }}
         >
-          {t("credits")}
-        </Link>
-
-        <Link
-          href="/privacy"
-          className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center`}
-        >
-          {t("privacyPolicy")}
-        </Link>
-
-        <DeleteAccountSection user={user ?? null} />
+          Plumes v{process.env.NEXT_PUBLIC_APP_VERSION}
+        </p>
       </div>
 
       {selectedBadge && (
@@ -307,7 +326,7 @@ function SignOutButton() {
     <button
       type="button"
       onClick={handleSignOut}
-      className={`${glassCard} px-4 py-3 text-sm font-medium text-white flex items-center justify-center gap-2`}
+      className="px-4 py-3 text-sm font-medium text-white flex items-center justify-center gap-2"
     >
       <SignOutIcon className="w-4 h-4" />
       {t("signOut")}
@@ -331,8 +350,7 @@ function ExportDataButton() {
       // Strip audio blobs — they can't be JSON-serialised and are large.
       const exportData = {
         exportedAt: new Date().toISOString(),
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        sightings: sightings.map(({ audioBlob, ...rest }) => rest),
+        sightings: sightings.map(({ audioBlob: _audioBlob, ...rest }) => rest),
         species,
         meta,
       };
@@ -356,12 +374,15 @@ function ExportDataButton() {
       type="button"
       onClick={handleExport}
       disabled={busy}
-      className={`${glassCard} px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50`}
+      className="px-4 py-3 text-sm font-medium text-white text-center w-full disabled:opacity-50"
     >
       {busy ? t("export.preparing") : t("export.button")}
     </button>
   );
 }
+
+/** Firebase treats a sign-in as recent for about 5 minutes; stay under it. */
+const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
 
 function DeleteAccountSection({ user }: { user: User | null }) {
   const t = useTranslations("Profile");
@@ -377,16 +398,24 @@ function DeleteAccountSection({ user }: { user: User | null }) {
     setBusy(true);
     setError(null);
     try {
-      // Wipe local IndexedDB data.
+      // Firebase refuses to delete an account without a recent sign-in. Check
+      // that first, before anything is deleted: otherwise the data would be
+      // gone while the account survives. Google users re-confirm in a popup;
+      // email-link users are asked to sign in again.
+      const lastSignIn = Date.parse(user.metadata.lastSignInTime ?? "");
+      if (!(Date.now() - lastSignIn < RECENT_SIGN_IN_MS)) {
+        if (!user.providerData.some((p) => p.providerId === "google.com")) {
+          throw Object.assign(new Error("stale sign-in"), { code: "auth/requires-recent-login" });
+        }
+        await reauthenticateWithPopup(user, googleProvider);
+      }
+      // Cloud data first, while security rules still let this user delete it,
+      // then the account, then this device's copy (kept if anything failed).
+      await deleteUserData(user.uid);
+      await deleteUser(user);
       await db().sightings.clear();
       await db().species.clear();
       await db().meta.clear();
-      // Delete all Firestore documents before the auth account is removed,
-      // while the user is still authenticated and security rules allow it.
-      await deleteUserData(user.uid);
-      // Delete the Firebase Auth account. This will fail with
-      // "requires-recent-login" if the session is old — surface that clearly.
-      await deleteUser(user);
     } catch (err: unknown) {
       const code = (err as { code?: string }).code;
       if (code === "auth/requires-recent-login") {
@@ -400,7 +429,7 @@ function DeleteAccountSection({ user }: { user: User | null }) {
   }
 
   return (
-    <div className={`${glassCard} px-4 py-3 flex flex-col gap-3`}>
+    <div className="px-4 py-3 flex flex-col gap-3">
       {!confirming ? (
         <button
           type="button"

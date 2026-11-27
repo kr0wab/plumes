@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getTaxonomy } from "@/lib/ebirdTaxonomy";
 import { parseLatLon } from "@/lib/geoParams";
 
 const EBIRD_BASE = "https://api.ebird.org/v2";
@@ -11,11 +12,6 @@ interface EBirdObs {
   lng: number;
   obsDt: string;
   howMany?: number;
-}
-
-interface TaxEntry {
-  sciName: string;
-  speciesCode: string;
 }
 
 export interface NearbyHotspot {
@@ -45,15 +41,8 @@ export async function GET(request: Request) {
   const key = process.env.EBIRD_API_KEY;
   if (!key) return NextResponse.json({ error: "eBird API key not configured" }, { status: 500 });
 
-  // Resolve scientific name → speciesCode via taxonomy (cached daily)
-  const taxRes = await fetch(`${EBIRD_BASE}/ref/taxonomy/ebird?fmt=json`, {
-    headers: { "X-eBirdApiToken": key },
-    next: { revalidate: 86400 },
-  });
-  if (!taxRes.ok) return NextResponse.json([], { status: 200 });
-
-  const taxonomy: TaxEntry[] = await taxRes.json();
-  const entry = taxonomy.find((t) => t.sciName === scientific);
+  // Resolve scientific name → speciesCode via the cached taxonomy.
+  const entry = (await getTaxonomy())?.bySciName.get(scientific);
   if (!entry) return NextResponse.json([]);
 
   // Fetch recent nearby observations for this species. speciesCode comes from
@@ -93,6 +82,6 @@ export async function GET(request: Request) {
 
   const hotspots = Array.from(byLoc.values()).sort((a, b) => b.count - a.count);
   return NextResponse.json(hotspots, {
-    headers: { "cache-control": "public, max-age=3600" },
+    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
   });
 }

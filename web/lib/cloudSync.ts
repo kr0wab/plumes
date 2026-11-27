@@ -30,6 +30,7 @@ import {
 
 import { firebaseAuth, firebaseDB } from "./firebase";
 import { db, type Species, type Sighting, type MetaEntry } from "./db";
+import { scoreWeek, startOfWeek, weekKey } from "./weeklyScore";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -105,13 +106,16 @@ const BATCH_SIZE = 400; // Firestore limit is 500; stay well under it
 
 type BatchOp = { ref: ReturnType<typeof doc>; data: object };
 
-async function commitBatches(ops: BatchOp[]): Promise<void> {
+async function commitBatches(ops: BatchOp[], onCommitted?: (done: number) => void): Promise<void> {
   const fs = firebaseDB();
+  let done = 0;
   for (let i = 0; i < ops.length; i += BATCH_SIZE) {
     const chunk = ops.slice(i, i + BATCH_SIZE);
     const batch = writeBatch(fs);
     for (const { ref, data } of chunk) batch.set(ref, data);
     await batch.commit();
+    done += chunk.length;
+    onCommitted?.(done);
   }
 }
 
@@ -146,16 +150,36 @@ export async function uploadLocalData(
     ops.push({ ref: doc(fs, "users", uid, "sightings", sightingDocId(sighting)), data: rest });
   }
 
-  // Commit in chunks, reporting progress after each.
-  let done = 0;
-  for (let i = 0; i < ops.length; i += BATCH_SIZE) {
-    const chunk = ops.slice(i, i + BATCH_SIZE);
-    const batch = writeBatch(fs);
-    for (const { ref, data } of chunk) batch.set(ref, data);
-    await batch.commit();
-    done += chunk.length;
-    onProgress?.({ done, total });
+  await commitBatches(ops, (done) => onProgress?.({ done, total }));
+  markBackedUp(uid);
+}
+
+/**
+ * Upload what changed since the last backup: sightings recorded since then
+ * (with a day of overlap for clock skew and late saves), the species those
+ * sightings touched, and all meta entries (a handful of small docs). Keeps
+ * the daily backup's writes proportional to recent activity, not to the size
+ * of the collection.
+ */
+async function uploadRecentData(uid: string, sinceMs: number): Promise<void> {
+  const fs = firebaseDB();
+  const since = new Date(sinceMs - BACKUP_OVERLAP_MS).toISOString();
+  const sightings = await db().sightings.where("recordedAt").aboveOrEqual(since).toArray();
+  const names = [...new Set(sightings.map((s) => s.scientificName))];
+  const [species, meta] = await Promise.all([db().species.bulkGet(names), db().meta.toArray()]);
+
+  const ops: BatchOp[] = [];
+  for (const s of species) {
+    if (s) ops.push({ ref: doc(fs, "users", uid, "species", speciesDocId(s.scientificName)), data: s });
   }
+  for (const m of meta) {
+    ops.push({ ref: doc(fs, "users", uid, "meta", metaDocId(m.key)), data: await mergeWithCloudList(uid, m) });
+  }
+  for (const sighting of sightings) {
+    const { audioBlob: _blob, id: _id, ...rest } = sighting;
+    ops.push({ ref: doc(fs, "users", uid, "sightings", sightingDocId(sighting)), data: rest });
+  }
+  await commitBatches(ops);
   markBackedUp(uid);
 }
 
@@ -178,6 +202,7 @@ async function mergeWithCloudList(uid: string, entry: MetaEntry): Promise<MetaEn
 // ─── Automatic backup ────────────────────────────────────────────────────────
 
 const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const BACKUP_OVERLAP_MS = 24 * 60 * 60 * 1000;
 const lastBackupKey = (uid: string) => `plumes-last-backup:${uid}`;
 
 function markBackedUp(uid: string): void {
@@ -197,16 +222,19 @@ function markBackedUp(uid: string): void {
  * page asks — and a dismissed upload prompt is respected.
  */
 export async function autoBackup(uid: string): Promise<void> {
+  let last: number;
   try {
     if (localStorage.getItem(`plumes-sync-dismissed:${uid}`)) return;
-    const last = Number(localStorage.getItem(lastBackupKey(uid)) ?? 0);
+    last = Number(localStorage.getItem(lastBackupKey(uid)) ?? 0);
     if (Date.now() - last < BACKUP_INTERVAL_MS) return;
   } catch {
     return;
   }
   const [localCount, cloudCount] = await Promise.all([db().species.count(), getCloudSpeciesCount(uid)]);
   if (localCount === 0 || cloudCount === 0 || cloudCount > localCount + 2) return;
-  await uploadLocalData(uid);
+  // Never backed up from this device (or storage was cleared): send everything once.
+  if (!last) await uploadLocalData(uid);
+  else await uploadRecentData(uid, last);
 }
 
 /** Meta keys holding badge id lists, merged instead of overwritten on restore. */
@@ -254,9 +282,13 @@ export async function restoreFromCloud(
   // Restore sighting metadata without audioBlob (audio is device-local only).
   // Use bulkAdd (not bulkPut) because sightings use ++id (auto-increment) and
   // the restored records have no id — bulkPut can't upsert without a key.
-  const sightings = sightingsSnap.docs.map(
-    (d) => d.data() as Omit<Sighting, "audioBlob" | "id">,
-  );
+  // Skip sightings this device already has (same moment and species), so a
+  // restore onto a device with data doesn't duplicate them.
+  const local = await db().sightings.toArray();
+  const have = new Set(local.map((s) => sightingDocId(s)));
+  const sightings = sightingsSnap.docs
+    .map((d) => d.data() as Omit<Sighting, "audioBlob" | "id">)
+    .filter((s) => !have.has(sightingDocId(s)));
   await db().sightings.bulkAdd(sightings as Sighting[], { allKeys: false }).catch(() => {});
   done += sightings.length;
   onProgress?.({ done, total });
@@ -481,52 +513,9 @@ export interface LeaderboardEntry {
 }
 
 /**
- * Points awarded per sighting by rarity tier. Every sighting scores points;
- * first-ever catches of a species earn a ×2 multiplier on that sighting.
- * captive (zoo/domestic/out-of-range birds) earn 1, like common; unknown/unconfirmed
- * earn nothing (no GPS or no evidence the bird is really there).
- */
-const TIER_POINTS: Record<string, number> = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  epic: 5,
-  legendary: 10,
-  unknown: 0,
-  captive: 1,
-  unconfirmed: 0,
-};
-
-/** Most recent Monday 00:00 in the caller's local timezone. */
-function startOfCurrentWeek(): Date {
-  const now = new Date();
-  const daysBack = (now.getDay() + 6) % 7; // Mon→0, Tue→1, …, Sun→6
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - daysBack);
-  monday.setHours(0, 0, 0, 0);
-  return monday;
-}
-
-/**
- * Identifies the current week as the local date of its Monday ("2026-11-02").
- * Friends compare these keys, so a score published last week reads as 0 —
- * each user evaluates their own local week, which for friends in similar
- * timezones (the typical case) is the same week.
- */
-function currentWeekKey(): string {
-  const m = startOfCurrentWeek();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(m.getDate())}`;
-}
-
-/**
- * The signed-in user's own weekly score, from their own Firestore data.
- *
- * Scoring: every sighting recorded since Monday 00:00 (local time) earns
- * TIER_POINTS[rarityTier] points. Sightings where the species was caught for
- * the very first time (species.firstCaughtAt >= cutoff) earn ×2 on that
- * first sighting — subsequent repeat sightings of the same new species score
- * normally.
+ * The signed-in user's own weekly score, from their own Firestore data (which
+ * includes sightings from all their devices). Reads this week's sightings and
+ * only the species among them, not the whole collection.
  *
  * Only works for `uid` = the current user: security rules keep sightings
  * (GPS + audio) private, so friends' scores come from their published
@@ -534,47 +523,54 @@ function currentWeekKey(): string {
  */
 async function computeOwnWeeklyScore(uid: string): Promise<number> {
   const fs = firebaseDB();
-  const cutoff = startOfCurrentWeek().toISOString();
-  const [sightingsSnap, speciesSnap] = await Promise.all([
-    getDocs(
-      query(
-        collection(fs, "users", uid, "sightings"),
-        where("recordedAt", ">=", cutoff),
-        orderBy("recordedAt", "asc"), // asc so we hit the first sighting first
-      ),
-    ),
-    getDocs(collection(fs, "users", uid, "species")),
-  ]);
-
-  const speciesMap = new Map<string, { tier: string; firstCaughtAt: string }>();
-  for (const d of speciesSnap.docs) {
+  const cutoff = startOfWeek().toISOString();
+  const sightingsSnap = await getDocs(
+    query(collection(fs, "users", uid, "sightings"), where("recordedAt", ">=", cutoff)),
+  );
+  const sightings = sightingsSnap.docs.map((d) => d.data() as Pick<Sighting, "scientificName" | "recordedAt">);
+  const names = [...new Set(sightings.map((s) => s.scientificName))];
+  const speciesDocs = await Promise.all(
+    names.map((n) => getDoc(doc(fs, "users", uid, "species", speciesDocId(n)))),
+  );
+  const species = new Map<string, { tier: string; firstCaughtAt: string }>();
+  for (const d of speciesDocs) {
+    if (!d.exists()) continue;
     const s = d.data() as Species;
-    speciesMap.set(s.scientificName, { tier: s.rarityTier, firstCaughtAt: s.firstCaughtAt });
+    species.set(s.scientificName, { tier: s.rarityTier, firstCaughtAt: s.firstCaughtAt });
   }
-
-  let score = 0;
-  const firstCatchBonusUsed = new Set<string>();
-  for (const d of sightingsSnap.docs) {
-    const sighting = d.data() as Pick<Sighting, "scientificName" | "recordedAt">;
-    const sp = speciesMap.get(sighting.scientificName);
-    if (!sp) continue;
-    const pts = TIER_POINTS[sp.tier] ?? 0;
-    const isFirstEver = sp.firstCaughtAt >= cutoff && !firstCatchBonusUsed.has(sighting.scientificName);
-    score += isFirstEver ? pts * 2 : pts;
-    if (isFirstEver) firstCatchBonusUsed.add(sighting.scientificName);
-  }
-  return score;
+  return scoreWeek(sightings, species, cutoff);
 }
+
+/** Opening the app or the profile re-publishes at most this often. */
+const PUBLISH_THROTTLE_MS = 15 * 60 * 1000;
+const lastPublishKey = (uid: string) => `plumes-score-published:${uid}`;
 
 /**
  * Compute the current user's weekly score and publish it on their public
- * profile (/users/{uid}.weeklyScore), which friends can read. Called after
- * every sighting save and whenever the user views the leaderboard.
+ * profile (/users/{uid}.weeklyScore), which friends can read. After a new
+ * sighting pass `force`; routine calls (app open, profile view) reuse a score
+ * published in the last 15 minutes for the same week instead of re-reading.
  */
-export async function publishWeeklyScore(uid: string): Promise<number> {
+export async function publishWeeklyScore(uid: string, { force = false } = {}): Promise<number> {
+  const week = weekKey();
+  if (!force) {
+    try {
+      const last = JSON.parse(localStorage.getItem(lastPublishKey(uid)) ?? "null") as
+        | { week: string; score: number; at: number }
+        | null;
+      if (last && last.week === week && Date.now() - last.at < PUBLISH_THROTTLE_MS) return last.score;
+    } catch {
+      // Unreadable cache: just recompute.
+    }
+  }
   const score = await computeOwnWeeklyScore(uid);
-  const weeklyScore: WeeklyScore = { week: currentWeekKey(), score };
+  const weeklyScore: WeeklyScore = { week, score };
   await setDoc(doc(firebaseDB(), "users", uid), { weeklyScore }, { merge: true });
+  try {
+    localStorage.setItem(lastPublishKey(uid), JSON.stringify({ week, score, at: Date.now() }));
+  } catch {
+    // Storage blocked: the next call recomputes.
+  }
   return score;
 }
 
@@ -585,7 +581,7 @@ export async function publishWeeklyScore(uid: string): Promise<number> {
  * Cost: 2 queries for you + 1 profile read per friend.
  */
 export async function fetchWeeklyRareLeaderboard(myUid: string): Promise<LeaderboardEntry[]> {
-  const week = currentWeekKey();
+  const week = weekKey();
   const [friends, myProfile] = await Promise.all([
     getFollowing(myUid),
     getPublicProfile(myUid),

@@ -2,6 +2,12 @@
 
 import { AppError, extensionFor } from "./recorder";
 
+/**
+ * Cap on each lookup made while saving a catch (photo, species list, eBird,
+ * GBIF). A slow lookup only costs detail, never the catch itself.
+ */
+export const ENRICH_TIMEOUT_MS = 8000;
+
 export interface Match {
   scientificName: string;
   commonName: string;
@@ -61,18 +67,22 @@ export async function fetchSpeciesEnrichment(
     scientific: scientificName,
     common: commonName,
   });
-  const res = await fetch(`/api/species?${params}`);
-  if (!res.ok) {
-    return {
-      scientificName,
-      commonName,
-      imageUrl: null,
-      imageAttribution: null,
-      summary: null,
-      sampleCallUrl: null,
-    };
+  const empty: SpeciesEnrichment = {
+    scientificName,
+    commonName,
+    imageUrl: null,
+    imageAttribution: null,
+    summary: null,
+    sampleCallUrl: null,
+  };
+  try {
+    const res = await fetch(`/api/species?${params}`, { signal: AbortSignal.timeout(ENRICH_TIMEOUT_MS) });
+    if (!res.ok) return empty;
+    return (await res.json()) as SpeciesEnrichment;
+  } catch {
+    // Offline or too slow: the catch is still saved, without photo or summary.
+    return empty;
   }
-  return (await res.json()) as SpeciesEnrichment;
 }
 
 export async function fetchSpeciesList(
@@ -85,8 +95,12 @@ export async function fetchSpeciesList(
     lon: String(lon),
     week: String(week),
   });
-  const res = await fetch(`/api/species-list?${params}`);
-  if (!res.ok) return [];
-  const data = (await res.json()) as { species: SpeciesListEntry[] };
-  return data.species ?? [];
+  try {
+    const res = await fetch(`/api/species-list?${params}`, { signal: AbortSignal.timeout(ENRICH_TIMEOUT_MS) });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { species: SpeciesListEntry[] };
+    return data.species ?? [];
+  } catch {
+    return [];
+  }
 }

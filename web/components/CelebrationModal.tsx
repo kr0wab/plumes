@@ -51,32 +51,33 @@ function FeatherShape({ size }: { size: number }) {
   );
 }
 
+/** Random launch parameters per feather; built once per celebration. */
+function makeParticles(particleCount: number) {
+  return Array.from({ length: particleCount }, (_, i) => {
+    const spreadAngle = (Math.random() - 0.5) * Math.PI * (2 / 3);
+    const speed = 220 + Math.random() * 260;
+    const vx = Math.sin(spreadAngle) * speed;
+    const vyPeak = -(Math.cos(spreadAngle) * speed * (0.8 + Math.random() * 0.4));
+    return {
+      id: i,
+      color: FEATHER_COLORS[i % FEATHER_COLORS.length],
+      vx,
+      vyPeak,
+      vyFall: vyPeak + 550 + Math.random() * 150,
+      size: 7 + Math.random() * 7,
+      rotate: Math.random() * 360,
+      rotateEnd: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
+      delay: Math.random() * 0.3,
+      riseDuration: 0.45 + Math.random() * 0.2,
+      fallDuration: 2.8 + Math.random() * 1.6,
+    };
+  });
+}
+
 function FeatherConfetti() {
   // Fewer particles on low-end devices (≤4 CPU cores) to stay within frame budget.
   const particleCount = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4 ? 20 : 38;
-  const particles = useMemo(
-    () =>
-      Array.from({ length: particleCount }, (_, i) => {
-        const spreadAngle = (Math.random() - 0.5) * Math.PI * (2 / 3);
-        const speed = 220 + Math.random() * 260;
-        const vx = Math.sin(spreadAngle) * speed;
-        const vyPeak = -(Math.cos(spreadAngle) * speed * (0.8 + Math.random() * 0.4));
-        return {
-          id: i,
-          color: FEATHER_COLORS[i % FEATHER_COLORS.length],
-          vx,
-          vyPeak,
-          vyFall: vyPeak + 550 + Math.random() * 150,
-          size: 7 + Math.random() * 7,
-          rotate: Math.random() * 360,
-          rotateEnd: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
-          delay: Math.random() * 0.3,
-          riseDuration: 0.45 + Math.random() * 0.2,
-          fallDuration: 2.8 + Math.random() * 1.6,
-        };
-      }),
-    [particleCount],
-  );
+  const particles = useMemo(() => makeParticles(particleCount), [particleCount]);
 
   return (
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
