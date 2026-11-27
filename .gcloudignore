@@ -11,6 +11,14 @@ web/
 ONBOARDING.md
 README.md
 docker-compose.yml
+AUDIT.md
+
+# Android wrapper, CI config and local tool state
+android/
+.github/
+.claude/
+.playwright-mcp/
+.vercel/
 
 # Common junk
 .DS_Store
