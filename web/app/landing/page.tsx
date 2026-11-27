@@ -688,25 +688,37 @@ function FloatingBadges() {
 const ANDROID_APK_URL = "/downloads/plumes.apk";
 
 /** The two ways in, shown in the hero and again at the end. */
+type ApplePlatform = "ios-safari" | "ios-other" | "mac-safari";
+
 /**
  * Safari on the Mac, or any browser on iPhone/iPad (all WebKit, and none of
- * them can install an APK). iPadOS reports itself as a Mac, hence the
- * touch-point check.
+ * them can install an APK); null elsewhere. iPadOS reports itself as a Mac,
+ * hence the touch-point check.
  */
-function isAppleWebKit(): boolean {
+function applePlatform(): ApplePlatform | null {
   const ua = navigator.userAgent;
   const iOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(ua);
-  return iOS || safari;
+  if (iOS) return safari ? "ios-safari" : "ios-other";
+  return safari ? "mac-safari" : null;
 }
 
 const noSubscribe = () => () => {};
 
+/** Same wording as the in-app install prompt (Install namespace). */
+const APPLE_HINT = {
+  "ios-safari": "iosSafari",
+  "ios-other": "iosOther",
+  "mac-safari": "desktopSafari",
+} as const;
+
 function StartOptions({ align }: { align: "start" | "center" }) {
   const t = useTranslations("Landing");
-  // Server and first client render show the button; it drops out right after
-  // hydration on Apple WebKit (the buttons are still fading in by then).
-  const showAndroid = !useSyncExternalStore(noSubscribe, isAppleWebKit, () => false);
+  const tInstall = useTranslations("Install");
+  // Server and first client render show the Android button; right after
+  // hydration Apple WebKit swaps it for Add to Home Screen instructions
+  // (the buttons are still fading in by then).
+  const apple = useSyncExternalStore(noSubscribe, applePlatform, () => null);
   const button =
     "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs tracking-[0.22em] uppercase transition-colors";
   return (
@@ -714,7 +726,20 @@ function StartOptions({ align }: { align: "start" | "center" }) {
       <Link href="/" className={`${button} bg-white text-[#0a1a33] hover:bg-white/85`}>
         {t("ctaBrowser")}
       </Link>
-      {showAndroid && (
+      {apple ? (
+        <p
+          className={`basis-full flex items-center gap-2 mt-1 text-[13px] leading-snug text-white/75 ${
+            align === "center" ? "justify-center text-center" : "text-left"
+          }`}
+        >
+          {apple === "ios-safari" && <ShareIcon />}
+          <span>
+            {tInstall.rich(APPLE_HINT[apple], {
+              b: (chunks) => <b className="font-semibold text-white">{chunks}</b>,
+            })}
+          </span>
+        </p>
+      ) : (
         <a
           href={ANDROID_APK_URL}
           download="plumes.apk"
@@ -728,6 +753,16 @@ function StartOptions({ align }: { align: "start" | "center" }) {
         </a>
       )}
     </div>
+  );
+}
+
+/** iOS share glyph (box with an up arrow), as on Safari's toolbar. */
+function ShareIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0">
+      <path d="M12 3v12M8 7l4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 
