@@ -1,19 +1,17 @@
 {
-  "skip": "Skip",
+  "next": "Next",
+  "getStarted": "Get started",
   "screenLabel": "Screen {n}",
   "screen0": {
     "headline": "Every sound\nis a clue",
-    "body": "The air around you is alive with movement you have never noticed. Birds are constant travelers — passing through, nesting, vanishing. This is where you start paying attention.",
-    "cta": "Step outside"
+    "body": "The air around you is alive with movement you have never noticed. Birds are constant travelers — passing through, nesting, vanishing. This is where you start paying attention."
   },
   "screen1": {
     "headline": "Raise your\ndevice. Listen.",
-    "body": "plumes reads the soundscape around you and names what it finds. Each encounter is dated, placed on the map, and added to your field log — a record of where you were and what was there.",
-    "cta": "Continue"
+    "body": "plumes reads the soundscape around you and names what it finds. Each encounter is dated, placed on the map, and added to your field log — a record of where you were and what was there."
   },
   "screen2": {
     "headline": "Build your atlas,\none song at a time",
-    "body": "Rare finds earn marks of distinction. Each week, your survey is measured against fellow travelers — a quiet contest of patience, distance, and luck.",
-    "cta": "Enter the field"
+    "body": "Rare finds earn marks of distinction. Each week, your survey is measured against fellow travelers — a quiet contest of patience, distance, and luck."
   }
 }

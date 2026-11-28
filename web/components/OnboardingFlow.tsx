@@ -81,6 +81,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }
 
   const screen = SCREENS[current];
+  const isLast = current === SCREENS.length - 1;
   usePageCanvas(screen.statusColor);
 
   const contentTransform = exiting
@@ -120,17 +121,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             "linear-gradient(to bottom, rgba(4,14,30,0.18) 0%, rgba(4,14,30,0.55) 45%, rgba(4,14,30,0.88) 100%)",
         }}
       />
-
-      {/* Skip — top right, only on first two screens */}
-      {current < SCREENS.length - 1 && (
-        <button
-          type="button"
-          onClick={onComplete}
-          className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-5 z-20 text-xs tracking-[0.18em] uppercase text-white/40 hover:text-white/70 transition-colors"
-        >
-          {t("skip")}
-        </button>
-      )}
 
       {/* Content */}
       <div
@@ -193,36 +183,47 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={advance}
-          className="self-start flex items-center gap-4 group"
+        <div
+          className={`flex items-center gap-4 ${isLast ? "justify-end" : "justify-between"}`}
         >
-          <span className="text-xs tracking-[0.22em] uppercase text-white/90 group-hover:text-white transition-colors">
-            {t(`${screen.key}.cta`)}
-          </span>
-          <span aria-hidden className="flex items-center gap-1">
-            <span
-              className="block h-[1px] bg-white/50 group-hover:bg-white transition-all duration-300"
-              style={{ width: current === SCREENS.length - 1 ? "48px" : "32px" }}
-            />
-            <svg
-              width="6"
-              height="10"
-              viewBox="0 0 6 10"
-              fill="none"
-              className="text-white/50 group-hover:text-white transition-colors"
+          {!isLast && (
+            <button
+              type="button"
+              onClick={advance}
+              className="flex items-center gap-4 group"
             >
-              <path
-                d="M1 1l4 4-4 4"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-        </button>
+              <span className="text-xs tracking-[0.22em] uppercase text-white/90 group-hover:text-white transition-colors">
+                {t("next")}
+              </span>
+              <span aria-hidden className="flex items-center gap-1">
+                <span className="block h-[1px] w-8 bg-white/50 group-hover:bg-white transition-all duration-300" />
+                <svg
+                  width="6"
+                  height="10"
+                  viewBox="0 0 6 10"
+                  fill="none"
+                  className="text-white/50 group-hover:text-white transition-colors"
+                >
+                  <path
+                    d="M1 1l4 4-4 4"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onComplete}
+            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-neutral-900 shadow-lg shadow-black/20 transition-colors hover:bg-white/90 active:scale-[0.98]"
+          >
+            {t("getStarted")}
+          </button>
+        </div>
       </div>
     </div>
   );

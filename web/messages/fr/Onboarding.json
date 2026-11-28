@@ -1,19 +1,17 @@
 {
-  "skip": "Passer",
+  "next": "Suivant",
+  "getStarted": "Commencer",
   "screenLabel": "Écran {n}",
   "screen0": {
     "headline": "Chaque son\nest un indice",
-    "body": "L’air autour de toi fourmille d’une vie que tu n’as jamais remarquée. Les oiseaux sont d’éternels voyageurs : ils passent, nichent, disparaissent. C’est ici que tu commences à tendre l’oreille.",
-    "cta": "Sors dehors"
+    "body": "L’air autour de toi fourmille d’une vie que tu n’as jamais remarquée. Les oiseaux sont d’éternels voyageurs : ils passent, nichent, disparaissent. C’est ici que tu commences à tendre l’oreille."
   },
   "screen1": {
     "headline": "Lève ton\nappareil. Écoute.",
-    "body": "plumes lit le paysage sonore autour de toi et nomme ce qu’il trouve. Chaque rencontre est datée, placée sur la carte et ajoutée à ton carnet de terrain : la trace de où tu étais et de ce qui s’y trouvait.",
-    "cta": "Continuer"
+    "body": "plumes lit le paysage sonore autour de toi et nomme ce qu’il trouve. Chaque rencontre est datée, placée sur la carte et ajoutée à ton carnet de terrain : la trace de où tu étais et de ce qui s’y trouvait."
   },
   "screen2": {
     "headline": "Bâtis ton atlas,\nchant après chant",
-    "body": "Les trouvailles rares te valent des distinctions. Chaque semaine, ton inventaire se mesure à celui d’autres voyageurs : un duel discret de patience, de distance et de chance.",
-    "cta": "Sur le terrain"
+    "body": "Les trouvailles rares te valent des distinctions. Chaque semaine, ton inventaire se mesure à celui d’autres voyageurs : un duel discret de patience, de distance et de chance."
   }
 }

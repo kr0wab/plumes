@@ -1,19 +1,17 @@
 {
-  "skip": "Saltar",
+  "next": "Siguiente",
+  "getStarted": "Empezar",
   "screenLabel": "Pantalla {n}",
   "screen0": {
     "headline": "Cada sonido\nes una pista",
-    "body": "El aire a tu alrededor está lleno de vida que nunca has notado. Las aves son viajeras incansables: pasan, anidan, desaparecen. Aquí empiezas a prestar atención.",
-    "cta": "Sal fuera"
+    "body": "El aire a tu alrededor está lleno de vida que nunca has notado. Las aves son viajeras incansables: pasan, anidan, desaparecen. Aquí empiezas a prestar atención."
   },
   "screen1": {
     "headline": "Alza tu\nmóvil. Escucha.",
-    "body": "plumes escucha el paisaje sonoro que te rodea y pone nombre a lo que encuentra. Cada encuentro queda fechado, situado en el mapa y anotado en tu cuaderno de campo: un registro de dónde estuviste y qué había allí.",
-    "cta": "Continuar"
+    "body": "plumes escucha el paisaje sonoro que te rodea y pone nombre a lo que encuentra. Cada encuentro queda fechado, situado en el mapa y anotado en tu cuaderno de campo: un registro de dónde estuviste y qué había allí."
   },
   "screen2": {
     "headline": "Crea tu atlas,\ncanto a canto",
-    "body": "Los hallazgos raros te dan distinciones. Cada semana, tu censo se compara con el de otros viajeros: un duelo tranquilo de paciencia, distancia y suerte.",
-    "cta": "Al campo"
+    "body": "Los hallazgos raros te dan distinciones. Cada semana, tu censo se compara con el de otros viajeros: un duelo tranquilo de paciencia, distancia y suerte."
   }
 }
