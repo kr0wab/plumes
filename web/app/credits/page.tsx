@@ -54,6 +54,20 @@ export default async function CreditsPage() {
 
           <CreditSection title={t("recognition")}>
             <p>BirdNET — Cornell Lab of Ornithology</p>
+            <p className="text-xs font-normal text-white/60">
+              {t.rich("birdnetLicense", {
+                license: (chunks) => (
+                  <a
+                    href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                    target="_blank"
+                    rel="noopener license"
+                    className="underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
           </CreditSection>
 
           <CreditSection title={t("birdData")}>

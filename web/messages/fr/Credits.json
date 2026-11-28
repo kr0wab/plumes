@@ -4,6 +4,7 @@
   "development": "Développement",
   "illustrations": "Illustrations",
   "recognition": "Reconnaissance des oiseaux",
+  "birdnetLicense": "Modèle BirdNET sous licence <license>CC BY-NC-SA 4.0</license>",
   "birdData": "Données ornithologiques",
   "speciesInfo": "Fiches et images des espèces",
   "maps": "Cartes",
