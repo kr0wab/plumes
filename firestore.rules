@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function optString(d, k, max) {
+      return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= max);
+    }
+
+    function count(d, k) {
+      return d[k] is int && d[k] >= 0 && d[k] <= 100000;
+    }
+
+    // Public profile written by lib/cloudSync.ts (PublicProfile + weeklyScore).
+    // The score is computed on the client, so this only bounds it; it can't
+    // prove it. 2000 is far above any real week (a legendary first catch is 20).
+    function validProfile(d) {
+      return d.keys().hasOnly(['displayName', 'photoURL', 'totalSpecies', 'totalSightings', 'weeklyScore'])
+        && optString(d, 'displayName', 100)
+        && optString(d, 'photoURL', 1000)
+        && count(d, 'totalSpecies')
+        && count(d, 'totalSightings')
+        && (!('weeklyScore' in d) || (
+          d.weeklyScore is map
+          && d.weeklyScore.keys().hasOnly(['week', 'score'])
+          && d.weeklyScore.week is string && d.weeklyScore.week.size() <= 10
+          && d.weeklyScore.score is int && d.weeklyScore.score >= 0 && d.weeklyScore.score <= 2000
+        ));
+    }
+
+    match /users/{uid} {
+      // Readable by id so share links work without sign-in, but nobody can
+      // list the whole collection.
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isOwner(uid) && validProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+
+      // Species: public so the collection grid works on shared profiles.
+      match /species/{scientificName} {
+        allow read: if true;
+        allow write: if isOwner(uid);
+      }
+
+      // Meta: badge keys are public (shared profiles + friends feed);
+      // everything else (incl. homeLocation) is owner-only.
+      match /meta/{key} {
+        allow read: if key == "earnedBadges"
+                    || key == "recentBadgeUnlocks"
+                    || isOwner(uid);
+        allow write: if isOwner(uid);
+      }
+
+      // Sightings: private, they contain GPS coordinates.
+      match /sightings/{doc} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Following: owner-only.
+      match /following/{targetUid} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+  }
+}

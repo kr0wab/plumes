@@ -56,7 +56,7 @@ The app is in decent shape for a solo project: typecheck is clean, translations 
 - [x] Upgrade `next` and run `npm audit fix` (#4).
 - [x] Protect identify: require a Firebase ID token or a shared secret between Vercel and Cloud Run, add a per-IP rate limit and a size cap (#3).
 - [x] Request persistent storage on first save (#6).
-- [ ] Commit `firestore.rules` and review them (#5).
+- [x] Commit `firestore.rules` and review them (#5).
 
 ### Phase 2 — Safety net (about 1 day)
 
@@ -80,11 +80,11 @@ The app is in decent shape for a solo project: typecheck is clean, translations 
 - [x] Re-enable zoom, add security headers, refresh the README (#15, low items).
 - [ ] Split the largest pages (profile, collection, landing).
 
-## Status (2026-11-27)
+## Status (2026-11-28)
 
-Phases 1 to 3 are implemented, apart from the Firestore rules (#5), which need an export from the Firebase console. Three steps are needed in production before the identify protection and keep-warm fully apply; see "Production notes" in README.md and `cloudbuild.yaml`.
+Phases 1 to 3 are implemented and live in production:
 
-## Open decisions
+- The BirdNET service on Cloud Run refuses calls without the shared secret, and an older unprotected deployment was deleted.
+- The Firestore rules are in `firestore.rules` and deployed. Profiles can be opened by id (share links) but the user collection can't be listed; profile writes only accept the known fields; sightings and home location stay owner-only. The weekly score is still computed on the client, so the rules only bound it (0 to 2000); a server-side score would be needed to prove it.
 
-- **How to authenticate identify (#3).** Decided: shared secret between Vercel and Cloud Run, plus a per-IP rate limit, so anonymous use keeps working.
-- **Firestore rules (#5).** An export of the current rules from the Firebase console is needed before they can be committed and reviewed.
+Still open, all in phase 4: offline mode, merging counters across devices, optional audio backup and splitting the largest pages.

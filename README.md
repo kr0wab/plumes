@@ -1,8 +1,10 @@
 # plumes
 
-A "Pokémon Go for birds": tap to record a bird's call, [BirdNET](https://birdnet.cornell.edu/) identifies the species, and it lands in your personal collection — with rarity tiers, badges, streaks, friends and a weekly ranking.
+A birdsong collection game: tap to record a bird's call, [BirdNET](https://birdnet.cornell.edu/) identifies the species, and it lands in your personal collection with a rarity tier from common to legendary. Badges, streaks, friends and a weekly ranking keep you going outside to listen.
 
-Live at <https://plumesapp.vercel.app>. It runs in the browser, installs as a PWA, and ships to Android as a Trusted Web Activity.
+Live at <https://plumesapp.vercel.app>. It runs in the browser, installs as a PWA, and ships to Android as a Trusted Web Activity. Available in English, Spanish, French and German.
+
+![plumes demo: tap record, BirdNET names the bird, it joins your collection with its map, and badges and rankings on your profile](docs/demo.gif)
 
 ## Layout
 
@@ -13,6 +15,8 @@ Live at <https://plumesapp.vercel.app>. It runs in the browser, installs as a PW
 | `android/`           | Android TWA wrapper around the web app                             |
 | `cloudbuild.yaml`    | Builds and deploys the BirdNET service; one-time setup notes       |
 | `docker-compose.yml` | Runs the BirdNET service locally on `:8000`                        |
+| `firestore.rules`    | Firestore security rules (deployed with `firebase.json`)           |
+| `AUDIT.md`           | Code audit from November 2026 and what was fixed                   |
 
 ## Running it locally
 
@@ -64,3 +68,12 @@ curl -F audio=@/path/to/sample.wav http://localhost:8000/identify
 - The BirdNET service can require a shared secret (`BIRDNET_SHARED_SECRET`, set on both Vercel and Cloud Run) so only the web app can call it. Setup is in `cloudbuild.yaml`.
 - `/api/identify` limits each client to 30 identifications per 10 minutes.
 - A Cloud Scheduler job keeps BirdNET warm by calling `/identify/warm`; see `cloudbuild.yaml`.
+- Firestore security rules live in `firestore.rules`. Deploy them with `firebase deploy --only firestore:rules`.
+
+## Rights
+
+The source code is published so it can be read. No open-source licence has been chosen yet, so all rights are reserved: please ask before reusing it.
+
+The illustrations in `web/public/badges` and `web/public/backgrounds`, the icons and the plumes name and logo are not covered by any licence and may not be reused. Some illustrations are derived from licensed Getty Images and Unsplash pictures.
+
+Bird identification uses the BirdNET model by the Cornell Lab of Ornithology and Chemnitz University of Technology, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
