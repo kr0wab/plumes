@@ -63,7 +63,7 @@ async function fetchSummary(lang: string, scientificName: string): Promise<Wikip
 
 /**
  * Wikipedia summary for a species, in `locale` when that Wikipedia has an
- * article (falling back to English). For es/fr the common name comes from
+ * article (falling back to English). For non-English locales the common name comes from
  * eBird's official names, since those Wikipedias often title bird articles
  * by scientific name.
  */

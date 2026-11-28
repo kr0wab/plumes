@@ -1,0 +1,15 @@
+{
+  "dialogLabel": "Vogel gefangen",
+  "notABird": "Kein Vogel",
+  "notABirdReveal": "Moment… das ist ja gar kein Vogel!",
+  "share": "Teilen",
+  "shareText": "Ich habe gerade einen {bird} auf plumes gefangen 🐦 Das Spiel zum Vogelfangen →",
+  "confidence": "{percent} Sicherheit",
+  "whatWasThat": "Moment… was war das denn?!",
+  "newSpecies": "{count, plural, one {Du hast eine neue Art gefangen!} other {Du hast # neue Arten gefangen!}}",
+  "caughtBirds": "{count, plural, one {Du hast # Vogel gefangen!} other {Du hast # Vögel gefangen!}}",
+  "caughtAgain": "Nochmal gefangen!",
+  "congrats": "Glückwunsch!",
+  "newBadges": "{count, plural, one {Neues Abzeichen freigeschaltet!} other {Neue Abzeichen freigeschaltet!}}",
+  "great": "Super!"
+}

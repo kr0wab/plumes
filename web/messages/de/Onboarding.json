@@ -1,0 +1,17 @@
+{
+  "next": "Weiter",
+  "getStarted": "Los geht's",
+  "screenLabel": "Bildschirm {n}",
+  "screen0": {
+    "headline": "Jeder Klang\nist ein Hinweis",
+    "body": "Die Luft um dich herum ist voller Bewegung, die du nie bemerkt hast. Vögel sind ständige Reisende — sie ziehen durch, nisten, verschwinden. Hier beginnst du, genauer hinzuhören."
+  },
+  "screen1": {
+    "headline": "Gerät hoch.\nZuhören.",
+    "body": "plumes liest die Klanglandschaft um dich herum und benennt, was es findet. Jede Begegnung wird datiert, auf der Karte verortet und deinem Feldtagebuch hinzugefügt — ein Protokoll dessen, wo du warst und was dort war."
+  },
+  "screen2": {
+    "headline": "Baue deinen Atlas,\nLied für Lied",
+    "body": "Seltene Funde bringen Auszeichnungen ein. Jede Woche wird deine Ausbeute mit der anderer Reisender verglichen — ein stiller Wettstreit aus Geduld, Weg und Glück."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "back": "Zurück",
+  "title": "Freunde",
+  "loading": "Lädt…",
+  "signedOut": "Melde dich in deinem Profil an, um deine Freunde zu sehen.",
+  "empty": "Noch keine Freunde. Teile deinen Profillink, um welche einzuladen.",
+  "birder": "Vogelfreund",
+  "stats": "{species, plural, one {# Art} other {# Arten}} · {sightings, plural, one {# Sichtung} other {# Sichtungen}}",
+  "unfollow": "Entfolgen",
+  "howTitle": "Freund hinzufügen",
+  "howBody": "Bitte deinen Freund, dir seinen Profillink zu schicken (die Teilen-Schaltfläche in seinem Profil). Öffne ihn und tippe auf <b>Folgen</b>.",
+  "howBody2": "Soll er dir auch folgen? Schick ihm deinen.",
+  "shareCta": "Mein Profil teilen",
+  "linkCopied": "Link kopiert — füge ihn in eine Nachricht an deinen Freund ein."
+}

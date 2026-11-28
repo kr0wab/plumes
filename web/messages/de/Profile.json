@@ -1,0 +1,83 @@
+{
+  "language": "Sprache",
+  "stats": {
+    "sightings": "Sichtungen",
+    "species": "Arten",
+    "streak": "Serie",
+    "daySuffix": "T"
+  },
+  "byRarity": "Nach Seltenheit",
+  "badges": "Abzeichen",
+  "secretFinds": "Geheimfunde",
+  "longestStreak": "Längste Serie: <strong>{count, plural, one {# Tag} other {# Tage}}</strong>",
+  "devMode": {
+    "title": "Entwicklermodus",
+    "description": "Zeigt das Identifizierungs-Panel und die Vorschauseite",
+    "openPreview": "Vorschauseite öffnen →"
+  },
+  "credits": "Danksagungen",
+  "privacyPolicy": "Datenschutzerklärung",
+  "export": {
+    "button": "Meine Daten exportieren",
+    "preparing": "Export wird vorbereitet…"
+  },
+  "deleteAccount": {
+    "button": "Konto löschen",
+    "confirm": "Dadurch werden dein Konto und alle lokalen Daten endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+    "cancel": "Abbrechen",
+    "yes": "Ja, löschen",
+    "deleting": "Wird gelöscht…",
+    "recentLogin": "Aus Sicherheitsgründen melde dich bitte ab und wieder an, bevor du dein Konto löschst.",
+    "failed": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "home": {
+    "title": "Heimatort",
+    "hint": "Legt dein Standardalbum fest",
+    "locating": "Standort wird ermittelt…",
+    "update": "Aktualisieren",
+    "set": "Festlegen"
+  },
+  "geoHelp": {
+    "denied": "Der Standortzugriff ist für deinen Browser deaktiviert. Auf dem iPhone: Einstellungen › Datenschutz & Sicherheit › Ortungsdienste (an), dann Safari › Beim Verwenden der App.",
+    "unavailable": "Dein Standort konnte nicht ermittelt werden. Versuche es im Freien oder mit besserem Empfang erneut.",
+    "timeout": "Die Standortbestimmung hat zu lange gedauert. Tippe, um es erneut zu versuchen.",
+    "unsupported": "Dieser Browser unterstützt keine Standortbestimmung."
+  },
+  "backfill": {
+    "title": "Standorte nachtragen",
+    "missing": "{count} fehlen",
+    "intro": "Ältere Sichtungen haben nur Rohkoordinaten. Sollen jetzt Stadt und Land dafür nachgeschlagen werden? Verwendet <link>OpenStreetMap Nominatim</link>.",
+    "button": "Stadt und Land nachschlagen",
+    "progress": "Schlage nach: <num>{done}</num> / <num>{total}</num>",
+    "last": "zuletzt: {place}",
+    "done": "Fertig – {done} von {total} aufgelöst.",
+    "failed": "Das Nachtragen ist fehlgeschlagen. Bitte versuche es erneut."
+  },
+  "share": {
+    "label": "Mein Profil teilen",
+    "title": "Mein plumes-Profil",
+    "text": "Hey! Ich bin bei plumes, einem Spiel zum Vögel-Sammeln. Schau dir meine Sammlung an und mach mit."
+  },
+  "signOut": "Abmelden",
+  "sync": {
+    "checking": "Cloud wird geprüft…",
+    "promptUpload": "Deine <strong>{count, plural, one {# Art} other {# Arten}}</strong> in der Cloud sichern?",
+    "promptRestore": "Deine <strong>{count, plural, one {# Art} other {# Arten}}</strong> aus der Cloud wiederherstellen?",
+    "promptConflict": "Auf diesem Gerät sind lokal <strong>{local}</strong> Arten gespeichert, in der Cloud <strong>{cloud}</strong>.",
+    "backUpNow": "Jetzt sichern",
+    "restoreNow": "Jetzt wiederherstellen",
+    "dismiss": "Schließen",
+    "uploadLocal": "Lokal → Cloud hochladen",
+    "restoreCloud": "Cloud → Gerät wiederherstellen",
+    "preparing": "Wird vorbereitet…",
+    "auto": "Wird nach jeder Aufnahme und einmal täglich automatisch gesichert.",
+    "backedUp": "Sammlung in der Cloud gesichert ✓",
+    "restored": "Sammlung aus der Cloud wiederhergestellt ✓",
+    "signInFailed": "Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
+    "uploadFailed": "Hochladen fehlgeschlagen. Bitte versuche es erneut.",
+    "restoreFailed": "Wiederherstellen fehlgeschlagen. Bitte versuche es erneut."
+  },
+  "rankOf": "{position, selectordinal, other {#.}}/{total}",
+  "weeklyRanking": "Wochenranking",
+  "friends": "Freunde"
+}

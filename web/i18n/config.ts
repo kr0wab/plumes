@@ -1,5 +1,5 @@
 /** Languages the UI is translated into. English is the fallback. */
-export const LOCALES = ["en", "es", "fr"] as const;
+export const LOCALES = ["en", "es", "fr", "de"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -11,6 +11,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   en: "English",
   es: "Español",
   fr: "Français",
+  de: "Deutsch",
 };
 
 export function isLocale(value: unknown): value is Locale {

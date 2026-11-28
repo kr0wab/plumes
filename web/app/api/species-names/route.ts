@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const locale = params.get("locale");
   if (!isLocale(locale)) {
-    return Response.json({ error: "locale must be en, es or fr" }, { status: 400 });
+    return Response.json({ error: "locale must be en, es, fr or de" }, { status: 400 });
   }
   const requested = (params.get("sci") ?? "")
     .split(",")

@@ -6,8 +6,12 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
  */
 const BOOK_SITE = "https://tierrabooks.vercel.app";
 
+// Editions that exist; other UI languages (German for now) link to the English one.
+const BOOK_EDITIONS: readonly Locale[] = ["en", "es", "fr"];
+
 export function bookLocale(locale: string): Locale {
-  return isLocale(locale) ? locale : DEFAULT_LOCALE;
+  if (!isLocale(locale)) return DEFAULT_LOCALE;
+  return BOOK_EDITIONS.includes(locale) ? locale : DEFAULT_LOCALE;
 }
 
 export function bookUrl(locale: string): string {

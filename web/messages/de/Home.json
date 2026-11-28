@@ -1,0 +1,17 @@
+{
+  "srTitle": "Einen Vogel aufnehmen",
+  "back": "Zurück",
+  "dismiss": "Schließen",
+  "location": {
+    "title": "Standortzugriff",
+    "body": "plumes nutzt deinen Standort, um herauszufinden, welche Vögel in deiner Gegend zu erwarten sind, und um deine Sichtungen auf einer Karte zu markieren. Deine Koordinaten werden nur auf deinem Gerät gespeichert.",
+    "allow": "Standort erlauben",
+    "skip": "Ohne Standort fortfahren",
+    "under16": "Unter 16? Bitte frag vorher deine Eltern oder deinen Erziehungsberechtigten. <link>Datenschutzerklärung</link>."
+  },
+  "gun": {
+    "title": "Schuss in der Nähe erkannt",
+    "body": "Möglicherweise sind Jäger in der Gegend.",
+    "action": "Auf dich aufmerksam machen"
+  }
+}

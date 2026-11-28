@@ -1,0 +1,13 @@
+{
+  "back": "Zurück",
+  "title": "Wochenranking",
+  "resets": "Wird montags zurückgesetzt",
+  "scoring": "1 · 2 · 3 · 5 · 10 Pkt. pro Sichtung — ×2 für Erstfänge",
+  "loading": "Wird geladen…",
+  "signedOut": "Melde dich in deinem Profil an, um die Rangliste zu sehen.",
+  "empty": "Folge ein paar Birdern, um ein Ranking zu starten.",
+  "ordinal": "{n, selectordinal, other {#.}}",
+  "you": "Du",
+  "birder": "Birder",
+  "pts": "Pkt."
+}

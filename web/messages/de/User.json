@@ -1,0 +1,14 @@
+{
+  "back": "Zurück",
+  "notFound": "Dieses Profil existiert nicht oder wurde noch nicht eingerichtet.",
+  "birder": "Birder",
+  "species": "{count, plural, one {Art} other {Arten}}",
+  "sightings": "{count, plural, one {Sichtung} other {Sichtungen}}",
+  "follow": "Folgen",
+  "following": "Folge ich ✓",
+  "signInToFollow": "Anmelden, um zu folgen",
+  "isSelf": "Das ist dein Profil",
+  "badges": "Abzeichen",
+  "noBirds": "Noch keine Vögel gefangen.",
+  "collection": "Sammlung · {count}"
+}

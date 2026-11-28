@@ -1,7 +1,7 @@
 /**
  * Server-side lookup of bird common names in the UI language, from eBird's
  * taxonomy (which ships official names per locale). English names keep coming
- * from BirdNET / the stored sighting, so only es and fr are looked up.
+ * from BirdNET / the stored sighting, so only es, fr and de are looked up.
  *
  * The species taxonomy is ~3.5 MB — above Next's 2 MB fetch-cache limit — so a
  * compact scientific-name → common-name map is kept in memory per instance.
@@ -9,7 +9,7 @@
  */
 import type { Locale } from "@/i18n/config";
 
-const EBIRD_LOCALE: Partial<Record<Locale, string>> = { es: "es_ES", fr: "fr" };
+const EBIRD_LOCALE: Partial<Record<Locale, string>> = { es: "es_ES", fr: "fr", de: "de" };
 const TTL_MS = 24 * 60 * 60 * 1000;
 
 interface TaxonomyEntry {

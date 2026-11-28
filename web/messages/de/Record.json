@@ -1,0 +1,10 @@
+{
+  "idle": "Aufnehmen",
+  "requesting": "Mikrofonberechtigung wird angefragt",
+  "recording": "Aufnahme stoppen",
+  "analyzing": "Aufnahme wird analysiert",
+  "waking": {
+    "title": "Der Server wacht auf…",
+    "body": "Die Antwort kann diesmal etwas länger dauern."
+  }
+}

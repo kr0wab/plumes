@@ -1,0 +1,15 @@
+{
+  "noBird": {
+    "title": "Kein Vogel erkannt",
+    "body": "Es konnte keine Art bestimmt werden. Versuche, näher am Vogel oder an einem ruhigeren Ort aufzunehmen."
+  },
+  "tryAgain": "Nochmal versuchen",
+  "saving": "Speichern…",
+  "pickAtLeastOne": "Wähle mindestens einen aus",
+  "addToCollection": "{count, plural, one {Zur Sammlung hinzufügen} other {# Vögel zur Sammlung hinzufügen}}",
+  "birdsHeard": "{count, plural, one {# Vogel gehört} other {# Vögel gehört}}",
+  "weHeard": "Wir haben gehört…",
+  "pickTitle": "Wähle die aus, die du behalten möchtest",
+  "lessCertain": "Weniger sicher ({count})",
+  "discard": "Verwerfen"
+}

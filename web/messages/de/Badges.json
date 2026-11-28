@@ -1,0 +1,317 @@
+{
+  "first_feathers": {
+    "title": "Erste Federn",
+    "description": "Dein allererster Fang. Es geht los.",
+    "condition": "Logge deine erste Sichtung."
+  },
+  "apprentice": {
+    "title": "Birder-Lehrling",
+    "description": "5 Arten geschafft. Das Ohr öffnet sich.",
+    "condition": "Bestimme 5 verschiedene Arten."
+  },
+  "field_naturalist": {
+    "title": "Feldnaturforscher",
+    "description": "25 Arten. Du weißt, worauf du lauschst.",
+    "condition": "Bestimme 25 verschiedene Arten."
+  },
+  "half_the_sky": {
+    "title": "Der halbe Himmel",
+    "description": "50 Arten. Anfänger bist du schon lange nicht mehr.",
+    "condition": "Bestimme 50 verschiedene Arten."
+  },
+  "centurion": {
+    "title": "Centurio",
+    "description": "100 Arten. Die meisten kommen nie so weit.",
+    "condition": "Bestimme 100 verschiedene Arten."
+  },
+  "world_lister": {
+    "title": "Weltenlister",
+    "description": "250 Arten. Das ist kein Hobby mehr.",
+    "condition": "Bestimme 250 verschiedene Arten."
+  },
+  "john_james_audubon": {
+    "title": "John James Audubon",
+    "description": "500 Arten. Du bist jetzt die Referenz.",
+    "condition": "Bestimme 500 verschiedene Arten."
+  },
+  "lucky_ear": {
+    "title": "Glücksohr",
+    "description": "Ein seltener Vogel hat dir sein Lied anvertraut.",
+    "condition": "Nimm eine ausschließlich seltene Art auf."
+  },
+  "eagle_eye": {
+    "title": "Adlerauge",
+    "description": "Episch. Nicht jeder kommt so nah heran.",
+    "condition": "Nimm eine ausschließlich epische Art auf."
+  },
+  "legend_whisperer": {
+    "title": "Legendenflüsterer",
+    "description": "Legendär. Manche Birder hören nie einen.",
+    "condition": "Nimm eine legendäre Art auf."
+  },
+  "double_rare": {
+    "title": "Zwei Fliegen mit einer Klappe",
+    "description": "Zwei seltene Vögel in einer Sitzung. Der Wald mag dich.",
+    "condition": "Sammle 2 seltene Arten in deiner Sammlung."
+  },
+  "on_the_radar": {
+    "title": "Auf dem Radar",
+    "description": "Du hast ihn dir gewünscht. Er ist aufgetaucht.",
+    "condition": "Fange eine Art von deiner Wunschliste."
+  },
+  "crystal_clear": {
+    "title": "Glasklar",
+    "description": "95 % Sicherheit. Perfekte Bedingungen, perfekter Fang.",
+    "condition": "Erziele eine Erkennung mit ≥95 % Sicherheit."
+  },
+  "on_a_roll": {
+    "title": "Auf Kurs",
+    "description": "3 Tage am Stück. Die Gewohnheit wächst.",
+    "condition": "Logge 3 Tage in Folge eine Sichtung."
+  },
+  "weekly_wing": {
+    "title": "Wochenflügel",
+    "description": "7 Tage, keinen einzigen verpasst.",
+    "condition": "Halte eine Sichtungsserie von 7 Tagen."
+  },
+  "month_of_birds": {
+    "title": "Monat der Vögel",
+    "description": "30 Tage. So bist du jetzt eben.",
+    "condition": "Halte eine Sichtungsserie von 30 Tagen."
+  },
+  "early_bird": {
+    "title": "Frühaufsteher",
+    "description": "Vor 7 Uhr. Die schönsten Lieder gehören denen, die aufstehen.",
+    "condition": "Nimm eine Sichtung vor 7 Uhr auf."
+  },
+  "night_owl": {
+    "title": "Nachteule",
+    "description": "Nach Mitternacht. Die meisten schlafen. Du nicht.",
+    "condition": "Nimm eine Sichtung zwischen 23 und 4 Uhr auf."
+  },
+  "dawn_chorus": {
+    "title": "Morgenkonzert",
+    "description": "3 Arten vor Sonnenaufgang. Die Welt gehörte dir.",
+    "condition": "Bestimme an einem Tag 3+ Arten mit einer Aufnahme vor 6 Uhr."
+  },
+  "birding_abroad": {
+    "title": "Birden im Ausland",
+    "description": "Neues Land, neuer Soundtrack.",
+    "condition": "Nimm Sichtungen in mindestens 2 verschiedenen Ländern auf."
+  },
+  "continental_drift": {
+    "title": "Kontinentalverschiebung",
+    "description": "3 Länder. Deine Liste kennt keine Grenzen.",
+    "condition": "Nimm Sichtungen in mindestens 3 verschiedenen Ländern auf."
+  },
+  "local_legend": {
+    "title": "Lokale Legende",
+    "description": "Mehr Arten als alle anderen in deiner Stadt diesen Monat.",
+    "condition": "Führe diesen Monat die Artenrangliste in deiner Stadt an."
+  },
+  "field_trip": {
+    "title": "Exkursion",
+    "description": "10 Arten weit weg von zu Hause. Die Fahrt hat sich gelohnt.",
+    "condition": "Bestimme 10 Arten mehr als 50 km von zu Hause entfernt."
+  },
+  "still_as_stone": {
+    "title": "Still wie ein Stein",
+    "description": "Ein Ort. Eine Stunde. Fünf Arten. Pure Geduld.",
+    "condition": "Bestimme 5 Arten, ohne dich mehr als 100 m zu bewegen."
+  },
+  "passive_listener": {
+    "title": "Passiver Lauscher",
+    "description": "2 Stunden Hintergrund-Lauschen. Du hast der App vertraut.",
+    "condition": "Sammle insgesamt 2 Stunden Aufnahmezeit."
+  },
+  "species_completed": {
+    "title": "Und täglich grüßt der Vogel",
+    "description": "Platin bei einer Art. Diesen Vogel kennst du auswendig.",
+    "condition": "Fange dieselbe Art 10-mal."
+  },
+  "raptor_club": {
+    "title": "Greifvogel-Club",
+    "description": "5 Greifvögel. Sie kommen nicht zu dir, du gehst zu ihnen.",
+    "condition": "Bestimme 5 Greifvogelarten (Habichte, Adler, Falken oder Eulen)."
+  },
+  "songbird_savant": {
+    "title": "Singvogel-Kenner",
+    "description": "20 Sperlingsvögel. Das Ohr für Sperlingsvögel ist etwas Seltenes.",
+    "condition": "Bestimme 20 Arten von Sperlingsvögeln (Singvögeln)."
+  },
+  "shore_patrol": {
+    "title": "Strandwache",
+    "description": "5 Watvögel oder Möwen. Du hast das Wattenmeer lieben gelernt.",
+    "condition": "Bestimme 5 Arten von Watvögeln oder Möwen (Charadriiformes)."
+  },
+  "pond_watcher": {
+    "title": "Teichpatrouille",
+    "description": "Keine Ente ist zu groß, kein Teich zu klein!",
+    "condition": "Bestimme 5 Arten von Wasservögeln (Anseriformes)."
+  },
+  "me_at_the_zoo": {
+    "title": "Ich im Zoo",
+    "description": "Ein Vogel in Gefangenschaft, weit weg von seiner Heimat — in freier Wildbahn hier unmöglich zu finden.",
+    "condition": "Bestimme eine Art ohne bekanntes Wildvorkommen an deinem Standort."
+  },
+  "old_macdonald": {
+    "title": "Old MacDonald",
+    "description": "Der hier lebt auf einer Farm. E-I-E-I-O.",
+    "condition": "Bestimme eine Haustierart (Huhn, Pfau usw.)."
+  },
+  "adopted_local": {
+    "title": "Adoptierter Einheimischer",
+    "description": "Eine eingebürgerte Art — vor langer Zeit eingeführt, jetzt voll zu Hause.",
+    "condition": "Bestimme eine mit eBird als Eingebürgert (N) markierte Art."
+  },
+  "under_review": {
+    "title": "In Prüfung",
+    "description": "Vorläufiger Status — die Wissenschaft ist sich noch nicht sicher.",
+    "condition": "Bestimme eine mit eBird als Vorläufig (P) markierte Art."
+  },
+  "jailbreak": {
+    "title": "Ausbruch",
+    "description": "Ein Ausreißer, der draußen in vollen Zügen lebt.",
+    "condition": "Bestimme eine mit eBird als Entflogen (X) markierte Art."
+  },
+  "nevermore": {
+    "title": "Nevermore",
+    "description": "Lenore? Nein, nur ein stattlicher Rabe aus heiligen Tagen vergangener Zeit.",
+    "condition": "Bestimme einen Kolkrabe (Corvus corax)."
+  },
+  "mockingbird": {
+    "title": "Wow, ist das ein Spottdrossel?",
+    "description": "Duh, iSt dAs eIn SpOtTdRoSsEl?",
+    "condition": "Bestimme eine Spottdrossel (Gattung Mimus)."
+  },
+  "woody": {
+    "title": "Woody",
+    "description": "Lauter als die Renovierung deiner Nachbarn.",
+    "condition": "Bestimme einen Haubenspecht (Dryocopus pileatus)."
+  },
+  "meep_meep": {
+    "title": "Meep Meep",
+    "description": "Nicht mal Wile E. Coyote hat ihn je erwischt!",
+    "condition": "Bestimme einen Rennkuckuck (Gattung Geococcyx)."
+  },
+  "trigger_happy": {
+    "title": "Aufnahmefreudig",
+    "description": "Der Aufnahmeknopf ist inzwischen quasi dein bester Freund.",
+    "condition": "Logge 100 Sichtungen."
+  },
+  "sound_hound": {
+    "title": "Klangspürhund",
+    "description": "Du hast Dinge gehört, von denen die meisten Birder nur träumen.",
+    "condition": "Logge 500 Sichtungen."
+  },
+  "the_archives": {
+    "title": "Das Archiv",
+    "description": "Mittlerweile BIST du die Feldaufnahme.",
+    "condition": "Logge 1.000 Sichtungen."
+  },
+  "flock_together": {
+    "title": "Schwarmgeister",
+    "description": "Gleich und gleich gesellt sich gern. Den Rest kennst du.",
+    "condition": "Folge mindestens 3 Freunden."
+  },
+  "top_of_the_pecking_order": {
+    "title": "Spitze der Hackordnung",
+    "description": "Diese Woche gehört der Hühnerstall dir.",
+    "condition": "Gewinne den wöchentlichen Arten-Wettbewerb unter Freunden."
+  },
+  "great_minds": {
+    "title": "Große Geister",
+    "description": "Derselbe Vogel, derselbe Tag, andere Ohren.",
+    "condition": "Nimm am selben Tag dieselbe Art auf wie ein Freund."
+  },
+  "singing_in_the_rain": {
+    "title": "Singing in the Rain",
+    "description": "Den Vögeln ist das Wetter egal. Dir auch.",
+    "condition": "Bestimme einen Vogel, während es regnet."
+  },
+  "city_slicker": {
+    "title": "Stadtkind",
+    "description": "Betondschungel, in dem Träume wachsen — Vögel auch.",
+    "condition": "Bestimme einen Vogel in einem dicht bebauten Stadtgebiet."
+  },
+  "good_boy": {
+    "title": "Braver Hund",
+    "description": "Sieht aus, als wollte dein bester Freund dir etwas sagen.",
+    "condition": "Nimm einen bellenden Hund auf."
+  },
+  "wrong_app": {
+    "title": "Falsche App",
+    "description": "Das hier ist nicht WhatsApp. Deine Sprachnachricht ist aber sicher.",
+    "condition": "Nimm menschliche Stimmlaute auf."
+  },
+  "gesundheit": {
+    "title": "Gesundheit",
+    "description": "Ein Niesen, ein Husten, ein Seufzer. Immer noch kein Vogel.",
+    "condition": "Nimm menschliche Geräusche ohne Stimme auf."
+  },
+  "impostor": {
+    "title": "Hochstapler",
+    "description": "Netter Versuch. Die Vögel ließen sich nicht täuschen.",
+    "condition": "Nimm einen pfeifenden Menschen auf."
+  },
+  "iron_eagle": {
+    "title": "Eiserner Adler",
+    "description": "Ein prächtiges Exemplar. In 3 Sekunden von 0 auf 100.",
+    "condition": "Nimm ein Motorengeräusch auf."
+  },
+  "scared_them_away": {
+    "title": "Alle verscheucht",
+    "description": "Jeder Vogel im Umkreis von 2 km ist gerade abgehauen.",
+    "condition": "Nimm ein Feuerwerk auf."
+  },
+  "heads_up": {
+    "title": "Achtung",
+    "description": "Schuss in der Nähe erkannt. Möglicherweise sind Jäger unterwegs. Mach dich bemerkbar.",
+    "condition": "Nimm einen Schuss auf."
+  },
+  "mechanical_wp": {
+    "title": "Mechanischer Specht",
+    "description": "Unermüdlich. Perkussiv. Keine Federn.",
+    "condition": "Nimm laufende Elektrowerkzeuge auf."
+  },
+  "false_alarm": {
+    "title": "Fehlalarm",
+    "description": "Knapp. Aber kein Schnabel.",
+    "condition": "Nimm eine Sirene auf."
+  },
+  "canis_lupus": {
+    "title": "Canis lupus",
+    "description": "Wer hat Angst vorm bösen Wolf?",
+    "condition": "Nimm einen Wolf auf."
+  },
+  "will_e": {
+    "title": "Will E.",
+    "description": "Gesponsert von ACME.",
+    "condition": "Nimm einen Kojoten auf."
+  },
+  "forest_deer": {
+    "title": "Waldgeist",
+    "description": "Weißwedel und leise urteilend über deine Technik.",
+    "condition": "Nimm ein Reh oder einen Hirsch auf."
+  },
+  "squirrel_alarm": {
+    "title": "Eichhörnchen-Alarm",
+    "description": "Es hat dich zuerst gesehen. Es sieht dich immer zuerst.",
+    "condition": "Nimm ein Eichhörnchen oder Streifenhörnchen auf."
+  },
+  "kermit": {
+    "title": "Kermit",
+    "description": "Du hast einen Frosch aufgenommen, aber das geht mich nichts an.",
+    "condition": "Nimm einen Frosch oder eine Kröte auf."
+  },
+  "food": {
+    "title": "Futter",
+    "description": "Lecker! Futter für Vögel!",
+    "condition": "Nimm ein Insekt auf."
+  },
+  "acanthis_cabaret": {
+    "title": "Acanthis cabaret",
+    "description": "Danke, dass du von Anfang an dabei bist.",
+    "condition": "Hast die App in der ersten Version (v1.0) benutzt."
+  }
+}

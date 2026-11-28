@@ -1,0 +1,19 @@
+{
+  "genericTitle": "Hmm, da ist etwas schiefgelaufen",
+  "micDeniedTitle": "Mikrofonzugriff erforderlich",
+  "micDenied": "Um Vögel zu bestimmen, braucht plumes Zugriff auf dein Mikrofon. Bitte erlaube ihn in den Browsereinstellungen und versuche es erneut.",
+  "micAccess": "Auf das Mikrofon konnte nicht zugegriffen werden.",
+  "micUnsupported": "Das Mikrofon wird in diesem Browser nicht unterstützt.",
+  "recordingCancelled": "Aufnahme abgebrochen.",
+  "recordingFailed": "Aufnahme fehlgeschlagen.",
+  "identifyBusy": "Der Bestimmungsdienst ist ausgelastet – warte einen Moment und versuche es erneut.",
+  "identifyFailed": "Die Aufnahme konnte nicht bestimmt werden (Fehler {status}). Bitte versuche es erneut.",
+  "identifyGeneric": "Die Aufnahme konnte nicht bestimmt werden.",
+  "saveFailed": "Die Sichtung konnte nicht gespeichert werden.",
+  "geo": {
+    "denied": "Der Standortzugriff ist für deinen Browser deaktiviert. Auf dem iPhone: Einstellungen › Datenschutz & Sicherheit › Ortungsdienste (an), dann Safari › Beim Verwenden der App.",
+    "unavailable": "Dein Standort konnte nicht ermittelt werden. Versuche es im Freien oder mit besserem Empfang erneut.",
+    "timeout": "Die Standortbestimmung hat zu lange gedauert. Tippe, um es erneut zu versuchen.",
+    "unsupported": "Dieser Browser unterstützt keine Standortbestimmung."
+  }
+}

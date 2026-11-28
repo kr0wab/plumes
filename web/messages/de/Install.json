@@ -1,0 +1,9 @@
+{
+  "title": "plumes installieren",
+  "native": "Füge die App zu deinem Gerät hinzu – für schnelleren Zugriff und Offline-Nutzung.",
+  "iosSafari": "Tippe auf das <b>Teilen</b>-Symbol und dann auf <b>Zum Home-Bildschirm</b>.",
+  "iosOther": "Öffne diese Seite in Safari, um sie zu deinem Home-Bildschirm hinzuzufügen.",
+  "desktopSafari": "Wähle in Safari <b>Ablage → Zum Dock hinzufügen</b>.",
+  "install": "Installieren",
+  "dismiss": "Installationshinweis schließen"
+}

@@ -27,25 +27,30 @@ export function LanguagePicker() {
       <h2 id="language-label" className="text-sm font-medium text-white">
         {t("language")}
       </h2>
-      <div role="radiogroup" aria-labelledby="language-label" className="grid grid-cols-3 gap-2">
-        {LOCALES.map((locale) => {
-          const selected = locale === current;
-          return (
-            <button
-              key={locale}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              lang={locale}
-              onClick={() => choose(locale)}
-              className={`rounded-full py-2 text-sm font-medium transition-colors ${
-                selected ? "bg-white text-gray-800 shadow" : "bg-white/15 text-white hover:bg-white/25"
-              }`}
-            >
+      <div className="relative">
+        <select
+          aria-labelledby="language-label"
+          value={current}
+          disabled={pending}
+          onChange={(e) => choose(e.target.value as Locale)}
+          className="w-full appearance-none rounded-full bg-white/15 py-2.5 pl-4 pr-10 text-sm font-medium text-white transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-60"
+        >
+          {LOCALES.map((locale) => (
+            <option key={locale} value={locale} lang={locale} className="bg-white text-gray-800">
               {LOCALE_NAMES[locale]}
-            </button>
-          );
-        })}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden
+          width="12"
+          height="8"
+          viewBox="0 0 12 8"
+          fill="none"
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-white/70"
+        >
+          <path d="M1 1.5l5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </div>
     </section>
   );
