@@ -78,11 +78,39 @@ export function RecordButton({
         </span>
       </motion.button>
 
+      {state === "analyzing" && <SlowAnalysisHint />}
+
       {isRecording && remainingSec !== undefined && (
         <span className="text-4xl font-bold text-white tabular-nums [font-family:var(--font-bungee-hairline)]">
           {Math.ceil(remainingSec)}
         </span>
       )}
+    </div>
+  );
+}
+
+/** Shown only if analysis is still running after a few seconds — the BirdNET
+ *  service scales to zero, so the first request after a swap can take 20–40 s.
+ *  Mounted only while analyzing, so the timer restarts for every recording. */
+const SLOW_ANALYSIS_MS = 5000;
+
+function SlowAnalysisHint() {
+  const t = useTranslations("Record");
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), SLOW_ANALYSIS_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  if (!slow) return null;
+  return (
+    <div
+      role="status"
+      className="max-w-[16rem] rounded-2xl bg-black/35 px-4 py-3 text-center backdrop-blur-md"
+    >
+      <p className="text-sm font-semibold text-white">{t("waking.title")}</p>
+      <p className="mt-0.5 text-xs text-white/75">{t("waking.body")}</p>
     </div>
   );
 }

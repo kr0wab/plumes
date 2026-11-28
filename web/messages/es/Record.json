@@ -2,5 +2,9 @@
   "idle": "Grabar",
   "requesting": "Pidiendo permiso para el micrófono",
   "recording": "Detener grabación",
-  "analyzing": "Analizando la grabación"
+  "analyzing": "Analizando la grabación",
+  "waking": {
+    "title": "Despertando el servidor…",
+    "body": "El tiempo de respuesta puede ser más lento esta vez."
+  }
 }

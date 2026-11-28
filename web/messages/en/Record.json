@@ -2,5 +2,9 @@
   "idle": "Record",
   "requesting": "Requesting microphone permission",
   "recording": "Stop recording",
-  "analyzing": "Analyzing recording"
+  "analyzing": "Analyzing recording",
+  "waking": {
+    "title": "Waking up…",
+    "body": "Response time can be slower this time."
+  }
 }

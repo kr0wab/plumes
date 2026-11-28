@@ -2,5 +2,9 @@
   "idle": "Enregistrer",
   "requesting": "Demande d’accès au micro",
   "recording": "Arrêter l’enregistrement",
-  "analyzing": "Analyse de l’enregistrement"
+  "analyzing": "Analyse de l’enregistrement",
+  "waking": {
+    "title": "Réveil du serveur…",
+    "body": "Le temps de réponse peut être plus long cette fois."
+  }
 }
