@@ -26,6 +26,7 @@ import { firebaseAuth, googleProvider } from "@/lib/firebase";
 import { EmailSignIn } from "@/components/EmailSignIn";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { reconcileLocaleOnSignIn } from "@/lib/locale";
+import { reconcileLocalOwner } from "@/lib/localOwner";
 import { useRouter } from "next/navigation";
 import { PROFILE_UPDATED_EVENT } from "@/lib/emailLink";
 import { clearPendingFollow, getPendingFollow } from "@/lib/pendingFollow";
@@ -665,6 +666,9 @@ function CloudSyncCard({
 
     setMigration({ kind: "checking" });
     try {
+      // Birds left on this device by a different account are cleared first, so
+      // they are never offered for upload to this one.
+      await reconcileLocalOwner(uid);
       const [localCount, cloudCount] = await Promise.all([
         db().species.count(),
         getCloudSpeciesCount(uid),
@@ -711,7 +715,9 @@ function CloudSyncCard({
   // again when the profile changes (e.g. the name set at email sign-in).
   useEffect(() => {
     if (!user) return;
-    Promise.all([db().species.count(), db().sightings.count()]).then(([totalSpecies, totalSightings]) => {
+    reconcileLocalOwner(user.uid)
+      .then(() => Promise.all([db().species.count(), db().sightings.count()]))
+      .then(([totalSpecies, totalSightings]) => {
       writeUserProfile(user.uid, {
         displayName: user.displayName,
         photoURL: user.photoURL,

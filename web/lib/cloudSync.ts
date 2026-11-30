@@ -30,6 +30,7 @@ import {
 
 import { firebaseAuth, firebaseDB } from "./firebase";
 import { db, type Species, type Sighting, type MetaEntry } from "./db";
+import { reconcileLocalOwner } from "./localOwner";
 import { scoreWeek, startOfWeek, weekKey } from "./weeklyScore";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -222,6 +223,8 @@ function markBackedUp(uid: string): void {
  * page asks — and a dismissed upload prompt is respected.
  */
 export async function autoBackup(uid: string): Promise<void> {
+  // Never back up another account's birds into this one.
+  await reconcileLocalOwner(uid);
   let last: number;
   try {
     if (localStorage.getItem(`plumes-sync-dismissed:${uid}`)) return;
